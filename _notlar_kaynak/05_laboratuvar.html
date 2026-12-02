@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/00_Temeller/06_Laboratuvar_Pratiği/Laboratuvar_Pratiği.pdf">
+<title>Laboratuvar Pratiği</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 0 · Temeller · Not 5</div>
+  <h1>Laboratuvar Pratiği: Ölçüm, Güç Kaynağı ve Lehim</h1>
+  <p class="ozet">Güç elektroniğinde yanlış ölçüm, yanlış tasarımdan daha sık görülür. Osiloskobun ekranında gördüğünüz ringing gerçek mi, yoksa prob mu üretiyor? Bu not, ölçtüğünüz şeye güvenebilmeniz için gereken temel alışkanlıkları anlatır.</p>
+  <div class="bilgi">Kullanıldığı projeler: tümü. Özellikle P1 (bring-up), P2 (ripple ve verim ölçümü), P3 (switch node), P7 ve P14 (şebeke güvenliği)</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Önce güvenlik</li>
+  <li>Osiloskop: bant genişliği ve örnekleme</li>
+  <li>Prob: 1x/10x ve kompanzasyon</li>
+  <li>Toprak ucu tuzağı</li>
+  <li>Osiloskop toprağı ve diferansiyel ölçüm</li>
+  <li>Akım ölçümü</li>
+  <li>Ripple ölçümü</li>
+  <li>Laboratuvar güç kaynağı ve bring-up</li>
+  <li>Multimetre ve verim ölçümü</li>
+  <li>Lehim ve SMD montaj</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Önce güvenlik</h2>
+<ul>
+<li>Bring-up her zaman <b>akım sınırlı</b> kaynakla, düşük gerilimde başlar.</li>
+<li>Patlayabilecek parçalar (elektrolitik kondansatör, FET) için <b>koruyucu gözlük</b> takın.</li>
+<li>Şebeke ve 60 V üstü işlerde: izolasyon trafosu, diferansiyel prob, tek elle çalışma, kapatıldıktan sonra kondansatör gerilimini <b>ölçerek</b> doğrulama. Ayrıntılar: <i>09_Yüksek_Gerilim_Güvenliği</i> klasörü.</li>
+<li>Çalışma alanında sigortalı ve acil kesme anahtarlı bir priz kullanın.</li>
+</ul>
+
+<h2>2. Osiloskop: bant genişliği ve örnekleme</h2>
+<p>Osiloskobun bant genişliği (BW), sinüs girişin −3 dB zayıfladığı frekanstır. Güç elektroniğinde asıl ilgilendiğimiz, ölçebileceğimiz en hızlı <b>yükselme süresi</b>dir:</p>
+<div class="eq">t<sub>r,skop</sub> ≈ \frac{0,35}{BW}, &nbsp;&nbsp;&nbsp; t<sub>r,ölçülen</sub> ≈ \sqrt{t<sub>r,sinyal</sub><sup>2</sup> + t<sub>r,skop</sub><sup>2</sup> + t<sub>r,prob</sub><sup>2</sup>}</div>
+<table>
+<tr><th>Sistem BW</th><th>t<sub>r</sub> (sistem)</th><th>Doğru ölçülebilecek kenar (≈ 3 × t<sub>r</sub>)</th><th>Uygun olduğu iş</th></tr>
+<tr><td>100 MHz</td><td>3,5 ns</td><td>≈ 10 ns</td><td>Si MOSFET'li DC-DC, motor sürücü</td></tr>
+<tr><td>200 MHz</td><td>1,75 ns</td><td>≈ 5 ns</td><td>Hızlı Si anahtarlama, ringing analizi</td></tr>
+<tr><td>500 MHz–1 GHz</td><td>0,35–0,7 ns</td><td>≈ 1–2 ns</td><td>GaN kenarları (P13)</td></tr>
+</table>
+<ul>
+<li><b>Örnekleme hızı:</b> en az BW'nin 2,5–5 katı. Uzun kayıtlarda osiloskop örnekleme hızını düşürür; ekrandaki <b>Sa/s</b> değerini kontrol edin.</li>
+<li><b>Kayıt derinliği:</b> hem 50 Hz şebeke periyodunu hem anahtarlama kenarlarını aynı kayıtta görmek için gerekir (P14).</li>
+<li><b>Tetikleme:</b> kenar tetiklemenin yanı sıra darbe genişliği ve “runt” tetiklemeyi öğrenin; nadiren olan bir arızayı yakalamanın yolu budur.</li>
+<li><b>Edinim modları:</b> <i>High-res</i> ve <i>average</i> gürültüyü azaltır ama tek seferlik olayları da yok eder; ringing ölçerken <i>normal/sample</i> modunu kullanın.</li>
+</ul>
+
+<h2>3. Prob: 1x/10x ve kompanzasyon</h2>
+<p>Standart pasif prob 10x konumunda osiloskobun 1 MΩ'luk girişiyle birlikte 10 MΩ ve yaklaşık 10–15 pF'lık bir yük oluşturur; bant genişliği yüzlerce MHz'dir. 1x konumunda kapasite çok daha yüksek ve bant genişliği yalnızca 5–10 MHz civarındadır. <b>Güç elektroniğinde varsayılan 10x'tir.</b></p>
+<p>10x prob, uç direnci (9 MΩ) ile osiloskop girişinden oluşan bir bölücüdür ve frekanstan bağımsız olması için kapasitif olarak dengelenmelidir. Osiloskobun ön panelindeki kare dalga çıkışına bağlayıp probun üzerindeki trimer ile ayarlayın:</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,2],"y":[-0.4,1.4],"xlabel":"t (ms)","ylabel":"v (normalize)","h":170,"w":560,
+ "curves":[
+  {"expr":"1 if x<1 else 0","label":"doğru kompanze"},
+  {"expr":"(1+0.3*exp(-x/0.12)) if x<1 else -0.3*exp(-(x-1)/0.12)","label":"aşırı kompanze (köşede tepe)","dash":"6 4"},
+  {"expr":"(1-0.3*exp(-x/0.12)) if x<1 else 0.3*exp(-(x-1)/0.12)","label":"eksik kompanze (yuvarlak köşe)","dash":"2 3"}
+ ],"legend":"tr"}
+</pre>
+<figcaption><b>Şekil 1.</b> 1 kHz'lik kompanzasyon sinyalinde prob ayarı. Her prob farklı bir kanala takıldığında yeniden ayarlanmalıdır.</figcaption>
+</figure>
+
+<h2>4. Toprak ucu tuzağı</h2>
+<p>Probun 15 cm'lik timsah ağızlı toprak kablosu yaklaşık 150 nH'lik bir endüktanstır. Bu endüktans, probun giriş kapasitesiyle seri bir LC oluşturur:</p>
+<div class="yanyana">
+<figure>
+<pre class="sch">
+VAC 0,0 0,2 "v_{ölçülen}" alt
+W 0,0 3,0
+C 3,0 3,2 "C_{prob} ≈ 10 pF"
+L 3,2 0,2 "L_{toprak} ≈ 150 nH" alt c=acc
+W 3,0 4.2,0
+PORT 4.2,0 "skopa"
+DOT 3,0
+</pre>
+<figcaption><b>Şekil 2.</b> Uzun toprak ucunun eşdeğer devresi.</figcaption>
+</figure>
+<figure>
+<pre class="sch">
+B 0,0 3,1 "uzun toprak ucu"
+W 0.5,1 0.5,3
+W 2.5,1 2.5,1.6
+L 2.5,1.6 2.5,3 "" c=acc
+T 1.5,2.2 "geniş döngü" s=11 c=acc
+W 0.5,3 2.5,3 d c=gray
+B 4,0 7.8,1 "yaylı uç (tip & barrel)"
+W 5.6,1 5.6,3
+W 6.2,1 6.2,3
+T 5.9,3.3 "küçük döngü" s=11 c=green
+</pre>
+<figcaption><b>Şekil 3.</b> Döngü alanı, hem endüktansı hem de manyetik gürültü toplamayı belirler.</figcaption>
+</figure>
+</div>
+<div class="eq">f<sub>rez</sub> = \frac{1}{2π\sqrt{150 nH · 10 pF}} ≈ 130 MHz</div>
+<p>Hızlı bir kenar bu LC'yi uyarır ve ekranda devrede <b>olmayan</b> bir ringing görürsünüz. Ayrıca toprak kablosunun oluşturduğu döngü, yakındaki switch node ya da indüktörün manyetik alanını toplayıp sinyale ekler. Yaylı toprak ucu (≈ 1 cm, ≈ 10 nH) rezonansı 500 MHz civarına iter ve döngü alanını küçültür.</p>
+<div class="kutu not"><b>Gerçek mi, prob mu? Basit test</b>
+Prob ucunu ölçtüğünüz noktadan ayırıp <b>kendi toprak ucuna</b> değdirin ve probu aynı yerde tutun. Ekranda hâlâ sinyal görüyorsanız bu, döngünün topladığı manyetik gürültüdür; devrede değil, ölçümde var.</div>
+<div class="kutu ge"><b>Tasarım alışkanlığı</b>
+Her kartta switch node, çıkış kondansatörü ve gate sinyalleri için <b>ölçüm noktası</b> bırakın: yaylı ucun takılabileceği bir toprak pedi ya da küçük bir koaksiyel konnektör (MMCX/U.FL). Döngü kazancı ölçümü için çıkış geri besleme yolunda 10–50 Ω'luk bir enjeksiyon direnci yeri bırakmak da aynı alışkanlığın parçasıdır (P4).</div>
+
+<h2>5. Osiloskop toprağı ve diferansiyel ölçüm</h2>
+<p>Masaüstü osiloskopların prob toprağı, güç kablosu üzerinden <b>şebeke toprağına bağlıdır</b>. Probun toprak ucunu toprak potansiyelinde olmayan bir noktaya bağlamak, o noktayı toprağa kısa devre etmek demektir:</p>
+<figure>
+<pre class="sch">
+VAC 0,0 0,2.5 "230 V AC" alt
+W 0,0 1.5,0
+W 0,2.5 1.5,2.5
+G 0,2.5
+B 1.5,-0.5 4.5,3 "DUT|(şebekeye doğrudan|bağlı)"
+W 4.5,1.5 8,1.5 c=acc
+B 8,0 10.5,3 "osiloskop"
+W 9.25,3 9.25,3.6
+G 9.25,3.6
+A 7.6,1.1 4.9,1.1 "kısa devre akımı" c=acc
+T 6.25,1.85 "prob toprağı" s=11 c=acc
+</pre>
+<figcaption><b>Şekil 4.</b> Şebekeye bağlı bir devrede prob toprağını yanlış noktaya bağlamak: prob, kablo ve devre yanar; kullanıcı da tehlikededir.</figcaption>
+</figure>
+<ul>
+<li>Yüksek taraf (high-side) ve şebeke tarafı ölçümleri için <b>diferansiyel prob</b> kullanın.</li>
+<li>Osiloskobun topraklama pimini bantlayarak “yüzdürmek” (floating) <b>kesinlikle yapılmaz</b>: osiloskop kasası ölümcül gerilime çıkar.</li>
+<li>İzolasyon trafosu DUT'yi şebeke toprağından ayırır; ama DUT içinde farklı potansiyelde birden çok noktayı ölçmek için yine de diferansiyel prob gerekir.</li>
+<li>İki kanalı çıkarıp (<span class="m">CH1 − CH2</span>) yaklaşık diferansiyel ölçüm yapılabilir, ama ortak mod bastırması zayıftır; hızlı switch node'larda yanıltıcı olur.</li>
+</ul>
+
+<h2>6. Akım ölçümü</h2>
+<table>
+<tr><th>Yöntem</th><th>Bant genişliği</th><th>Artı</th><th>Eksi</th></tr>
+<tr><td>Shunt direnç + prob</td><td>Yüksek (ESL'e bağlı)</td><td>Ucuz, karta tasarlanabilir</td><td>Ölçüm toprağı devreyi etkiler; ESL sivri uç yapar</td></tr>
+<tr><td>Hall + trafo akım probu (DC)</td><td>≈ 50–120 MHz</td><td>İzole, DC dahil, kolay</td><td>Pahalı; kabloyu sokmak için döngü gerekir</td></tr>
+<tr><td>Rogowski bobini</td><td>≈ 10–50 MHz</td><td>İnce, esnek; büyük akım</td><td>DC ölçmez</td></tr>
+<tr><td>Akım trafosu (CT)</td><td>Yüksek</td><td>Ucuz, izole</td><td>DC ölçmez, doyar</td></tr>
+</table>
+<p>Akım probunu FET'in drain'ine sokmak için kartta bir tel döngüsü bırakmak gerekir; bu döngü hot loop endüktansını artırır. Ölçüm ve performans arasında bilinçli seçim yapın: ya ayrı bir “ölçüm revizyonu” yapın ya da yalnızca indüktör akımını ölçün.</p>
+
+<h2>7. Ripple ölçümü</h2>
+<ol>
+<li>Probu doğrudan çıkış kondansatörünün üzerinde, yaylı uçla (tip &amp; barrel) ölçün.</li>
+<li>AC kuplaj ve hassas ölçek (ör. 10–20 mV/div) kullanın.</li>
+<li>Gerekirse <b>20 MHz bant sınırını</b> açın: ripple'ın anahtarlama frekansındaki bileşenini ölçmek için yeterlidir ve yüksek frekans gürültüsünü (çoğu zaman ölçüm kaynaklı) bastırır. Spesifikasyon başka bir bant genişliği belirtiyorsa ona uyun.</li>
+<li>Anahtarlama anlarındaki sivri uçları (spike) ayrıca, bant sınırı olmadan inceleyin; bunlar gerçekse layout sorunudur.</li>
+</ol>
+
+<h2>8. Laboratuvar güç kaynağı ve bring-up</h2>
+<div class="yanyana">
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,3],"y":[0,14],"xlabel":"I_{çıkış} (A)","ylabel":"V_{çıkış} (V)","h":180,"w":380,
+ "curves":[{"pts":[[0,12],[1.5,12],[1.5,0]]}],
+ "marks":[{"text":"CV: sabit gerilim","x":0.75,"y":13,"color":"#1f5fa8"},{"text":"CC: akım sınırı","x":1.6,"y":5,"a":"start","color":"#c0392b"},
+          {"text":"V_{set} = 12 V, I_{lim} = 1,5 A","x":1.5,"y":2,"a":"start","color":"#555","s":10.5}],"legend":"none"}
+</pre>
+<figcaption><b>Şekil 5.</b> CV/CC çalışma: yük akım sınırını aşmak istediğinde kaynak gerilimi düşürür.</figcaption>
+</figure>
+<div style="flex:1.1">
+<h3 style="margin-top:0">Bring-up sırası</h3>
+<ol>
+<li>Görsel kontrol, kısa devre testi (besleme–toprak direnci).</li>
+<li>Akım sınırını beklenen boşta akımın biraz üstüne ayarlayın.</li>
+<li>Önce yalnızca kontrol katını besleyin; gate sinyallerini ölçün.</li>
+<li>Güç katını düşük gerilimde (ör. nominalin %20'si) başlatın.</li>
+<li>Gerilimi ve yükü kademeli artırın; her adımda sıcaklığa (termal kamera ya da termokupl ile; parmakla değil) ve dalga şekillerine bakın.</li>
+<li>Her adımı not edin.</li>
+</ol>
+</div>
+</div>
+<div class="kutu uyari"><b>Akım sınırının sınırları</b>
+Akım sınırı, kaynağın çıkış kondansatöründe depolanan enerjiyi kısıtlamaz. Kısa devre anında bu enerji (ve kartın kendi kondansatörlerindeki enerji) yine de FET'ten boşalır. Akım sınırı yavaş bir korumadır; FET'i korumak kartın kendi koruma devrelerinin işidir (P5, P10).</div>
+<ul>
+<li><b>Uzak algılama (remote sense):</b> yüksek akımda kablolar üzerinde düşen gerilimi telafi etmek için sense uçlarını kart girişine bağlayın.</li>
+<li><b>Ters akım:</b> motor sürücü frenlerken enerji kaynağa geri döner; çoğu laboratuvar kaynağı bunu emmez ve çıkışı yükselir. P9'dan itibaren bara gerilimini izleyin.</li>
+</ul>
+
+<h2>9. Multimetre ve verim ölçümü</h2>
+<h3>Küçük direnç ölçümü: 4 telli (Kelvin) bağlantı</h3>
+<div class="yanyana">
+<figure>
+<pre class="sch">
+I 0,2 0,0 "I" alt
+W 0,0 3,0
+R 3,0 3,2 "R_{x}"
+W 0,2 3,2
+DOT 3,0
+DOT 3,2
+W 3,0 5,0 c=blue
+W 3,2 5,2 c=blue
+VM 5,0 5,2 "" c=blue
+T 4,-0.35 "algılama (akım taşımaz)" s=11 c=blue
+T 1.5,-0.35 "akım uçları" s=11
+</pre>
+<figcaption><b>Şekil 6.</b> 4 telli ölçüm: kablo ve kontak dirençleri gerilim ölçümüne girmez.</figcaption>
+</figure>
+<div style="flex:1">
+<p>Ölçülecek direnç mΩ mertebesindeyse (shunt, R<sub>DS(on)</sub>, bakır iz), probların kontak direnci ölçümün kendisinden büyük olabilir. Akım bir çift uçtan verilir, gerilim ayrı bir çift uçla doğrudan direncin üzerinden ölçülür. Kart üzerindeki shunt'lara Kelvin bağlantı yapılmasının sebebi budur (P1).</p>
+</div>
+</div>
+<h3>Verim ölçüm düzeneği</h3>
+<figure>
+<pre class="sch">
+B 0,0 2,3 "güç|kaynağı"
+W 2,0.5 2.5,0.5
+AM 2.5,0.5 4.5,0.5 "I_{in}"
+W 4.5,0.5 6,0.5
+DOT 5.3,0.5
+VM 5.3,0.5 5.3,2.5 "V_{in}" alt
+DOT 5.3,2.5
+W 2,2.5 6,2.5
+B 6,0 8,3 "DUT"
+W 8,0.5 8.5,0.5
+AM 8.5,0.5 10.5,0.5 "I_{out}"
+W 10.5,0.5 12,0.5
+DOT 11.3,0.5
+VM 11.3,0.5 11.3,2.5 "V_{out}" alt
+DOT 11.3,2.5
+W 8,2.5 12,2.5
+B 12,0 14,3 "elektronik|yük"
+</pre>
+<figcaption><b>Şekil 7.</b> Verim ölçümü: η = (V<sub>out</sub>·I<sub>out</sub>) / (V<sub>in</sub>·I<sub>in</sub>). Voltmetreler ampermetrelerden <b>sonra</b>, DUT'nin klemenslerine bağlanır.</figcaption>
+</figure>
+<ul>
+<li>Dört değeri <b>eş zamanlı</b> ölçün; kaynak ve yük sürekli küçük değişimler yapar. En az iki multimetre (ideal olarak dört) gerekir (P2).</li>
+<li>Gerilimi kart üzerinde, mümkünse ayrı algılama telleriyle ölçün: 5 A'de 10 mΩ'luk bir kablo 50 mV düşürür, bu 5 V çıkışta %1 verim hatasıdır.</li>
+<li>Her ölçüm noktasında termal dengeyi bekleyin; verim sıcaklıkla değişir.</li>
+<li>Multimetrenin akım girişi bir shunt'tır ve kendi gerilim düşümü vardır (“burden voltage”); yüksek akımda harici shunt kullanın.</li>
+<li>AC ölçümde multimetrenin <b>true RMS</b> olup olmadığını ve bant genişliğini kontrol edin; anahtarlama dalga şekillerinde çoğu multimetre yanlış okur.</li>
+</ul>
+
+<h2>10. Lehim ve SMD montaj</h2>
+<table>
+<tr><th>Konu</th><th>Öneri</th></tr>
+<tr><td>Uç sıcaklığı</td><td>Kurşunlu lehim için yaklaşık 300–330 °C, kurşunsuz için 340–370 °C. Daha yüksek sıcaklık pedleri kaldırır ve flux'ı yakar.</td></tr>
+<tr><td>Flux</td><td>Bol flux kullanın; neredeyse bütün SMD lehim sorunları flux ile çözülür. Sonra izopropil alkolle temizleyin.</td></tr>
+<tr><td>0402–0805 pasifler</td><td>Bir pede lehim koy → parçayı cımbızla yerleştir → o pedi erit → diğer pedi lehimle.</td></tr>
+<tr><td>Çok bacaklı entegre (SOIC, TSSOP)</td><td>İki köşeyi sabitle, sonra “drag soldering”: bol flux ve lehim dolu uçla bacakların üzerinden geç. Köprüleri lehim fitiliyle al.</td></tr>
+<tr><td>QFN, PowerPAK, alt pedli parçalar</td><td>Lehim pastası (şablon ile) + sıcak hava ya da ön ısıtıcı. Büyük termal pedde pasta miktarını azaltın (pencereli şablon), yoksa parça “yüzer”.</td></tr>
+<tr><td>Büyük bakır alanlar</td><td>Bakır ısıyı çeker; ön ısıtıcı ya da kartın altından sıcak hava kullanın. Soğuk lehim, güç kartlarında en sık arıza sebebidir.</td></tr>
+<tr><td>ESD</td><td>MOSFET gate'leri ve op-amp girişleri hassastır; topraklı bileklik ve antistatik mat kullanın.</td></tr>
+<tr><td>Kontrol</td><td>Mikroskop ya da büyüteçle her lehim noktasına bakın; şüpheli QFN'lerde kenarlardan menisküs kontrolü yapın.</td></tr>
+</table>
+
+<div class="kutu not"><b>Laboratuvar defteri</b>
+Her ölçümün yanına tarih, düzenek (hangi prob, hangi bant sınırı, toprak ucu türü), cihaz ayarları ve ekran görüntüsünü yazın. Üç ay sonra “bu ringing neden 20 V'tu?” sorusunun cevabı bu sayfada olacak. Projelerin 9. adımındaki “hesap–ölçüm karşılaştırması” bu notlarla yapılır.</div>
+
+<div class="alistirma">
+<h2>11. Alıştırmalar</h2>
+<ol>
+<li>Osiloskobunuzun ve probunuzun sistem yükselme süresini hesaplayın. Bir fonksiyon jeneratörünün en hızlı kenarını ölçüp karşılaştırın.</li>
+<li>Probunuzu kare dalga çıkışında bilerek bozup yeniden kompanze edin.</li>
+<li>Herhangi bir anahtarlamalı regülatör kartında (ya da P2'de) switch node'u önce uzun toprak ucuyla, sonra yaylı uçla ölçün. Ringing frekansını ve genliğini karşılaştırın.</li>
+<li>“Gerçek mi, prob mu?” testini çıkış ripple ölçümünde uygulayın.</li>
+<li>Bir 10 mΩ shunt'ı önce 2 telli, sonra 4 telli ölçün. Fark ne kadar?</li>
+<li>Kendi bring-up kontrol listenizi yazın ve <i>Şablonlar</i> klasörüne koyun.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur a">UYG. NOTU</span> <b>Tektronix — <i>ABCs of Probes</i></b>: prob türleri, yükleme etkisi, kompanzasyon ve toprak ucu. Bu notun 3–5. bölümlerinin ayrıntılı hali.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Tektronix ve Keysight osiloskop temelleri kılavuzları</b> (<i>XYZs of Oscilloscopes</i>, <i>Oscilloscope Fundamentals</i>): bant genişliği, örnekleme, tetikleme.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Rohde &amp; Schwarz, Tektronix ve TI'ın güç kaynağı ripple ve switch node ölçümü uygulama notları</b>: “power rail ripple measurement” ve “switch node measurement” aramasıyla bulunur.</li>
+<li><span class="tur k">KİTAP</span> <b>Horowitz &amp; Hill — <i>The Art of Electronics</i></b> ve laboratuvar kitabı <b><i>Learning the Art of Electronics</i></b>: ölçüm ve pratik devre kültürü.</li>
+<li><span class="tur v">VİDEO</span> <b>EEVblog (Dave Jones)</b>: osiloskop, prob, multimetre ve lehim üzerine pek çok uygulamalı video.</li>
+<li><span class="tur v">VİDEO</span> <b>Phil's Lab ve Robert Feranec</b>: kart bring-up, ölçüm noktaları ve tasarım alışkanlıkları.</li>
+<li><span class="tur v">VİDEO</span> <b>Louis Rossmann ya da benzeri SMD rework kanalları</b>: sıcak hava, flux ve QFN montajında el becerisi için.</li>
+<li><span class="tur a">STANDART</span> <b>IPC-A-610</b>: kabul edilebilir lehim bağlantısının nasıl görüneceğine dair görsel referans.</li>
+</ul>
+</div>
+
+</body></html>

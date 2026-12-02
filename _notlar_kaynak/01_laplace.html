@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/00_Temeller/01_Kompleks_Sayılar_ve_Laplace/Kompleks_Sayılar_ve_Laplace.pdf">
+<title>Kompleks Sayılar ve Laplace Dönüşümü</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 0 · Temeller · Not 1</div>
+  <h1>Kompleks Sayılar ve Laplace Dönüşümü</h1>
+  <p class="ozet">Güç elektroniğinde kontrol döngüsü tasarımının tamamı bu iki aracın üzerine kurulu. Kompleks sayılar AC devreleri ve frekans yanıtını, Laplace dönüşümü ise geçici rejimi ve transfer fonksiyonlarını cebirsel hale getirir.</p>
+  <div class="bilgi">Kullanıldığı projeler: P4 (kompanzasyon), P5 (dijital kontrol), P9 / P11 (motor akım döngüleri), P14 (PFC)</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Kompleks sayılar: kartezyen ve kutupsal form</li>
+  <li>Euler bağıntısı ve fazörler</li>
+  <li>Empedans ve AC devre çözümü</li>
+  <li>Laplace dönüşümü: tanım ve tablo</li>
+  <li>Laplace özellikleri</li>
+  <li>s-domeninde devre elemanları</li>
+  <li>Ters Laplace: kısmi kesirler</li>
+  <li>Örnek: buck çıkış filtresinin basamak yanıtı</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Kompleks sayılar</h2>
+<p>Bir kompleks sayı gerçek ve sanal kısımdan oluşur. Elektrikte akımla karışmasın diye sanal birim <span class="m">i</span> yerine <span class="m">j</span> kullanılır: <span class="m">j<sup>2</sup> = −1</span>.</p>
+<div class="eq">z = a + jb = |z|·e<sup>jθ</sup> = |z|∠θ</div>
+<div class="eq">|z| = \sqrt{a<sup>2</sup> + b<sup>2</sup>}, &nbsp;&nbsp; θ = atan2(b, a), &nbsp;&nbsp; a = |z| cos θ, &nbsp; b = |z| sin θ</div>
+
+<div class="yanyana">
+<figure>
+<pre class="sch">
+A 0,3 4.5,3 "" c=gray
+A 0,3 0,-0.4 "" c=gray
+A 0,3 3.5,0.5 ""
+W 3.5,0.5 3.5,3 d c=gray
+W 0,0.5 3.5,0.5 d c=gray
+T 4.75,3 "Re" c=gray
+T 0,-0.65 "Im" c=gray
+T 3.65,0.3 "z = a + jb" a=start c=blue
+T 3.5,3.35 "a"
+T -0.3,0.5 "b"
+T 0.95,2.75 "θ" c=acc
+T 1.4,1.45 "|z|" c=blue
+</pre>
+<figcaption><b>Şekil 1.</b> Kompleks düzlemde z: kartezyen (a, b) ve kutupsal (|z|, θ) gösterim.</figcaption>
+</figure>
+<figure>
+<table>
+<tr><th>İşlem</th><th>En kolay formu</th><th>Sonuç</th></tr>
+<tr><td>Toplama</td><td>kartezyen</td><td class="m">(a<sub>1</sub>+a<sub>2</sub>) + j(b<sub>1</sub>+b<sub>2</sub>)</td></tr>
+<tr><td>Çarpma</td><td>kutupsal</td><td class="m">|z<sub>1</sub>||z<sub>2</sub>| ∠(θ<sub>1</sub>+θ<sub>2</sub>)</td></tr>
+<tr><td>Bölme</td><td>kutupsal</td><td class="m">|z<sub>1</sub>|/|z<sub>2</sub>| ∠(θ<sub>1</sub>−θ<sub>2</sub>)</td></tr>
+<tr><td>Eşlenik</td><td>—</td><td class="m">z* = a − jb, &nbsp; z·z* = |z|<sup>2</sup></td></tr>
+<tr><td>1/j</td><td>—</td><td class="m">−j &nbsp;(= 1∠−90°)</td></tr>
+</table>
+</figure>
+</div>
+
+<div class="kutu not"><b>Neden önemli?</b>
+Bode diyagramında kazançları <b>çarparız</b> ve fazları <b>toplarız</b>. Bu kutupsal formdaki çarpma kuralının ta kendisidir: seri bağlı iki bloğun |H| değerleri dB cinsinden toplanır, fazları da toplanır.</div>
+
+<h3>Paydayı gerçek yapma</h3>
+<p>Bölme işlemini kartezyen formda yapmak gerekirse pay ve payda eşlenikle çarpılır:</p>
+<div class="eq">\frac{1}{a + jb} = \frac{a − jb}{(a + jb)(a − jb)} = \frac{a − jb}{a<sup>2</sup> + b<sup>2</sup>}</div>
+
+<h2>2. Euler bağıntısı ve fazörler</h2>
+<div class="eq">e<sup>jθ</sup> = cos θ + j sin θ <span class="no">(Euler)</span></div>
+<p>Doğrusal bir devrede tek frekanslı (ω) sinüzoidal kaynak varsa, kararlı durumda bütün gerilim ve akımlar <b>aynı frekansta</b> sinüzoiddir; değişen yalnızca genlik ve fazdır. Bu yüzden zamanı denklemden atıp yalnızca genlik ve fazı taşıyan bir kompleks sayı kullanırız: <b>fazör</b>.</p>
+<div class="eq">v(t) = V<sub>m</sub> cos(ωt + φ) = Re{ V<sub>m</sub> e<sup>jφ</sup> · e<sup>jωt</sup> } &nbsp; ⟹ &nbsp; <b>V</b> = V<sub>m</sub>∠φ</div>
+<p>Zamanda türev almak fazör dünyasında <span class="m">jω</span> ile çarpmaya, integral almak <span class="m">jω</span>'ya bölmeye dönüşür. Diferansiyel denklemler böylece cebirsel denkleme dönüşür.</p>
+
+<h2>3. Empedans ve AC devre çözümü</h2>
+<table>
+<tr><th>Eleman</th><th>Zaman domeni</th><th>Empedans Z(jω)</th><th>Faz ilişkisi</th></tr>
+<tr><td>Direnç</td><td class="m">v = R i</td><td class="m">R</td><td>Gerilim ve akım aynı fazda</td></tr>
+<tr><td>Endüktans</td><td class="m">v = L di/dt</td><td class="m">jωL</td><td>Akım gerilimden 90° geride</td></tr>
+<tr><td>Kondansatör</td><td class="m">i = C dv/dt</td><td class="m">1/(jωC) = −j/(ωC)</td><td>Akım gerilimden 90° ileride</td></tr>
+</table>
+<p>Fazör ve empedanslar kullanıldığında Ohm yasası, Kirchhoff yasaları, gerilim bölücü ve Thevenin eşdeğeri DC'deki gibi uygulanır; yalnızca sayılar komplekstir.</p>
+
+<div class="ornek kutu"><b>Örnek 1 — RC alçak geçiren filtre</b>
+<figure>
+<pre class="sch">
+VAC 0,0 0,2 "10 V, 1 kHz" alt
+W 0,0 1,0
+R 1,0 3,0 "R = 1 kΩ"
+W 3,0 4.5,0
+C 4.5,0 4.5,2 "C = 159 nF"
+W 0,2 4.5,2
+DOT 4.5,0
+W 4.5,0 5.5,0
+PORT 5.5,0 "v_{C}"
+</pre>
+<figcaption><b>Şekil 2.</b> Sinüzoidal kaynakla beslenen RC devresi.</figcaption>
+</figure>
+<p><span class="m">Z<sub>C</sub> = 1/(jωC) = −j / (2π·1000·159·10<sup>−9</sup>) ≈ −j1000 Ω</span>. Gerilim bölücü:</p>
+<div class="eq">V<sub>C</sub> = 10 · \frac{−j1000}{1000 − j1000} = 10 · \frac{−j}{1 − j} = 10 · \frac{−j(1 + j)}{2} = 5 − j5 = 7,07∠−45° V</div>
+<p>Kesim frekansında (<span class="m">ω = 1/RC</span>) çıkış girişin 1/√2 katıdır (−3 dB) ve 45° geridedir. Bu, Bode diyagramındaki tek kutbun imzasıdır (Not 2).</p>
+</div>
+
+<h2>4. Laplace dönüşümü</h2>
+<p>Fazörler yalnızca <b>sinüzoidal kararlı durum</b> içindir. Bir anahtarın kapanması, yük basamağı ya da kalkış (soft-start) gibi geçici olayları çözmek için Laplace dönüşümü kullanılır. Fazörde <span class="m">jω</span> olan yerde Laplace'ta <span class="m">s = σ + jω</span> vardır; yani fazör analizi, Laplace'ın <span class="m">s = jω</span> eksenindeki özel halidir.</p>
+<div class="eq">F(s) = 𝓛{f(t)} = ∫<sub>0<sup>−</sup></sub><sup>∞</sup> f(t) e<sup>−st</sup> dt</div>
+
+<table>
+<tr><th>f(t), t ≥ 0</th><th>F(s)</th><th>Nerede karşınıza çıkar</th></tr>
+<tr><td class="m">δ(t) (dürtü)</td><td class="m">1</td><td>Anlık yük / kısa darbe</td></tr>
+<tr><td class="m">u(t) (birim basamak)</td><td class="m">1/s</td><td>Anahtar kapanması, referans değişimi</td></tr>
+<tr><td class="m">t (rampa)</td><td class="m">1/s<sup>2</sup></td><td>Soft-start rampası</td></tr>
+<tr><td class="m">e<sup>−at</sup></td><td class="m">1/(s + a)</td><td>RC, RL boşalması</td></tr>
+<tr><td class="m">t e<sup>−at</sup></td><td class="m">1/(s + a)<sup>2</sup></td><td>Kritik sönümlü sistem</td></tr>
+<tr><td class="m">sin ωt</td><td class="m">ω/(s<sup>2</sup> + ω<sup>2</sup>)</td><td>Şebeke, LC salınımı</td></tr>
+<tr><td class="m">cos ωt</td><td class="m">s/(s<sup>2</sup> + ω<sup>2</sup>)</td><td></td></tr>
+<tr><td class="m">e<sup>−at</sup> sin ωt</td><td class="m">ω/((s + a)<sup>2</sup> + ω<sup>2</sup>)</td><td>Sönümlü ringing</td></tr>
+<tr><td class="m">e<sup>−at</sup> cos ωt</td><td class="m">(s + a)/((s + a)<sup>2</sup> + ω<sup>2</sup>)</td><td>Az sönümlü LC filtre</td></tr>
+</table>
+
+<h2>5. Laplace özellikleri</h2>
+<table>
+<tr><th>Özellik</th><th>Zaman</th><th>s-domeni</th></tr>
+<tr><td>Doğrusallık</td><td class="m">a f(t) + b g(t)</td><td class="m">a F(s) + b G(s)</td></tr>
+<tr><td>Türev</td><td class="m">df/dt</td><td class="m">s F(s) − f(0<sup>−</sup>)</td></tr>
+<tr><td>İkinci türev</td><td class="m">d<sup>2</sup>f/dt<sup>2</sup></td><td class="m">s<sup>2</sup>F(s) − s f(0<sup>−</sup>) − f′(0<sup>−</sup>)</td></tr>
+<tr><td>İntegral</td><td class="m">∫<sub>0</sub><sup>t</sup> f(τ)dτ</td><td class="m">F(s)/s</td></tr>
+<tr><td>Zaman gecikmesi</td><td class="m">f(t − T) u(t − T)</td><td class="m">e<sup>−sT</sup> F(s)</td></tr>
+<tr><td>Frekans kayması</td><td class="m">e<sup>−at</sup> f(t)</td><td class="m">F(s + a)</td></tr>
+<tr><td>Konvolüsyon</td><td class="m">f(t) * g(t)</td><td class="m">F(s) G(s)</td></tr>
+<tr><td>Son değer</td><td class="m">f(∞)</td><td class="m">lim<sub>s→0</sub> s F(s) &nbsp;(sistem kararlıysa)</td></tr>
+<tr><td>Başlangıç değeri</td><td class="m">f(0<sup>+</sup>)</td><td class="m">lim<sub>s→∞</sub> s F(s)</td></tr>
+</table>
+
+<div class="kutu ge"><b>Güç elektroniği bağlantısı</b>
+<ul>
+<li><b>Konvolüsyon → çarpım:</b> art arda bağlı blokların transfer fonksiyonları çarpılır. Döngü kazancı <span class="m">T(s) = G<sub>c</sub>(s)·G<sub>PWM</sub>·G<sub>vd</sub>(s)·H(s)</span> buradan gelir.</li>
+<li><b>Gecikme:</b> dijital kontrolde ADC örnekleme + hesap + PWM güncellemesi bir gecikme yaratır. <span class="m">e<sup>−sT</sup></span>'nin genliği 1'dir ama fazı <span class="m">−ωT</span> radyandır: frekans arttıkça faz payını yer (P5).</li>
+<li><b>Son değer teoremi:</b> integratörlü (<span class="m">1/s</span> içeren) bir kompanzatörün kararlı durumda sıfır hata verdiğini kanıtlar.</li>
+</ul></div>
+
+<h2>6. s-domeninde devre elemanları</h2>
+<p>Laplace'ı doğrudan devreye uygulamak, önce diferansiyel denklemi yazıp sonra dönüştürmekten çok daha hızlıdır. Her eleman, başlangıç koşulunu içeren bir kaynakla birlikte empedansıyla değiştirilir:</p>
+<div class="yanyana">
+<figure>
+<pre class="sch">
+L 0,0 0,2 "L"
+PORT 0,0
+PORT 0,2
+A 1.6,1 2.6,1 ""
+L 3.5,0 3.5,2 "sL"
+V 3.5,4 3.5,2 "L·i(0^{−})"
+PORT 3.5,0
+PORT 3.5,4
+</pre>
+<figcaption><b>Şekil 3a.</b> Endüktans: <span class="m">V = sL·I − L·i(0<sup>−</sup>)</span></figcaption>
+</figure>
+<figure>
+<pre class="sch">
+C 0,0 0,2 "C"
+PORT 0,0
+PORT 0,2
+A 1.6,1 2.6,1 ""
+C 3.5,0 3.5,2 "1/(sC)"
+V 3.5,2 3.5,4 "v(0^{−})/s"
+PORT 3.5,0
+PORT 3.5,4
+</pre>
+<figcaption><b>Şekil 3b.</b> Kondansatör: <span class="m">V = I/(sC) + v(0<sup>−</sup>)/s</span></figcaption>
+</figure>
+</div>
+<p>Başlangıç koşulları sıfırsa kaynaklar kaybolur ve elemanlar yalnızca <span class="m">R</span>, <span class="m">sL</span>, <span class="m">1/(sC)</span> olur. Transfer fonksiyonu hesaplarken hep bu durumu kullanırız.</p>
+
+<div class="ornek kutu"><b>Örnek 2 — RL devresinin basamak yanıtı</b>
+<figure>
+<pre class="sch">
+V 0,0 0,2 "12 V" alt
+SW 0,0 2,0 "t = 0"
+R 2,0 4,0 "R = 2 Ω"
+L 4,0 4,2 "L = 1 mH"
+W 0,2 4,2
+A 2.6,0.45 3.4,0.45 "i(t)" alt
+</pre>
+<figcaption><b>Şekil 4.</b> t = 0'da kapanan anahtar, i(0) = 0.</figcaption>
+</figure>
+<div class="eq">I(s) = \frac{12/s}{R + sL} = \frac{12}{s(sL + R)} = \frac{12}{R} \left( \frac{1}{s} − \frac{1}{s + R/L} \right)</div>
+<div class="eq">i(t) = 6 (1 − e<sup>−t/τ</sup>) A, &nbsp;&nbsp; τ = L/R = 0,5 ms</div>
+<p>Son değer teoremiyle kontrol: <span class="m">lim<sub>s→0</sub> s·I(s) = 12/R = 6 A</span> ✓. Başlangıç değeri: <span class="m">lim<sub>s→∞</sub> s·I(s) = 0</span> ✓ (endüktans akımı ani değişemez).</p>
+</div>
+
+<h2>7. Ters Laplace: kısmi kesirlere ayırma</h2>
+<p>Pratikte ters Laplace integrali hesaplanmaz. <span class="m">F(s)</span>, tablodaki basit terimlerin toplamına ayrılır ve her terim tablodan geri çevrilir. Paydanın kökleri <b>kutuplar</b>dır ve zaman yanıtının biçimini belirler.</p>
+
+<h3>Durum 1 — Farklı gerçek kökler</h3>
+<div class="eq">F(s) = \frac{s + 3}{(s + 1)(s + 2)} = \frac{A}{s + 1} + \frac{B}{s + 2}</div>
+<p>“Örtme” (cover-up) yöntemi: <span class="m">A = (s+3)/(s+2)|<sub>s=−1</sub> = 2</span>, <span class="m">B = (s+3)/(s+1)|<sub>s=−2</sub> = −1</span> &nbsp;⟹&nbsp; <span class="m">f(t) = 2e<sup>−t</sup> − e<sup>−2t</sup></span></p>
+
+<h3>Durum 2 — Katlı kök</h3>
+<div class="eq">F(s) = \frac{1}{s (s + 1)<sup>2</sup>} = \frac{A}{s} + \frac{B}{s + 1} + \frac{C}{(s + 1)<sup>2</sup>}</div>
+<p><span class="m">A = 1</span>, <span class="m">C = 1/s|<sub>s=−1</sub> = −1</span>, <span class="m">B = d/ds(1/s)|<sub>s=−1</sub> = −1</span> &nbsp;⟹&nbsp; <span class="m">f(t) = 1 − e<sup>−t</sup> − t e<sup>−t</sup></span></p>
+
+<h3>Durum 3 — Kompleks eşlenik kökler</h3>
+<p>Paydayı tam kareye tamamlayıp tablodaki sönümlü sinüs/kosinüs çiftine benzetin:</p>
+<div class="eq">F(s) = \frac{1}{s<sup>2</sup> + 2s + 5} = \frac{1}{(s + 1)<sup>2</sup> + 2<sup>2</sup>} = \frac{1}{2} · \frac{2}{(s + 1)<sup>2</sup> + 2<sup>2</sup>} &nbsp;⟹&nbsp; f(t) = ½ e<sup>−t</sup> sin 2t</div>
+
+<figure>
+<pre class="sch">
+A 0,2.5 7,2.5 "" c=gray
+A 3.5,5 3.5,0 "" c=gray
+T 7.3,2.5 "σ" c=gray
+T 3.5,-0.3 "jω" c=gray
+T 1,2.5 "×" s=20 c=blue
+T 2.6,1 "×" s=20 c=acc
+T 2.6,4 "×" s=20 c=acc
+T 5.5,2.5 "×" s=20 c=green
+T 1,2.05 "hızlı söner" s=11 c=blue
+T 2.35,1 "salınımlı, söner" s=11 c=acc a=end
+T 2.35,4 "eşlenik çift" s=11 c=acc a=end
+T 5.5,2.05 "büyür: kararsız" s=11 c=green
+T 1.75,5 "sol yarı düzlem (kararlı)" s=11 c=gray
+T 5.3,5 "sağ yarı düzlem" s=11 c=gray
+</pre>
+<figcaption><b>Şekil 5.</b> Kutupların s-düzlemindeki yeri zaman yanıtını belirler. Gerçek kısım sönümü, sanal kısım salınım frekansını verir.</figcaption>
+</figure>
+
+<h2>8. Örnek: buck çıkış filtresinin basamak yanıtı</h2>
+<p>Buck dönüştürücünün çıkışındaki LC filtre ve yük direnci, duty değişimini çıkış gerilimine taşıyan ikinci dereceden bir sistemdir. Açık çevrimde (kompanzatörsüz) duty'yi basamak olarak değiştirdiğimizi düşünelim:</p>
+<figure>
+<pre class="sch">
+V 0,0 0,2 "D·V_{in}" alt
+L 0,0 2.5,0 "L = 10 µH"
+W 2.5,0 4,0
+C 4,0 4,2 "C = 100 µF" alt
+W 4,0 5.5,0
+R 5.5,0 5.5,2 "R = 1 Ω"
+W 0,2 5.5,2
+DOT 4,0
+DOT 4,2
+PORT 6.3,0 "v_{o}"
+W 5.5,0 6.3,0
+</pre>
+<figcaption><b>Şekil 6.</b> Buck'ın ortalama modeli: anahtar düğümü ortalama <span class="m">D·V<sub>in</sub></span> kaynağıyla temsil edilir.</figcaption>
+</figure>
+<p>Kondansatör ile direnç paralel: <span class="m">Z<sub>p</sub> = R/(1 + sRC)</span>. Gerilim bölücüden:</p>
+<div class="eq">\frac{V<sub>o</sub>(s)}{D·V<sub>in</sub>(s)} = \frac{Z<sub>p</sub>}{sL + Z<sub>p</sub>} = \frac{1}{LC s<sup>2</sup> + (L/R) s + 1} = \frac{1}{(s/ω<sub>0</sub>)<sup>2</sup> + s/(Qω<sub>0</sub>) + 1}</div>
+<div class="eq">ω<sub>0</sub> = \frac{1}{\sqrt{LC}} = 31,6 krad/s &nbsp;(f<sub>0</sub> = 5,03 kHz), &nbsp;&nbsp; Q = R\sqrt{C/L} = 3,16, &nbsp;&nbsp; ζ = \frac{1}{2Q} = 0,158</div>
+<p>Kutuplar <span class="m">s = −ζω<sub>0</sub> ± jω<sub>0</sub>\sqrt{1 − ζ<sup>2</sup>} ≈ −5000 ± j31 200</span>: kompleks eşlenik, yani Durum 3. Birim basamak yanıtı:</p>
+<div class="eq">v<sub>o</sub>(t) = 1 − e<sup>−ζω<sub>0</sub>t</sup> \left( cos ω<sub>d</sub>t + \frac{ζ}{\sqrt{1 − ζ<sup>2</sup>}} sin ω<sub>d</sub>t \right), &nbsp;&nbsp; ω<sub>d</sub> = ω<sub>0</sub>\sqrt{1 − ζ<sup>2</sup>}</div>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,1.5],"y":[0,1.8],"xlabel":"t (ms)","ylabel":"v_{o} / (D·V_{in})","h":220,
+ "curves":[
+  {"expr":"1-exp(-5000*x*1e-3)*(cos(31225*x*1e-3)+0.16*sin(31225*x*1e-3))","label":"R = 1 Ω (Q = 3,16)"},
+  {"expr":"1-exp(-15050*x*1e-3)*(cos(27810*x*1e-3)+0.541*sin(27810*x*1e-3))","label":"R = 0,33 Ω (Q = 1,05)"},
+  {"expr":"1","color":"#999","dash":"4 3","width":1}
+ ],
+ "marks":[{"text":"%60 aşım","x":0.2,"y":1.68,"color":"#1f5fa8"}]}
+</pre>
+<figcaption><b>Şekil 7.</b> Hafif yükte (büyük R) Q yükselir, sönüm azalır ve çıkış %60 aşımla salınır. Kapalı çevrim kompanzatörünün işi bu rezonansı bastırmaktır (P4).</figcaption>
+</figure>
+
+<div class="kutu uyari"><b>Sık yapılan hatalar</b>
+<ul>
+<li>Son değer teoremini kararsız sisteme uygulamak. Önce tüm kutupların sol yarı düzlemde olduğunu kontrol edin (orijindeki tek kutup hariç).</li>
+<li>Faz hesaplarında <span class="m">atan(b/a)</span> kullanıp çeyrek düzlemi kaçırmak. <span class="m">a &lt; 0</span> ise 180° eklenmelidir; hesap makinesinde ya da kodda <span class="m">atan2</span> kullanın.</li>
+<li>Radyan/saniye ile hertz'i karıştırmak: <span class="m">ω = 2πf</span>. Bode eksenleri çoğunlukla Hz'dir, formüller ise rad/s.</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>9. Alıştırmalar</h2>
+<ol>
+<li><span class="m">z<sub>1</sub> = 3 + j4</span>, <span class="m">z<sub>2</sub> = 1 − j</span> için <span class="m">z<sub>1</sub>z<sub>2</sub></span> ve <span class="m">z<sub>1</sub>/z<sub>2</sub></span>'yi hem kartezyen hem kutupsal formda bulun.</li>
+<li>Örnek 1'deki devrede frekans 10 kHz olsaydı <span class="m">V<sub>C</sub></span>'nin genliği ve fazı ne olurdu?</li>
+<li><span class="m">F(s) = (2s + 1)/(s<sup>2</sup> + 5s + 6)</span>'nın ters Laplace dönüşümünü bulun.</li>
+<li>10 µF'lık kondansatör 5 V'a şarjlıyken 1 kΩ dirence bağlanıyor. s-domeni modeliyle <span class="m">v<sub>C</sub>(t)</span>'yi bulun.</li>
+<li>Bölüm 8'deki filtrede <span class="m">R = 10 Ω</span> için Q, aşım yüzdesi ve salınım frekansını hesaplayın. LTspice'ta doğrulayın.</li>
+<li>20 µs gecikmenin (<span class="m">e<sup>−sT</sup></span>) 5 kHz'de ne kadar faz kaybı yarattığını derece cinsinden hesaplayın.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">KİTAP</span> <b>Alexander &amp; Sadiku — <i>Fundamentals of Electric Circuits</i></b>: fazör, empedans ve “Laplace dönüşümünün devrelere uygulanması” bölümleri. Bol çözümlü örnek, bu not için en uygun başlangıç.</li>
+<li><span class="tur k">KİTAP</span> <b>Nilsson &amp; Riedel — <i>Electric Circuits</i></b>: s-domeni devre modelleri ve kısmi kesirler için çok iyi anlatım.</li>
+<li><span class="tur k">KİTAP</span> <b>Ogata — <i>Modern Control Engineering</i></b>, Bölüm 2: kontrol tarafına geçiş için Laplace ve transfer fonksiyonları.</li>
+<li><span class="tur k">KİTAP</span> <b>Erickson &amp; Maksimović — <i>Fundamentals of Power Electronics</i></b>, Bölüm 8: aynı araçların doğrudan dönüştürücü transfer fonksiyonlarına uygulanması (bir sonraki adım).</li>
+<li><span class="tur d">DERS</span> <b>MIT OpenCourseWare 18.03 — Differential Equations</b>: Laplace ve kısmi kesirlerin sağlam matematiksel temeli.</li>
+<li><span class="tur d">DERS</span> <b>MIT OpenCourseWare 6.003 — Signals and Systems</b>: s-düzlemi, kutup-sıfır ve sistem yanıtı sezgisi.</li>
+<li><span class="tur v">VİDEO</span> <b>3Blue1Brown — Euler formülü ve Laplace dönüşümü videoları</b>: <span class="m">e<sup>jθ</sup></span> ve s-düzlemi için görsel sezgi.</li>
+<li><span class="tur v">VİDEO</span> <b>Brian Douglas — Control Systems Lectures</b> (YouTube): Laplace ve transfer fonksiyonunun mühendislik bakışıyla anlatımı.</li>
+<li><span class="tur a">ARAÇ</span> <b>Python (sympy / scipy.signal) ya da Octave</b>: kısmi kesir (<i>apart</i>, <i>residue</i>) ve basamak yanıtı sonuçlarınızı kontrol etmek için.</li>
+</ul>
+</div>
+
+</body></html>

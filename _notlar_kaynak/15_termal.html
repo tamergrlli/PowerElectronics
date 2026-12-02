@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/01_Güç_Elektroniği_Temelleri/05_Termal_Hesap/Termal_Hesap.pdf">
+<meta name="footer" content="Aşama 1 — Güç Elektroniği Temelleri">
+<title>Termal Hesap</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 1 · Güç Elektroniği Temelleri · Not 5</div>
+  <h1>Termal Hesap</h1>
+  <p class="ozet">Kayıp hesabının sonucu watt'tır; bileşeni bozan ise sıcaklıktır. Isıl direnç ağları, datasheet'teki θ ve Ψ parametreleri, PCB bakırı ve termal via'lar, soğutucu seçimi, darbeli yükte geçici ısıl empedans (Z<sub>th</sub>) ve R<sub>DS(on)</sub>–sıcaklık geri beslemesi.</p>
+  <div class="bilgi">Ön koşul: Not 3 (kayıp bütçesi) · Kullanıldığı projeler: P1 (lineer regülatör), P2–P5, P9, P10</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Isıl–elektrik benzetimi</li>
+  <li>Datasheet parametreleri: θ ve Ψ</li>
+  <li>SMD parça: ısı PCB'den gider</li>
+  <li>Soğutucu seçimi</li>
+  <li>Geçici ısıl empedans Z<sub>th</sub></li>
+  <li>R<sub>DS(on)</sub>–sıcaklık iterasyonu</li>
+  <li>Sıcaklık ölçümü</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Isıl–elektrik benzetimi</h2>
+<p>Kararlı durumda ısı akışı Ohm yasasına benzer bir yasaya uyar: sıcaklık farkı, ısı akışı ile ısıl direncin çarpımıdır. Böylece termal problemleri devre çözer gibi çözebiliriz.</p>
+<table>
+<tr><th>Isıl büyüklük</th><th>Birim</th><th>Elektriksel karşılığı</th></tr>
+<tr><td>Isı akışı (kayıp gücü) P</td><td>W</td><td>Akım I</td></tr>
+<tr><td>Sıcaklık T</td><td>°C</td><td>Gerilim (düğüm potansiyeli) V</td></tr>
+<tr><td>Isıl direnç θ (veya R<sub>th</sub>)</td><td>°C/W (K/W)</td><td>Direnç R</td></tr>
+<tr><td>Isıl kapasite C<sub>th</sub></td><td>J/°C</td><td>Kondansatör C</td></tr>
+<tr><td>Ortam sıcaklığı T<sub>a</sub></td><td>°C</td><td>Sabit gerilim kaynağı</td></tr>
+</table>
+<div class="eq">T<sub>j</sub> = T<sub>a</sub> + P · (θ<sub>jc</sub> + θ<sub>cs</sub> + θ<sub>sa</sub>)<span class="no">(1)</span></div>
+<p>Burada j: jonksiyon (kalıp), c: kılıf, s: soğutucu, a: ortam. Silikon için tasarım sınırı genellikle T<sub>j,max</sub> = 150–175 °C'dir, ama güvenilirlik için hedef <b>T<sub>j</sub> ≤ 110–125 °C</b> alınır. Her 10 °C artış arıza oranını kabaca ikiye katlar.</p>
+
+<h2>2. Datasheet parametreleri: θ ve Ψ</h2>
+<table>
+<tr><th>Parametre</th><th>Anlamı</th><th>Nasıl kullanılır?</th></tr>
+<tr><td class="m">θ<sub>JA</sub> (R<sub>θJA</sub>)</td><td>Jonksiyondan ortama, <b>JEDEC standart kartında</b> (JESD51-7, 76×114 mm, 2s2p)</td><td>Yalnızca paketleri karşılaştırmak için. Sizin kartınız farklıdır; sonuç ±%50 sapabilir.</td></tr>
+<tr><td class="m">θ<sub>JC(bot)</sub></td><td>Jonksiyondan alt pad'e (exposed pad)</td><td>Isının PCB'ye gittiği SMD güç paketlerinde ağın ilk elemanı</td></tr>
+<tr><td class="m">θ<sub>JC(top)</sub></td><td>Jonksiyondan kılıf üstüne</td><td>Üstten soğutmalı (top-side cooled) paketler</td></tr>
+<tr><td class="m">Ψ<sub>JT</sub>, Ψ<sub>JB</sub></td><td>Karakterizasyon parametresi: T<sub>j</sub> ile kılıf üstü (T) veya kart (B) sıcaklığı arasındaki fark / toplam güç</td><td>Ölçülen kılıf sıcaklığından T<sub>j</sub>'yi tahmin etmek: <span class="m">T<sub>j</sub> ≈ T<sub>top</sub> + Ψ<sub>JT</sub> · P</span></td></tr>
+</table>
+<div class="kutu uyari"><b>Ψ bir ısıl direnç değildir</b>
+Ψ<sub>JT</sub> toplam gücün tamamı üstten akıyormuş gibi tanımlanmıştır, oysa ısının çok küçük bir kısmı üstten gider. Bu yüzden Ψ<sub>JT</sub> küçüktür (tipik 0,5–2 °C/W) ve bir ağın parçası olarak kullanılamaz. Tek kullanım yeri: kılıf üstünü ölçüp T<sub>j</sub>'yi tahmin etmek.</div>
+
+<h2>3. SMD parça: ısı PCB'den gider</h2>
+<p>QFN, PowerPAK, DPAK gibi SMD güç paketlerinde ısının %80–90'ı alttaki pad'den PCB bakırına, oradan via'larla iç ve alt katmanlara, sonra kart yüzeyinden havaya geçer:</p>
+<figure>
+<pre class="sch">
+I 0,4 0,0 "P"
+W 0,0 1,0
+R 1,0 3,0 "θ_{JC(bot)}"
+R 3,0 5.5,0 "θ_{lehim+pad}"
+R 5.5,0 8,0 "θ_{via}"
+R 8,0 10.5,0 "θ_{kart→hava}"
+W 10.5,0 11.5,0
+W 11.5,0 11.5,1
+V 11.5,1 11.5,4 "T_{a}"
+W 0,4 11.5,4
+DOT 1,0
+DOT 3,0
+DOT 5.5,0
+DOT 8,0
+T 1,0.55 "T_{j}" c=blue
+T 2.8,0.55 "T_{c}" c=blue a=end
+T 5.5,0.55 "T_{üst bakır}" c=blue
+T 8,0.55 "T_{alt bakır}" c=blue
+R 3,0 3,2.6 "θ_{üst→hava}" c=gray d
+W 3,2.6 3,4
+DOT 3,4
+</pre>
+<figcaption><b>Şekil 1.</b> SMD güç paketinin basitleştirilmiş ısıl ağı. Kesikli kol: kılıf üstünden havaya giden küçük paralel yol. Elektrik devresi gibi çözülür.</figcaption>
+</figure>
+<p><b>Termal via:</b> Bakır kaplı bir deliğin ısıl direnci <span class="m">θ = L / (k A)</span>'dır. 0,3 mm delik, 25 µm kaplama, 1,6 mm kart, bakır k = 385 W/(m·K):</p>
+<div class="eq">A = π(r<sub>o</sub><sup>2</sup> − r<sub>i</sub><sup>2</sup>) = π(0,15<sup>2</sup> − 0,125<sup>2</sup>) mm<sup>2</sup> = 0,0216 mm<sup>2</sup></div>
+<div class="eq">θ<sub>via</sub> =\frac{1,6 · 10<sup>−3</sup>}{385 · 2,16 · 10<sup>−8</sup>} ≈ 190 °C/W</div>
+<p>Tek via çok kötüdür, ama paraleldirler: 10 via ≈ 19 °C/W, 20 via ≈ 10 °C/W. Via'ları pad'in <b>altına</b>, 1–1,2 mm aralıkla dizin; lehimin via'dan akmaması için via'ları kapatın (tented/plugged) veya üreticinin önerdiği pad tasarımını kullanın.</p>
+<div class="kutu not"><b>Bakır alanı için kaba kurallar</b>
+<ul>
+<li>FR-4'ün kendisi ısıyı çok kötü iletir (k ≈ 0,3 W/(m·K)); ısıyı yayan bakırdır. 1 oz (35 µm) yerine 2 oz bakır yanal yayılmayı iki katına çıkarır.</li>
+<li>Kesintisiz iç toprak katmanları en iyi ısı yayıcıdır. Güç parçasının altındaki katmanları sinyal izleriyle bölmeyin.</li>
+<li>Doğal taşınımla bir kart yüzeyinin ortama ısıl direnci kabaca <span class="m">θ ≈ 1000 / A<sub>cm²</sub></span> °C/W'tır (her iki yüz katkı verirse daha az). 25 cm<sup>2</sup> bakır ≈ 40 °C/W.</li>
+<li>Nihai sayı için üreticinin termal hesaplayıcısı veya bir termal simülasyon (ve ölçüm!) gerekir.</li>
+</ul></div>
+
+<h2>4. Soğutucu seçimi</h2>
+<div class="ornek kutu"><b>Örnek: P1 lineer regülatör, 50 W kayıp</b>
+TO-220 paket, θ<sub>jc</sub> = 0,5 °C/W, termal macun ile θ<sub>cs</sub> = 0,2 °C/W, ortam (kutu içi) 30 °C, hedef T<sub>j</sub> = 110 °C.
+<div class="eq">θ<sub>sa</sub> ≤ \frac{T<sub>j</sub> − T<sub>a</sub>}{P} − θ<sub>jc</sub> − θ<sub>cs</sub> = \frac{110 − 30}{50} − 0,5 − 0,2 = <b>0,9 °C/W</b></div>
+Doğal taşınımla 0,9 °C/W'lık bir soğutucu yaklaşık 150×100×40 mm boyutundadır. Fan ile (2–3 m/s) aynı değeri çok daha küçük bir profille sağlamak mümkündür. Lineer regülatörün kaybı bu yüzden sıkıntılıdır: 50 W'ı bir buck ile ~3 W'a indirmek soğutucuyu tamamen ortadan kaldırabilir.
+</div>
+<table>
+<tr><th>Arayüz malzemesi (TIM)</th><th>Tipik θ<sub>cs</sub>, TO-220</th><th>Elektriksel yalıtım</th><th>Not</th></tr>
+<tr><td>Kuru temas</td><td>1–1,5 °C/W</td><td>Hayır</td><td>Yüzey pürüzü hava boşluğu bırakır</td></tr>
+<tr><td>Termal macun</td><td>0,1–0,3 °C/W</td><td>Hayır</td><td>İnce ve düzgün sürülmeli</td></tr>
+<tr><td>Silikon ped (Sil-Pad vb.)</td><td>0,5–1,5 °C/W</td><td>Evet</td><td>Temiz montaj, sıkma torku önemli</td></tr>
+<tr><td>Mika + macun</td><td>0,4–0,8 °C/W</td><td>Evet</td><td>Klasik çözüm, kırılgan</td></tr>
+<tr><td>Faz değiştiren malzeme</td><td>0,1–0,3 °C/W</td><td>Hayır (genelde)</td><td>İlk ısınmada akar, boşlukları doldurur</td></tr>
+</table>
+<p>Kılıfın drain'e bağlı olduğunu unutmayın: soğutucu toprağa bağlıysa yalıtkan TIM ve yalıtkan vida burcu gerekir. Yalıtım aynı zamanda drain–soğutucu arasında bir kapasite (≈ 50–100 pF) oluşturur ve <b>ortak mod EMI</b>'nin ana yollarından biridir (Aşama 3).</p>
+
+<h2>5. Geçici ısıl empedans Z<sub>th</sub></h2>
+<p>Isıl kapasiteler yüzünden kalıp sıcaklığı anlık güce hemen yetişemez. Kısa bir güç darbesinde (başlatma akımı, kısa devre, motor kilitlenmesi) ısının henüz soğutucuya ulaşmaya vakti olmaz; sıcaklık artışını yalnızca kalıp ve paketin ısıl kapasitesi sınırlar. Datasheet'lerdeki <b>Z<sub>th(j-c)</sub></b> eğrisi bunu gösterir ve genellikle bir <b>Foster RC ağı</b> olarak verilir:</p>
+<figure>
+<pre class="sch">
+I 0,4 0,0 "P(t)"
+W 0,0 1,0
+R 1,0 3,0 "R_{1}" alt
+W 1,0 1,-1.3
+C 1,-1.3 3,-1.3 "C_{1}"
+W 3,-1.3 3,0
+R 3,0 5,0 "R_{2}" alt
+W 3,0 3,-1.3
+W 5,-1.3 5,0
+C 3,-1.3 5,-1.3 "C_{2}"
+R 5,0 7,0 "R_{3}" alt
+W 5,0 5,-1.3
+C 5,-1.3 7,-1.3 "C_{3}"
+W 7,-1.3 7,0
+W 7,0 8.5,0
+W 8.5,0 8.5,1
+V 8.5,1 8.5,4 "T_{c}"
+W 0,4 8.5,4
+DOT 1,0
+DOT 3,0
+DOT 5,0
+DOT 7,0
+T 1,0.6 "T_{j}" c=blue
+</pre>
+<figcaption><b>Şekil 2.</b> Üç basamaklı Foster ağı. Her basamak <span class="m">τ<sub>i</sub> = R<sub>i</sub>C<sub>i</sub></span> zaman sabitine sahiptir. Düğümlerin fiziksel anlamı yoktur; yalnızca uç davranış (T<sub>j</sub>) doğrudur.</figcaption>
+</figure>
+<div class="eq">Z<sub>th</sub>(t) = Σ<sub>i</sub> R<sub>i</sub> (1 − e<sup>−t/τ<sub>i</sub></sup>), &nbsp;&nbsp; Z<sub>th</sub>(∞) = θ<sub>jc</sub> = R<sub>1</sub> + R<sub>2</sub> + R<sub>3</sub><span class="no">(2)</span></div>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[1e-6,1],"y":[1e-3,1],"logx":true,"logy":true,"xlabel":"darbe süresi t (s)","ylabel":"Z_{th(j-c)} (°C/W)","h":210,"w":560,
+ "curves":[{"expr":"0.05*(1-exp(-x/1e-4))+0.15*(1-exp(-x/2e-3))+0.3*(1-exp(-x/3e-2))","label":"tek darbe"}],
+ "marks":[{"hline":0.5,"color":"#999"},{"text":"θ_{jc} = 0,5 °C/W","x":2e-6,"y":0.6,"a":"start","s":11},
+          {"dot":[1e-3,0.119],"color":"#c0392b"},{"text":"Z_{th}(1 ms) = 0,119","x":1.4e-3,"y":0.08,"a":"start","s":11,"color":"#c0392b"}],"legend":"none"}
+</pre>
+<figcaption><b>Şekil 3.</b> R = 0,05 / 0,15 / 0,3 °C/W, τ = 0,1 / 2 / 30 ms için Z<sub>th</sub>. 1 ms'lik darbede paket, kararlı durumdaki direncinin yalnızca dörtte birini gösterir.</figcaption>
+</figure>
+<div class="ornek kutu"><b>Örnek: darbeli yük</b>
+Bu FET'e 1 ms boyunca 100 W'lık bir darbe (örneğin büyük bir kondansatörün şarjı) gelirse kalıp sıcaklığı kılıfa göre <span class="m">ΔT = 100 · 0,119 = 11,9 °C</span> artar. Aynı 100 W sürekli olsaydı <span class="m">100 · 0,5 = 50 °C</span> olurdu (soğutucu ve ortam katkısı hariç). Tekrarlayan darbelerde (periyot T, görev oranı D) tepe sıcaklık için yaklaşık olarak <span class="m">ΔT<sub>pk</sub> ≈ P<sub>pk</sub> [D · θ<sub>jc</sub> + (1 − D) · Z<sub>th</sub>(t<sub>p</sub>)]</span> kullanılır; datasheet'lerde bu, farklı D değerleri için ayrı eğriler olarak verilir.</div>
+<p>Kısa devre ve başlatma durumlarında FET'in <b>SOA</b> (güvenli çalışma alanı) eğrisi de kontrol edilmelidir. SOA eğrileri 25 °C kılıf için verilir; sıcak kılıfta değerler düşürülmelidir. Doğrusal bölgede çalışan FET'lerde (hot-swap, e-fuse, P1) asıl sınır budur.</p>
+
+<h2>6. R<sub>DS(on)</sub>–sıcaklık iterasyonu</h2>
+<p>MOSFET'in iletim kaybı sıcaklığa bağlıdır, sıcaklık da kayba. Bu bir geri besleme döngüsüdür. R<sub>DS(on)</sub>'u doğrusal yaklaştırırsak, <span class="m">R(T) = R<sub>25</sub>[1 + α(T − 25)]</span>, α ≈ 0,005–0,008 /°C:</p>
+<div class="eq">P = I<sup>2</sup>R<sub>25</sub>[1 + α(T<sub>a</sub> + Pθ − 25)] &nbsp;⟹&nbsp; P = \frac{I<sup>2</sup>R<sub>25</sub>[1 + α(T<sub>a</sub> − 25)]}{1 − I<sup>2</sup>R<sub>25</sub>αθ}<span class="no">(3)</span></div>
+<div class="ornek kutu"><b>Örnek</b>
+I = 10 A (rms), R<sub>25</sub> = 5 mΩ, α = 0,007 /°C, θ<sub>ja</sub> = 30 °C/W, T<sub>a</sub> = 40 °C.
+<p><span class="m">I<sup>2</sup>R<sub>25</sub> = 0,5 W</span>; pay <span class="m">0,5 · 1,105 = 0,5525</span>; payda <span class="m">1 − 0,5 · 0,007 · 30 = 0,895</span>.<br>
+<span class="m">P = 0,617 W, &nbsp; T<sub>j</sub> = 40 + 0,617 · 30 = 58,5 °C</span>. (25 °C değeriyle hesaplasaydık 0,5 W ve 55 °C bulurduk.)</p>
+</div>
+<div class="kutu uyari"><b>Isıl kaçak (thermal runaway)</b>
+Denklem (3)'teki payda sıfıra yaklaştıkça P sonsuza gider: <span class="m">I<sup>2</sup>R<sub>25</sub>αθ ≥ 1</span> olursa kararlı bir çalışma noktası yoktur, sıcaklık bileşen yanana kadar artar. Örnekte bu çarpım 0,105'tir, güvenli. Ama θ = 300 °C/W (bakırsız küçük paket) ve aynı akımla 1,05'e çıkar: kaçak. Paydanın 0,7'nin altına düşmesi tasarımın zayıf olduğunun işaretidir.</div>
+
+<h2>7. Sıcaklık ölçümü</h2>
+<ul>
+<li><b>Termokupl:</b> İnce (36–40 AWG) K tipi, termal yapıştırıcı veya kaptonla ölçülen yüzeye sabitleyin. Kalın termokupl ısıyı çeker ve düşük okur. Anahtar düğümüne yapıştırılan termokupl gürültü toplar; yalıtın ve ölçümü filtreleyin.</li>
+<li><b>Termal kamera:</b> Parlak metal yüzeylerin yayıcılığı (emissivity) düşüktür (bakır ≈ 0,05) ve kamera onları olduğundan soğuk gösterir. Ölçülecek yere mat siyah bant veya boya sürün (ε ≈ 0,95).</li>
+<li><b>Ψ<sub>JT</sub> ile T<sub>j</sub> tahmini:</b> Kılıf üstü + Ψ<sub>JT</sub> · P (bölüm 2).</li>
+<li><b>Elektriksel yöntem (TSEP):</b> Body diyotun ileri gerilimi sıcaklıkla yaklaşık −2 mV/°C değişir. Küçük bir ölçüm akımıyla önce kalibre edilip sonra çalışma sonrası hızla ölçülerek T<sub>j</sub> doğrudan bulunabilir.</li>
+<li>Ölçümü <b>kapalı kutuda</b> ve en kötü ortam sıcaklığında (veya ölçülen artışı buna ekleyerek) yapın. Masada açık kart, ürünün içindekinden 10–20 °C daha serin çalışır.</li>
+</ul>
+
+<div class="alistirma">
+<h2>8. Alıştırmalar</h2>
+<ol>
+<li>Not 3'teki kayıp bütçesinde üst FET 0,47 W, alt FET 0,4 W üretiyordu. Her biri için θ<sub>JC(bot)</sub> = 1,5 °C/W, pad + via = 8 °C/W, kart → hava = 25 °C/W (iki FET aynı bakırı paylaşıyor) ise T<sub>a</sub> = 50 °C'de T<sub>j</sub> nedir? (İpucu: ortak kol üzerinden iki kaynak.)</li>
+<li>Bir TO-220 FET'i silikon pedle (θ<sub>cs</sub> = 1 °C/W) 2 °C/W'lık soğutucuya bağlıyorsunuz, θ<sub>jc</sub> = 0,8 °C/W, T<sub>a</sub> = 45 °C. T<sub>j</sub> ≤ 125 °C için en fazla ne kadar güç harcanabilir?</li>
+<li>Şekil 3'teki FET'e 10 ms'lik 200 W darbe gelirse kalıp kılıfa göre ne kadar ısınır?</li>
+<li>Örnek 6'yı I = 20 A için tekrarlayın. Payda kaç olur? θ'yı yarıya indirmek ne değiştirir?</li>
+<li>P2 kartınızı 3 A yükle 15 dakika çalıştırıp termal kamerayla ölçün (siyah bant kullanarak). En sıcak bileşen hangisi? Not 3 ve Not 4'teki kayıp tahminleriyle tutarlı mı?</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>Semiconductor and IC Package Thermal Metrics</i></b> (SPRA953): θ ve Ψ parametrelerinin tanımı ve doğru kullanımı. Mutlaka okunmalı.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>AN-2020 Thermal Design By Insight, Not Hindsight</i></b>: PCB bakırı ve via ile ısı yönetimi, pratik örnekler.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Infineon / Nexperia — termal Foster ve Cauer modelleri, Z<sub>th</sub> ve SOA</b> uygulama notları.</li>
+<li><span class="tur k">KİTAP</span> <b>Mohan, Undeland, Robbins — <i>Power Electronics</i></b>: soğutucular ve ısıl yönetim bölümü.</li>
+<li><span class="tur a">ARAÇ</span> <b>Üretici termal hesaplayıcıları ve soğutucu katalogları</b> (Fischer, Aavid/Boyd, Wakefield): θ<sub>sa</sub>–hava hızı eğrileri.</li>
+<li><span class="tur v">VİDEO</span> <b>Würth Elektronik / TI eğitim videoları</b>: PCB termal tasarımı ve termal via'lar.</li>
+</ul>
+</div>
+
+</body></html>

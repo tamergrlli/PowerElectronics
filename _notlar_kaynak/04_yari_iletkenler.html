@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/00_Temeller/04_Yarı_İletkenler_ve_Datasheet/Yarı_İletkenler_ve_Datasheet.pdf">
+<title>Yarı İletkenler ve Datasheet Okuma</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 0 · Temeller · Not 4</div>
+  <h1>Yarı İletkenler ve Datasheet Okuma</h1>
+  <p class="ozet">Diyot, BJT ve özellikle MOSFET'in güç elektroniğindeki davranışı ve datasheet'te bu davranışı anlatan parametreler. Amaç, bir MOSFET datasheet'ini açıp kayıplarını hesaplayabilmek ve tuzaklarını görebilmek.</p>
+  <div class="bilgi">Kullanıldığı projeler: P1 (doğrusal bölge, SOA), P2–P3 (kayıp hesabı), P10, P12 (paralel FET, termal), P13 (GaN karşılaştırması)</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Semboller</li>
+  <li>Diyotlar ve ters toparlanma</li>
+  <li>BJT: kısa bakış</li>
+  <li>MOSFET çalışma bölgeleri</li>
+  <li>Sıcaklık etkileri ve ZTC noktası</li>
+  <li>Parazitik kapasiteler ve gate şarjı</li>
+  <li>MOSFET kayıpları</li>
+  <li>Güvenli çalışma alanı (SOA)</li>
+  <li>Termal hesap</li>
+  <li>Datasheet okuma kontrol listesi</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Semboller</h2>
+<figure>
+<pre class="sch">
+D 0,0 2,0 "PN diyot"
+DS 3,0 5,0 "Schottky"
+DZ 6,0 8,0 "Zener / TVS"
+T 0,0.45 "A" s=11 c=gray
+T 2,0.45 "K" s=11 c=gray
+NPN 11,0 "NPN BJT"
+T 10,-0.3 "B" s=11 c=gray
+T 11.25,-1 "C" s=11 c=gray
+T 11.25,1 "E" s=11 c=gray
+NMOS 15,0 "N-MOSFET" bd
+T 14,-0.3 "G" s=11 c=gray
+T 14.75,-1 "D" s=11 c=gray
+T 14.75,1 "S" s=11 c=gray
+</pre>
+<figcaption><b>Şekil 1.</b> Güç elektroniğinde en sık kullanılan semboller. MOSFET sembolündeki diyot, yapının kaçınılmaz parçası olan <b>body diyot</b>tur.</figcaption>
+</figure>
+
+<h2>2. Diyotlar ve ters toparlanma</h2>
+<div class="yanyana">
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,1.2],"y":[0,5],"xlabel":"V_{F} (V)","ylabel":"I_{F} (A)","h":190,"w":380,
+ "curves":[{"expr":"1e-12*(exp(x/(1.2*0.02585))-1)","label":"Si PN"},
+           {"expr":"1e-6*(exp(x/(1.1*0.02585))-1)","label":"Schottky"}],"legend":"tl"}
+</pre>
+<figcaption><b>Şekil 2.</b> İleri yön karakteristiği (temsili).</figcaption>
+</figure>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,130],"y":[-4,6],"xlabel":"t (ns)","ylabel":"i_{D} (A)","h":190,"w":380,
+ "curves":[{"pts":[[0,5],[20,5],[45,0],[58,-3],[66,-2.3],[80,-0.8],[100,-0.1],[130,0]],"label":"i_{D}"}],
+ "marks":[{"hline":0,"color":"#999"},{"text":"−I_{rr}","x":58,"y":-3.5},{"text":"Q_{rr}: negatif alan","x":72,"y":-3.3,"a":"start","color":"#c0392b"},
+          {"text":"di/dt","x":38,"y":3,"a":"start"}],"legend":"none"}
+</pre>
+<figcaption><b>Şekil 3.</b> Ters toparlanma (PN diyot kapanırken).</figcaption>
+</figure>
+</div>
+<p>İleri yönde iletimdeki bir PN diyot, bağlantı bölgesinde yük depolar. Diyot ters kutuplandığında bu yük temizlenene kadar diyot <b>ters yönde iletir</b>: tepe ters akım <span class="m">I<sub>rr</sub></span>, süre <span class="m">t<sub>rr</sub></span>, toplam yük <span class="m">Q<sub>rr</sub></span>. Bu akım karşı taraftaki anahtardan geçer ve orada ciddi kayıp ve gürültü yaratır.</p>
+<table>
+<tr><th>Tür</th><th>V<sub>F</sub></th><th>Q<sub>rr</sub></th><th>Kaçak akım</th><th>Tipik kullanım</th></tr>
+<tr><td>Standart Si (50/60 Hz)</td><td>0,8–1,1 V</td><td>Çok büyük</td><td>Düşük</td><td>Şebeke köprü doğrultucu</td></tr>
+<tr><td>Hızlı / ultra hızlı Si</td><td>1–2 V</td><td>Küçük</td><td>Düşük</td><td>PFC, flyback çıkışı (yüksek gerilim)</td></tr>
+<tr><td>Si Schottky</td><td>0,3–0,7 V</td><td>Yok (yalnızca kapasitif)</td><td>Yüksek, sıcaklıkla hızla artar</td><td>Düşük gerilim çıkış doğrultucu (&lt; ~200 V)</td></tr>
+<tr><td>SiC Schottky</td><td>1,3–1,8 V</td><td>Yok (yalnızca kapasitif)</td><td>Düşük</td><td>600 V+ PFC, yüksek verimli doğrultucu</td></tr>
+<tr><td>MOSFET body diyotu</td><td>0,7–1,2 V</td><td>Orta–büyük</td><td>—</td><td>Dead-time sırasında serbest geçiş</td></tr>
+<tr><td>Zener / TVS</td><td>—</td><td>—</td><td>—</td><td>Gerilim sınırlama, gate koruma, aşırı gerilim</td></tr>
+</table>
+<div class="kutu ge"><b>Güç elektroniği bağlantısı</b>
+Senkron buck'ta dead-time sırasında alt FET'in body diyotu iletir. Üst FET açıldığında bu diyotun <span class="m">Q<sub>rr</sub></span>'si üst FET'ten çekilir: <span class="m">P<sub>Qrr</sub> ≈ Q<sub>rr</sub> · V<sub>in</sub> · f<sub>sw</sub></span>. Dead-time'ı gereğinden uzun tutmak bu kaybı ve body diyot iletim kaybını büyütür (P3). GaN FET'lerde body diyot yoktur, <span class="m">Q<sub>rr</sub> = 0</span>'dır (P13).</div>
+
+<h2>3. BJT: kısa bakış</h2>
+<p>BJT akım kontrollü bir elemandır: <span class="m">I<sub>C</sub> ≈ β·I<sub>B</sub></span>. Doymada <span class="m">V<sub>CE(sat)</sub> ≈ 0,2–1 V</span> kalır. Güç anahtarı olarak yerini düşük ve orta gerilimde MOSFET'e, yüksek gerilim ve akımda IGBT'ye (MOSFET girişli BJT) bırakmıştır. Yine de karşınıza çıkacağı yerler vardır: TL431 içindeki referans, optokuplörün çıkış transistörü (P6), küçük sinyal anahtarlama ve gate sürücülerdeki totem-pole çıkış katları.</p>
+
+<h2>4. MOSFET çalışma bölgeleri</h2>
+<p>MOSFET gerilim kontrollü bir elemandır: gate, oksitle izole olduğundan DC akım çekmez; ama gate kapasitesini şarj etmek için anahtarlama anlarında amperler mertebesinde akım ister.</p>
+<div class="yanyana">
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,10],"y":[0,18],"xlabel":"V_{DS} (V)","ylabel":"I_{D} (A)","h":210,"w":400,
+ "curves":[
+  {"expr":"(2*1*x-x*x) if x<1 else 1","label":"V_{GS} = 4 V"},
+  {"expr":"(2*2*x-x*x) if x<2 else 4","label":"V_{GS} = 5 V"},
+  {"expr":"(2*3*x-x*x) if x<3 else 9","label":"V_{GS} = 6 V"},
+  {"expr":"(2*4*x-x*x) if x<4 else 16","label":"V_{GS} = 7 V"},
+  {"expr":"x*x","color":"#999","dash":"4 3","width":1}
+ ],
+ "marks":[{"text":"omik bölge","x":1.1,"y":13.5,"color":"#555"},{"text":"doyma (aktif) bölge","x":7,"y":12.5,"color":"#555"}],"legend":"br"}
+</pre>
+<figcaption><b>Şekil 4.</b> Çıkış karakteristiği (karesel model, V<sub>th</sub> = 3 V).</figcaption>
+</figure>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[2,7],"y":[0,30],"xlabel":"V_{GS} (V)","ylabel":"I_{D} (A)","h":210,"w":400,
+ "curves":[
+  {"expr":"2*(x-3)**2 if x>3 else 0","label":"T_{J} = 25 °C"},
+  {"expr":"1.3*(x-2.5)**2 if x>2.5 else 0","label":"T_{J} = 125 °C","dash":"6 4"}
+ ],
+ "marks":[{"dot":[5.08,8.65],"color":"#222"},{"text":"ZTC","x":5.25,"y":7,"a":"start"},
+          {"text":"I_{D} sıcaklıkla artar","x":3.1,"y":13,"a":"start","color":"#c0392b"},
+          {"text":"I_{D} sıcaklıkla azalır","x":6.9,"y":5,"a":"end","color":"#2e8b57"}],"legend":"tl"}
+</pre>
+<figcaption><b>Şekil 5.</b> Transfer karakteristiği ve sıfır sıcaklık katsayısı (ZTC) noktası.</figcaption>
+</figure>
+</div>
+<table>
+<tr><th>Bölge</th><th>Koşul</th><th>Davranış</th><th>Nerede kullanılır</th></tr>
+<tr><td>Kesim</td><td class="m">V<sub>GS</sub> &lt; V<sub>th</sub></td><td>Açık anahtar, yalnızca kaçak akım</td><td>Anahtar kapalı</td></tr>
+<tr><td>Omik</td><td class="m">V<sub>DS</sub> &lt; V<sub>GS</sub> − V<sub>th</sub></td><td>Direnç gibi: <span class="m">R<sub>DS(on)</sub></span></td><td>Anahtar açık (güç dönüştürücü)</td></tr>
+<tr><td>Doyma</td><td class="m">V<sub>DS</sub> ≥ V<sub>GS</sub> − V<sub>th</sub></td><td>Akım V<sub>GS</sub> ile belirlenir</td><td>Elektronik yük, doğrusal regülatör, hot-swap; anahtarlama geçişleri</td></tr>
+</table>
+<div class="kutu uyari"><b>İsim karmaşasına dikkat</b>
+MOSFET'te “<b>doyma</b>” bölgesi, BJT'deki doymanın tersidir: akım sabittir ve FET üzerinde büyük gerilim vardır. Datasheet'lerde ve SOA uygulama notlarında bu bölgeye <b>“linear mode”</b> (doğrusal çalışma) denir; Türkçe kaynaklarda ise “doğrusal bölge” bazen omik bölge için kullanılır. P1'deki elektronik yük, MOSFET'i <b>doyma / linear mode</b>'da çalıştırır.</div>
+
+<h2>5. Sıcaklık etkileri ve ZTC noktası</h2>
+<p>Sıcaklık arttığında iki etki birbiriyle yarışır: eşik gerilimi düşer (yaklaşık −4 ile −7 mV/°C), bu akımı <b>artırır</b>; taşıyıcı hareketliliği düşer, bu akımı <b>azaltır</b>. İki eğrinin kesiştiği <b>ZTC</b> noktasının altında birinci etki baskındır.</p>
+<ul>
+<li><b>Anahtar olarak (ZTC'nin çok üstünde):</b> <span class="m">R<sub>DS(on)</sub></span> sıcaklıkla artar (25 °C'den 125 °C'ye tipik olarak 1,5–1,8 kat). Paralel FET'lerde ısınan FET daha az akım alır; akım paylaşımı kendiliğinden dengelenir (P12).</li>
+<li><b>Doğrusal modda (ZTC'nin altında):</b> ısınan bölge daha çok akım çeker, daha çok ısınır: <b>termal kaçak</b>. Çip içinde sıcak nokta oluşur ve FET, toplam güç SOA sınırının altında olduğu halde yanabilir (Spirito etkisi). Modern trench FET'ler yüksek kazançları nedeniyle buna özellikle yatkındır.</li>
+</ul>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[-50,175],"y":[0.4,2.2],"xlabel":"T_{J} (°C)","ylabel":"R_{DS(on)} / R_{DS(on)} (25 °C)","h":170,"w":520,
+ "curves":[{"expr":"((x+273)/298)**1.8","label":"tipik eğri"}],
+ "marks":[{"dot":[25,1]},{"dot":[125,1.68],"color":"#c0392b"},{"text":"≈ 1,7 × @ 125 °C","x":118,"y":1.82,"a":"end","color":"#c0392b"},{"hline":1,"color":"#999"}],"legend":"none"}
+</pre>
+<figcaption><b>Şekil 6.</b> Normalize R<sub>DS(on)</sub>–sıcaklık eğrisi (temsili). Kayıp hesabında datasheet'in 25 °C değerini değil, beklenen çalışma sıcaklığındaki değeri kullanın.</figcaption>
+</figure>
+
+<h2>6. Parazitik kapasiteler ve gate şarjı</h2>
+<div class="yanyana">
+<figure>
+<pre class="sch">
+PORT -0.5,2
+T -0.85,2 "G"
+W -0.5,2 1,2
+NMOS 2,2
+DOT 0.5,2
+C 0.5,2 0.5,0.5 "C_{GD}" alt c=acc
+C 0.5,2 0.5,3.5 "C_{GS}" alt c=acc
+W 0.5,0.5 3.2,0.5
+W 2,1 2,0
+PORT 2,0 "D"
+DOT 2,0.5
+W 0.5,3.5 3.2,3.5
+W 2,3 2,4
+PORT 2,4
+T 2,4.4 "S"
+DOT 2,3.5
+C 3.2,0.5 3.2,3.5 "C_{DS}" c=acc
+</pre>
+<figcaption><b>Şekil 7.</b> MOSFET'in parazitik kapasiteleri.</figcaption>
+</figure>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,32],"y":[0,11],"xlabel":"Q_{G} (nC)","ylabel":"V_{GS} (V)","h":200,"w":380,
+ "curves":[{"pts":[[0,0],[6,4.5],[16,4.5],[30,10]]}],
+ "marks":[{"vline":6,"color":"#999"},{"vline":16,"color":"#999"},{"vline":30,"color":"#999"},
+          {"text":"Q_{GS}","x":3,"y":9},{"text":"Q_{GD} (Miller)","x":11,"y":9,"color":"#c0392b"},{"text":"Q_{G}","x":27.5,"y":2},
+          {"text":"plato V_{pl}","x":11,"y":5.3}],"legend":"none"}
+</pre>
+<figcaption><b>Şekil 8.</b> Gate şarj eğrisi (temsili). Plato boyunca drain gerilimi düşer.</figcaption>
+</figure>
+</div>
+<table>
+<tr><th>Datasheet adı</th><th>Tanım</th><th>Ne belirler</th></tr>
+<tr><td class="m">C<sub>iss</sub></td><td class="m">C<sub>GS</sub> + C<sub>GD</sub></td><td>Gate sürücünün yükü, gecikme süreleri</td></tr>
+<tr><td class="m">C<sub>oss</sub></td><td class="m">C<sub>DS</sub> + C<sub>GD</sub></td><td>Kapanış kaybı, ZVS için gereken enerji, ringing frekansı</td></tr>
+<tr><td class="m">C<sub>rss</sub></td><td class="m">C<sub>GD</sub> (Miller)</td><td>Geçiş hızı, dv/dt ile yanlış iletime geçme riski</td></tr>
+</table>
+<p>Bu kapasitelerin tamamı <b>V<sub>DS</sub>'ye güçlü biçimde bağlıdır</b> (düşük gerilimde 10 kat büyük olabilir). Bu yüzden anahtarlama hesaplarında tek bir kapasite yerine gate şarjı (<span class="m">Q<sub>GS</sub>, Q<sub>GD</sub>, Q<sub>G</sub></span>) ve enerji eşdeğeri kapasite (<span class="m">C<sub>o(er)</sub></span>) kullanılır.</p>
+<p><b>Açılış süreci</b> (endüktif yük, Şekil 8): (1) V<sub>GS</sub> V<sub>th</sub>'ye kadar yükselir, akım yok. (2) Akım yük akımına kadar yükselir (<span class="m">Q<sub>GS</sub></span>), V<sub>DS</sub> hâlâ yüksek. (3) <b>Miller platosu:</b> V<sub>GS</sub> sabit kalır, sürücü akımı <span class="m">C<sub>GD</sub></span>'yi boşaltır, V<sub>DS</sub> düşer (<span class="m">Q<sub>GD</sub></span>). (4) V<sub>GS</sub> son değerine çıkar, R<sub>DS(on)</sub> minimuma iner. Kaybın oluştuğu yer 2. ve 3. adımlardır: o anda FET üzerinde aynı anda hem akım hem gerilim vardır.</p>
+
+<h2>7. MOSFET kayıpları</h2>
+<table>
+<tr><th>Kayıp</th><th>Yaklaşık formül</th><th>Belirleyen parametre</th></tr>
+<tr><td>İletim</td><td class="m">I<sub>rms</sub><sup>2</sup> · R<sub>DS(on)</sub>(T<sub>J</sub>)</td><td>R<sub>DS(on)</sub> ve sıcaklık eğrisi</td></tr>
+<tr><td>Anahtarlama (V–I örtüşmesi)</td><td class="m">½ · V<sub>DS</sub> · I<sub>D</sub> · (t<sub>r</sub> + t<sub>f</sub>) · f<sub>sw</sub>, &nbsp; t ≈ Q<sub>GD</sub> / I<sub>G</sub></td><td>Q<sub>GD</sub>, Q<sub>GS</sub>, gate sürücü akımı</td></tr>
+<tr><td>Çıkış kapasitesi</td><td class="m">E<sub>oss</sub> · f<sub>sw</sub> &nbsp;(≈ ½ C<sub>o(er)</sub> V<sup>2</sup> f<sub>sw</sub>)</td><td>C<sub>oss</sub> / E<sub>oss</sub></td></tr>
+<tr><td>Ters toparlanma</td><td class="m">Q<sub>rr</sub> · V<sub>in</sub> · f<sub>sw</sub></td><td>Karşı FET'in body diyotu</td></tr>
+<tr><td>Dead-time (body diyot)</td><td class="m">V<sub>SD</sub> · I<sub>o</sub> · 2t<sub>dead</sub> · f<sub>sw</sub></td><td>V<sub>SD</sub>, dead-time</td></tr>
+<tr><td>Gate sürüş</td><td class="m">Q<sub>G</sub> · V<sub>drv</sub> · f<sub>sw</sub></td><td>Q<sub>G</sub> (sürücüde harcanır)</td></tr>
+</table>
+
+<div class="ornek kutu"><b>Örnek — P3 için FET seçimi: 12 V → 5 V / 10 A, 400 kHz</b>
+<p>İki varsayımsal FET karşılaştırılıyor (değerler örnek amaçlıdır, sıcak R<sub>DS(on)</sub>). Gate sürücü plato sırasında yaklaşık <span class="m">I<sub>G</sub> ≈ 1 A</span> veriyor. <span class="m">D = 5/12 = 0,417</span>.</p>
+<p><span class="m">I<sub>rms,üst</sub> = 10\sqrt{0,417} = 6,46 A</span> &nbsp;&nbsp; <span class="m">I<sub>rms,alt</sub> = 10\sqrt{0,583} = 7,64 A</span></p>
+<table>
+<tr><th></th><th>FET A: 8 mΩ, Q<sub>GD</sub> = 2 nC, Q<sub>G</sub> = 8 nC</th><th>FET B: 3 mΩ, Q<sub>GD</sub> = 6 nC, Q<sub>G</sub> = 25 nC</th></tr>
+<tr><td>Üst: iletim</td><td>6,46² · 0,008 = 0,33 W</td><td>6,46² · 0,003 = 0,13 W</td></tr>
+<tr><td>Üst: anahtarlama</td><td>½ · 12 · 10 · 4 ns · 400 kHz = 0,10 W</td><td>½ · 12 · 10 · 12 ns · 400 kHz = 0,29 W</td></tr>
+<tr><td><b>Üst toplam</b></td><td><b>0,43 W</b></td><td><b>0,42 W</b></td></tr>
+<tr><td>Alt: iletim (anahtarlama ≈ 0, ZVS)</td><td>7,64² · 0,008 = 0,47 W</td><td><b>7,64² · 0,003 = 0,18 W</b></td></tr>
+<tr><td>Gate sürüş (5 V)</td><td>16 mW</td><td>50 mW</td></tr>
+</table>
+<p><b>Sonuç:</b> Üst konumda iki FET hemen hemen eşit (A'nın hızı, B'nin düşük direnciyle dengeleniyor). Alt FET pratikte sıfır gerilimde anahtarlandığı için yalnızca R<sub>DS(on)</sub> önemlidir: alt konuma B seçilmelidir. Üst FET'te Q<sub>GD</sub>, alt FET'te R<sub>DS(on)</sub> önemlidir; düşük duty'de bu ayrım daha da belirginleşir.</p>
+</div>
+
+<h2>8. Güvenli çalışma alanı (SOA)</h2>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0.1,100],"y":[0.1,10000],"logx":true,"logy":true,"xlabel":"V_{DS} (V)","ylabel":"I_{D} (A)","h":250,"w":560,
+ "curves":[
+  {"expr":"min(x/0.005,200,2000/x) if x<=60 else None","label":"100 µs darbe"},
+  {"expr":"min(x/0.005,200,500/x) if x<=60 else None","label":"1 ms darbe"},
+  {"expr":"min(x/0.005,200,100/x) if x<=60 else None","label":"DC (T_{C} = 25 °C)"},
+  {"expr":"(min(x/0.005,200,100/x) if x<8 else 100/x*(8/x)**0.8) if x<=60 else None","label":"DC, Spirito etkisi (temsili)","dash":"6 4","color":"#c0392b"},
+  {"pts":[[60,0.1],[60,1000]],"color":"#999","dash":"4 3","width":1}
+ ],
+ "marks":[{"text":"R_{DS(on)} sınırı","x":0.12,"y":150,"a":"start","color":"#555"},{"text":"akım sınırı","x":2,"y":330,"color":"#555"},
+          {"text":"güç sınırı","x":4,"y":3,"a":"start","color":"#555"},{"text":"BV_{DSS}","x":55,"y":800,"a":"end","color":"#555"}],"legend":"tl"}
+</pre>
+<figcaption><b>Şekil 9.</b> 60 V'luk bir FET için temsili SOA. Sınırlar: R<sub>DS(on)</sub>, maksimum akım, güç (termal) ve kırılma gerilimi.</figcaption>
+</figure>
+<div class="kutu uyari"><b>SOA'yı okurken</b>
+<ul style="margin:0">
+<li>Eğriler genellikle <b>T<sub>C</sub> = 25 °C</b> ve tek darbe için verilir. Gerçek kılıf sıcaklığında güç sınırını <span class="m">(T<sub>J,max</sub> − T<sub>C</sub>)/(T<sub>J,max</sub> − 25)</span> oranında azaltın.</li>
+<li>Birçok anahtarlama FET'inin datasheet'inde DC eğrisi yoktur ya da hesapla çizilmiştir, ölçülmemiştir. Doğrusal modda çalışacaksanız (P1, hot-swap) <b>doğrusal mod için önerilen</b> ve ölçülmüş DC SOA'sı olan bir FET seçin.</li>
+<li>Anahtarlama uygulamasında SOA, kısa devre ve kalkış gibi anormal durumlar içindir; normal anahtarlama geçişleri SOA'nın çok kısa darbe bölgesinde kalır.</li>
+</ul></div>
+
+<h2>9. Termal hesap</h2>
+<p>Isı akışı, elektrik devresiyle birebir benzeşir: güç → akım, sıcaklık → gerilim, termal direnç (°C/W) → direnç. Böylece termal problem bir devre problemine dönüşür:</p>
+<figure>
+<pre class="sch">
+I 0,2 0,0 "P_{kayıp}" alt c=acc
+W 0,0 0.5,0
+R 0.5,0 2.5,0 "R_{θJC}"
+R 2.5,0 4.5,0 "R_{θCS}"
+R 4.5,0 6.5,0 "R_{θSA}"
+W 6.5,0 7.5,0
+V 7.5,0 7.5,2 "T_{A}"
+W 0,2 7.5,2
+DOT 0.5,0
+DOT 2.5,0
+DOT 4.5,0
+DOT 6.5,0
+T 0.5,-0.45 "T_{J}" c=blue
+T 2.5,0.45 "T_{C}" c=blue
+T 4.5,0.45 "T_{S}" c=blue
+T 3.75,2.45 "jonksiyon → kılıf → termal arayüz → soğutucu → ortam" s=11 c=gray
+</pre>
+<figcaption><b>Şekil 10.</b> Kararlı durum termal eşdeğer devresi.</figcaption>
+</figure>
+<div class="eq">T<sub>J</sub> = T<sub>A</sub> + P · (R<sub>θJC</sub> + R<sub>θCS</sub> + R<sub>θSA</sub>)</div>
+<div class="ornek kutu"><b>Örnek</b>
+<span class="m">P = 10 W</span>, <span class="m">R<sub>θJC</sub> = 0,5</span>, <span class="m">R<sub>θCS</sub> = 0,3</span> (termal pad), <span class="m">R<sub>θSA</sub> = 4 °C/W</span>, <span class="m">T<sub>A</sub> = 40 °C</span> &nbsp;⟹&nbsp; <span class="m">T<sub>J</sub> = 40 + 10 · 4,8 = 88 °C</span>. Hedef: tasarımda <span class="m">T<sub>J</sub></span>'yi 100–110 °C'nin altında tutmak (T<sub>J,max</sub> = 150–175 °C olsa bile). R<sub>DS(on)</sub> sıcaklıkla arttığı için kayıp ve sıcaklık birlikte iterasyonla hesaplanır.</div>
+<ul>
+<li><b>R<sub>θJA</sub></b> datasheet'te belirli bir test kartı (çoğunlukla JEDEC, 1 inç² bakır) için verilir; sizin kartınızda çok farklı olabilir. SMD FET'lerde ısının çoğu kart bakırına ve termal via'lara gider (Aşama 3).</li>
+<li><b>Darbeli yük:</b> kısa darbelerde termal kapasiteler devreye girer; datasheet'teki <b>Z<sub>θJC</sub></b> (geçici termal empedans) eğrisi kullanılır.</li>
+</ul>
+
+<h2>10. Datasheet okuma kontrol listesi</h2>
+<table>
+<tr><th>Parametre</th><th>Ne anlatır</th><th>Tuzak</th></tr>
+<tr><td>V<sub>DS</sub> (BV<sub>DSS</sub>)</td><td>Kırılma gerilimi</td><td>Ringing zirvesini de karşılamalı; tipik derating %80</td></tr>
+<tr><td>I<sub>D</sub></td><td>Sürekli akım</td><td>T<sub>C</sub> = 25 °C ve ideal soğutmayla, çoğu zaman “silicon limited”. Pratikte termal hesaptan bulun.</td></tr>
+<tr><td>R<sub>DS(on)</sub></td><td>İletim direnci</td><td>Hangi V<sub>GS</sub>'de verildiğine bakın (4,5 V mu 10 V mu?) ve sıcaklık eğrisini kullanın.</td></tr>
+<tr><td>V<sub>GS(th)</sub></td><td>Eşik gerilimi</td><td>Tam iletim gerilimi değildir; 250 µA gibi küçük bir akımda tanımlanır. Ayrıca min/max aralığı geniştir.</td></tr>
+<tr><td>V<sub>GS</sub> max</td><td>Gate oksit sınırı</td><td>Gate ringing'i bu sınırı aşabilir (özellikle GaN'da 6 V civarı).</td></tr>
+<tr><td>Q<sub>G</sub>, Q<sub>GD</sub>, Q<sub>GS</sub></td><td>Gate şarjları</td><td>Test koşulundaki V<sub>DS</sub> ve I<sub>D</sub> sizinkine yakın mı?</td></tr>
+<tr><td>C<sub>iss</sub>, C<sub>oss</sub>, C<sub>rss</sub></td><td>Kapasiteler</td><td>Tek değer belirli bir V<sub>DS</sub>'de verilir; eğriye bakın. Kayıp için C<sub>o(er)</sub> / E<sub>oss</sub>.</td></tr>
+<tr><td>Q<sub>rr</sub>, t<sub>rr</sub></td><td>Body diyot toparlanması</td><td>di/dt ve sıcaklığa çok bağlıdır; datasheet koşulu genelde iyimserdir.</td></tr>
+<tr><td>V<sub>SD</sub></td><td>Body diyot ileri gerilimi</td><td>Dead-time kaybı için.</td></tr>
+<tr><td>R<sub>θJC</sub>, R<sub>θJA</sub></td><td>Termal dirençler</td><td>R<sub>θJA</sub> test kartına özgüdür.</td></tr>
+<tr><td>SOA, Z<sub>θJC</sub></td><td>Güvenli çalışma, darbe termal davranışı</td><td>25 °C kılıf varsayımı; DC eğrisi olmayabilir.</td></tr>
+<tr><td>E<sub>AS</sub></td><td>Çığ (avalanche) enerjisi</td><td>Tekrarlı çığa güvenmeyin; clamp ya da snubber tasarlayın.</td></tr>
+</table>
+
+<div class="alistirma">
+<h2>11. Alıştırmalar</h2>
+<ol>
+<li>Gerçek bir 30 V ve bir 100 V'luk MOSFET datasheet'i indirin (ör. Infineon OptiMOS, TI NexFET, Nexperia). Bölüm 10'daki tabloyu iki FET için doldurun.</li>
+<li>Örnekteki hesabı 24 V → 5 V için tekrarlayın. Üst FET seçimi değişir mi? Neden?</li>
+<li>P1 elektronik yük: 30 V, 1,7 A'da (50 W) sürekli çalışacak bir FET'in SOA'sında bu nokta nerede? Seçtiğiniz FET'in DC eğrisi var mı?</li>
+<li>Q<sub>rr</sub> = 30 nC olan bir body diyot 48 V, 500 kHz'de ne kadar kayıp yaratır? Aynı devrede GaN kullanılırsa ne olur?</li>
+<li>Örnek termal hesapta soğutucu kaldırılırsa ve R<sub>θJA</sub> = 40 °C/W olursa FET kaç W'ta T<sub>J</sub> = 110 °C'ye ulaşır?</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur a">UYG. NOTU</span> <b>Nexperia — AN11158 <i>Understanding power MOSFET data sheet parameters</i></b>: bu notun 10. bölümünün ayrıntılı hali. Mutlaka okuyun.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Infineon — <i>MOSFET Power Losses Calculation Using the Data-Sheet Parameters</i></b>: kayıp formüllerinin türetimi ve datasheet'ten nasıl kullanılacağı.</li>
+<li><span class="tur a">BLOG</span> <b>TI — <i>Understanding MOSFET data sheets</i> yazı dizisi</b> (TI E2E Power House blogu): SOA, termal empedans, I<sub>D</sub> derecelendirmesi gibi konular kısa yazılarla.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Nexperia — <i>Power MOSFET Application Handbook</i></b>: doğrusal mod, SOA, paralel bağlama ve termal tasarım bölümleri (P1, P12 için).</li>
+<li><span class="tur k">KİTAP</span> <b>Erickson &amp; Maksimović</b>, Bölüm 4 (Switch Realization): diyot, MOSFET, IGBT ve anahtarlama kayıplarının fiziği.</li>
+<li><span class="tur k">KİTAP</span> <b>B. Jayant Baliga — <i>Fundamentals of Power Semiconductor Devices</i></b>: ileri seviye; yapıyı ve fiziği merak ettiğinizde.</li>
+<li><span class="tur k">KİTAP</span> <b>Sedra &amp; Smith — <i>Microelectronic Circuits</i></b>: diyot, BJT ve MOSFET'in temel modelleri.</li>
+<li><span class="tur v">VİDEO</span> <b>Sam Ben-Yaakov'un güç elektroniği dersleri</b> (YouTube): MOSFET anahtarlama süreci ve kayıplar üzerine çok net anlatımlar.</li>
+</ul>
+</div>
+
+</body></html>

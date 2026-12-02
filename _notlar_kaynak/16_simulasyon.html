@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/01_Güç_Elektroniği_Temelleri/06_Simülasyon_LTspice/Simülasyon_LTspice.pdf">
+<meta name="footer" content="Aşama 1 — Güç Elektroniği Temelleri">
+<title>Simülasyon: LTspice ile Güç Elektroniği</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 1 · Güç Elektroniği Temelleri · Not 6</div>
+  <h1>Simülasyon: LTspice ile Güç Elektroniği</h1>
+  <p class="ozet">Anahtarlamalı bir dönüştürücüyü LTspice'ta kurmak, doğru çalıştırmak ve sonuçlarını ölçmek. İdeal anahtarlı model, gerçek MOSFET modeli, ortalama (averaged) model ile AC analiz, .meas ile otomatik ölçüm ve simülasyonun yanılttığı yerler.</p>
+  <div class="bilgi">Ön koşul: Not 1–5 · Kullanıldığı projeler: tüm projeler (her donanımdan önce simülasyon)</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Neden ve ne zaman simülasyon?</li>
+  <li>Model seviyeleri</li>
+  <li>İdeal anahtarlı buck</li>
+  <li>Ölçüm: .meas ve dalga şekli penceresi</li>
+  <li>Başlatma geçişi</li>
+  <li>Ortalama model ve AC analiz</li>
+  <li>Gerçek MOSFET modeli ve kayıplar</li>
+  <li>Sık yapılan hatalar</li>
+  <li>Diğer araçlar, alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Neden ve ne zaman simülasyon?</h2>
+<p>Simülasyon, hesabı <b>doğrulamak</b> ve sezgi kazanmak için kullanılır, hesabın yerine geçmez. Aşama 1'deki her formül (ripple, DCM sınırı, kayıplar) LTspice'ta birkaç dakikada kontrol edilebilir. Kural şudur: önce elle hesapla, sonra simüle et, sonra ölç. Üçü uyuşmuyorsa birinde hata vardır ve onu bulmak en öğretici kısımdır.</p>
+<div class="kutu not"><b>LTspice neden?</b>
+Ücretsizdir, anahtarlamalı devrelerde hızlıdır, Analog Devices'ın neredeyse tüm regülatörlerinin hazır modelleri içindedir ve sektörde en yaygın kullanılan SPICE'tır. Üreticilerin MOSFET ve diyot modelleri (.lib/.sub) çoğunlukla doğrudan eklenebilir.</div>
+
+<h2>2. Model seviyeleri</h2>
+<table>
+<tr><th>Seviye</th><th>Ne gösterir?</th><th>Hız</th><th>Ne zaman?</th></tr>
+<tr><td><b>Ortalama (averaged) model</b></td><td>Düşük frekans davranışı, kontrol döngüsü, Bode diyagramı; ripple yok</td><td>Çok hızlı</td><td>Kompanzasyon tasarımı (Aşama 4)</td></tr>
+<tr><td><b>İdeal anahtarlı model</b></td><td>Ripple, CCM/DCM, dalga şekilleri, başlatma geçişi</td><td>Hızlı</td><td>Güç katı hesaplarını doğrulamak (bu not)</td></tr>
+<tr><td><b>Gerçek yarı iletken modelleri</b></td><td>Anahtarlama geçişleri, kayıplar, dead-time, ringing (parazitiklerle)</td><td>Yavaş</td><td>Kayıp ve gate sürüş analizi</td></tr>
+<tr><td><b>Entegre modeli (ADI/TI)</b></td><td>Gerçek kontrol IC'sinin tüm davranışı</td><td>Orta</td><td>Seçilen entegreyle tasarımı doğrulamak</td></tr>
+</table>
+
+<h2>3. İdeal anahtarlı buck</h2>
+<p>Aşağıdaki netlist Not 2'deki P2 buck'ını (12 V → 5 V, 3 A, 500 kHz, 10 µH, 44 µF) kontrol döngüsü olmadan, sabit görev oranıyla çalıştırır. LTspice'ta <i>File → New Schematic</i> yerine bir metin dosyasına (<code>buck.cir</code>) yapıştırıp açabilirsiniz; şematik olarak çizmek de aynı sonucu verir.</p>
+<pre class="kod"><span class="c">* P2 buck — ideal anahtarlı model, açık döngü</span>
+.param Vin=12 Vo=5 fs=500k D={Vo/Vin}
+V1     in   0    {Vin}
+S1     in   sw   ctrl 0  SWMOD
+D1     0    sw   DMOD
+L1     sw   out  10u  Rser=10m
+C1     out  0    44u  Rser=3m
+Rload  out  0    1.667
+Vctrl  ctrl 0    PULSE(0 5 0 5n 5n {D/fs-5n} {1/fs})
+.model SWMOD SW(Ron=10m Roff=1Meg Vt=2.5 Vh=-0.5)
+.model DMOD  D(Ron=20m Vfwd=0.4)
+.tran 0 2m 1.8m 5n
+<span class="c">* otomatik ölçümler (View → SPICE Error Log ile okunur)</span>
+.meas TRAN Vout  AVG V(out)
+.meas TRAN dIL   PP  I(L1)
+.meas TRAN dVout PP  V(out)
+.meas TRAN Pin   AVG -V(in)*I(V1)
+.meas TRAN Pout  AVG V(out)*I(Rload)
+.meas TRAN eta   PARAM Pout/Pin</pre>
+<ul>
+<li><b>.tran 0 2m 1.8m 5n:</b> 2 ms simüle et, sadece son 0,2 ms'yi (100 periyot) kaydet, en büyük zaman adımı 5 ns. Başlatma geçişi bitmeden ölçüm yapmamak için kayıt başlangıcı önemlidir.</li>
+<li><b>Maksimum zaman adımı</b> anahtarlama periyodunun en az 1/100'ü olmalı; yoksa LTspice kenarları atlayıp yanlış ripple gösterebilir.</li>
+<li>Diyotun 0,4 V düşümü yüzünden çıkış 5 V'un biraz altında çıkar (≈ 4,7 V). Bu, Not 1'deki “ideal olmayan” etkilerin simülasyonda görünür hale gelmesidir. Senkron buck için D1 yerine ikinci bir anahtar (ters sürülen) kullanın.</li>
+</ul>
+<div class="kutu ornek"><b>Beklenen sonuçlar (Not 2 ile karşılaştırın)</b>
+dIL ≈ 0,58 A (hesap: 0,583 A), dVout ≈ 4–5 mV (hesap: Δi<sub>L</sub>/(8Cf<sub>s</sub>) = 3,3 mV + ESR · Δi<sub>L</sub> = 1,7 mV), V<sub>out</sub> ≈ 4,7 V, η ≈ %93–94 (diyot kaybı baskın). Hesapla simülasyon arasında %10'dan büyük fark varsa birinde hata vardır.</div>
+
+<h2>4. Ölçüm: .meas ve dalga şekli penceresi</h2>
+<table>
+<tr><th>İşlem</th><th>Nasıl?</th></tr>
+<tr><td>Bir düğümün gerilimi / bir elemanın akımı</td><td>Şematikte tele veya elemana tıklayın</td></tr>
+<tr><td>İki düğüm arası gerilim</td><td>Birinci düğüme tıklayıp basılı tutun, ikinciye sürükleyin</td></tr>
+<tr><td>Bir elemanın anlık gücü</td><td><b>Alt + tıklama</b> (eleman üzerinde)</td></tr>
+<tr><td>Ortalama ve RMS değer</td><td>Dalga şekli penceresinde iz adına <b>Ctrl + tıklama</b> (görünen aralık üzerinden hesaplar)</td></tr>
+<tr><td>Spektrum (FFT)</td><td>Sağ tık → View → FFT (EMI ve harmonik analizi için)</td></tr>
+<tr><td>Parametre taraması</td><td><code>.step param L 4.7u 22u 2u</code> veya <code>.step param Rload list 1.667 5 50</code></td></tr>
+</table>
+<p><code>.meas</code> sonuçları <i>View → SPICE Error Log</i>'da yazılır. <code>.step</code> ile birlikte kullanıldığında her adım için ayrı satır çıkar; sağ tık → <i>Plot .step'ed .meas data</i> ile örneğin verim–yük eğrisi doğrudan çizilebilir.</p>
+
+<h2>5. Başlatma geçişi</h2>
+<p>Yukarıdaki devrede görev oranı t = 0'dan itibaren sabittir ve kontrol döngüsü yoktur. Çıkış filtresi (L, C, R<sub>load</sub>) düşük sönümlü bir ikinci derece sistemdir (Aşama 0, Not 3): f<sub>0</sub> = 7,6 kHz, Q ≈ 3,5. Sonuç büyük bir aşımdır:</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,1],"y":[0,9],"xlabel":"t (ms)","ylabel":"V_{out} (V)","h":190,"w":560,"ystep":1,
+ "curves":[{"expr":"5*(1-exp(-6818*x*1e-3)*(cos(47183*x*1e-3)+0.1445*sin(47183*x*1e-3)))","label":"açık döngü, soft-start yok"},
+           {"expr":"5*min(x/0.5,1) if x<0.5 else 5","label":"ideal soft-start (0,5 ms rampa)","color":"#2e8b57","dash":"6 4"}],
+ "marks":[{"hline":5,"color":"#999"},{"dot":[0.0666,8.17],"color":"#c0392b"},{"text":"tepe ≈ 8,2 V (t ≈ 67 µs)","x":0.09,"y":8.3,"a":"start","s":11,"color":"#c0392b"}],"legend":"br"}
+</pre>
+<figcaption><b>Şekil 1.</b> Açık döngü başlatma: çıkış %63 aşımla 8,2 V'a çıkar ve ~0,5 ms'de oturur (ideal anahtar, ESR ve DCR ihmal). 5 V'luk yük ve 6,3 V'luk kondansatör için tehlikeli. Gerçek entegreler bu yüzden <b>soft-start</b> ile referansı yavaşça yükseltir.</figcaption>
+</figure>
+<p>Bu basit deney, Aşama 0'daki ikinci derece sistem bilgisinin doğrudan karşılığıdır: aşım <span class="m">e<sup>−πζ/\sqrt{1−ζ<sup>2</sup>}</sup></span>, ζ = 1/(2Q) ≈ 0,14 → %63. Simülasyonda <code>Rload</code>'u 5 Ω yapıp (Q artar) aşımın büyüdüğünü görün.</p>
+
+<h2>6. Ortalama model ve AC analiz</h2>
+<p>Anahtarlamalı devrede doğrudan <code>.ac</code> analizi yapılamaz, çünkü devre zamanla değişir. Anahtar–diyot çifti yerine onların <b>ortalama</b> davranışını koyarsak (buck'ta anahtar düğümü ortalaması <span class="m">D · V<sub>in</sub></span>) doğrusal bir devre elde ederiz:</p>
+<pre class="kod"><span class="c">* P2 buck — ortalama model, kontrolden çıkışa (Vo/d) transfer fonksiyonu</span>
+V1     in   0    12
+Vd     d    0    0.4167 AC 1
+B1     sw   0    V=V(d)*V(in)
+L1     sw   out  10u  Rser=10m
+C1     out  0    44u  Rser=3m
+Rload  out  0    1.667
+.ac dec 100 100 1Meg</pre>
+<figure>
+<pre class="plot">
+{"type":"bode","f":[100,1000000],"mag":[-40,40],"ph":[-180,0],"phstep":45,"magstep":20,
+ "curves":[{"tf":{"num":[1.32e-7,1],"den":[4.4e-10,6.44e-6,1],"k":12},"label":"V_{o}/d (ortalama model)"}],
+ "marks":[{"vline":7590,"color":"#999"},{"text":"f_{0} = 7,6 kHz","x":8500,"y":32,"a":"start","s":11}],"legend":"bl"}
+</pre>
+<figcaption><b>Şekil 2.</b> Buck'ın kontrolden çıkışa transfer fonksiyonu: DC kazancı V<sub>in</sub> = 12 (21,6 dB), LC rezonansında Q ≈ 3,3'lük tepe ve hızlı 180° faz düşüşü. Aşama 4'te kompanzatör bu eğriye göre tasarlanacak.</figcaption>
+</figure>
+<p>Bu model DCM'yi ve anahtarlama frekansına yakın etkileri göstermez. Daha genel çözüm: Erickson'un <b>ortalama anahtar modeli</b> (CCM/DCM otomatik) veya anahtarlamalı devrede <b>AC frekans taraması</b> (döngüye küçük sinüs enjekte edip her frekansta transient çalıştırmak). LTspice'ın örnek klasöründe bunun hazır şablonları vardır (“FRA” örnekleri).</p>
+
+<h2>7. Gerçek MOSFET modeli ve kayıplar</h2>
+<ol>
+<li>Üreticinin sitesinden FET'in SPICE modelini (.lib) indirin; netliste <code>.lib dosya.lib</code> ekleyin ve FET sembolünün <i>Value</i> alanına modelin <code>.subckt</code> adını yazın.</li>
+<li>Gate'i gerçek bir sürücü gibi besleyin: PULSE kaynağı + R<sub>drv</sub> + R<sub>g</sub>. Üst FET için kaynağı anahtar düğümüne referanslayın (yüzen kaynak) veya bir bootstrap sürücü modeli kullanın.</li>
+<li>Dead-time'ı iki ayrı PULSE kaynağının gecikmeleriyle verin.</li>
+<li>Kayıpları ölçmek için FET'e Alt + tıklayıp anlık gücü çizin, iz adına Ctrl + tıklayarak ortalamasını okuyun. Bir anahtarlama kenarına yakınlaştırarak iletim ve anahtarlama kayıplarını ayrı ayrı görebilirsiniz.</li>
+<li>Gerçekçi ringing için hot loop endüktansını (1–5 nH) ve kondansatör ESL'ini ekleyin. Bunlar olmadan simülasyon gerçekte göremeyeceğiniz kadar temiz dalga şekilleri verir.</li>
+</ol>
+<div class="kutu ge"><b>Güç elektroniği bağlantısı — Not 3 ile karşılaştırma</b>
+Not 3'teki kayıp bütçesini aynı FET'lerin modelleriyle simüle edin. Anahtarlama kaybında simülasyon ile formül arasında ±%30–50 fark normaldir (C<sub>gd</sub>'nin gerilime bağlılığı, ortak kaynak endüktansı). İletim kaybı ise %10 içinde uyuşmalıdır; uyuşmuyorsa modelin sıcaklık parametresine (çoğu modelde <code>.temp</code> veya T<sub>j</sub> düğümü) bakın.</div>
+
+<h2>8. Sık yapılan hatalar</h2>
+<table>
+<tr><th>Belirti</th><th>Muhtemel sebep</th><th>Çözüm</th></tr>
+<tr><td>Simülasyon çok yavaş veya “timestep too small”</td><td>Çok sert kenarlar, ideal elemanlarda süreksizlik, sönümsüz LC</td><td>Anahtar/diyota küçük seri R ve paralel snubber (RC), PULSE yükselme süresini 5–20 ns yapın; <i>Alt. solver</i> deneyin</td></tr>
+<tr><td>Ripple hesaptan çok farklı</td><td>Maksimum zaman adımı çok büyük; ölçüm başlatma geçişinin içinde</td><td>.tran'da max step ve kayıt başlangıcı ayarlayın</td></tr>
+<tr><td>Kondansatör DC bias etkisi yok</td><td>SPICE kondansatörü idealdir</td><td>Etkin kapasiteyi (Not 4) elle girin veya üreticinin modelini kullanın</td></tr>
+<tr><td>İndüktör doymuyor</td><td>Varsayılan L doğrusaldır</td><td><code>Flux=</code> ifadesi veya LTspice'ın Chan çekirdek modeli</td></tr>
+<tr><td>Verim simülasyonda çok yüksek</td><td>Çekirdek kaybı, AC direnç, PCB direnci ve sürücü kaybı modelde yok</td><td>Bunları ayrı hesaplayıp ekleyin; simülasyon verimi üst sınırdır</td></tr>
+<tr><td>Ölçümde ringing var, simülasyonda yok</td><td>Parazitik L ve C eksik</td><td>Hot loop endüktansı, C<sub>oss</sub>, prob modeli ekleyin</td></tr>
+</table>
+
+<h2>9. Diğer araçlar</h2>
+<ul>
+<li><b>SIMetrix/SIMPLIS:</b> Parçalı doğrusal (piecewise-linear) yaklaşımıyla anahtarlamalı devrelerde çok hızlıdır ve anahtarlamalı devreden doğrudan Bode diyagramı (POP + AC) çıkarabilir. Ücretsiz “Elements” sürümü vardır; TI'ın modelleri için de kullanılır.</li>
+<li><b>PLECS:</b> Sistem seviyesi (ideal anahtar + termal model + kontrol). Motor sürücü, inverter ve PFC gibi büyük sistemlerde tercih edilir (P12–P15).</li>
+<li><b>MATLAB/Simulink (Simscape Electrical), PSIM:</b> Kontrol algoritmalarıyla birlikte simülasyon, kod üretimi.</li>
+<li><b>PyLTSpice / spicelib (Python):</b> LTspice'ı komut satırından çalıştırıp sonuçları Python'da işlemek; parametre taramaları ve raporlar için.</li>
+</ul>
+
+<div class="alistirma">
+<h2>Alıştırmalar</h2>
+<ol>
+<li>Netlisti çalıştırın ve .meas sonuçlarını Not 2'deki hesaplarla bir tabloda karşılaştırın.</li>
+<li><code>.step param Rload list 1.667 5 20 50</code> ekleyin. Hangi yükte DCM başlıyor? Not 2'deki sınırla (I<sub>o</sub> &lt; 0,29 A) uyuşuyor mu?</li>
+<li>Diyodu ikinci bir anahtarla değiştirerek senkron buck yapın, 20 ns dead-time ekleyin. Verim ne kadar arttı?</li>
+<li>Vctrl'i, 0,5 ms içinde görev oranını 0'dan D'ye yükselten bir kaynakla değiştirerek soft-start ekleyin (ipucu: <code>B</code> kaynağı ve bir karşılaştırıcı ile PWM üretin). Aşım ne oldu?</li>
+<li>Ortalama modeli boost için yazın (<span class="m">V<sub>sw</sub> = (1 − D)V<sub>o</sub></span>, <span class="m">I<sub>diyot</sub> = (1 − D)I<sub>L</sub></span>) ve Bode diyagramında sağ yarı düzlem sıfırını (RHPZ) gözlemleyin.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur a">ARAÇ</span> <b>LTspice</b> (analog.com/ltspice): kurulum, örnek dosyalar ve yerleşik yardım (F1). Yardımdaki <i>.meas</i>, <i>.step</i> ve <i>B kaynağı</i> sayfaları mutlaka okunmalı.</li>
+<li><span class="tur k">KİTAP</span> <b>Gilles Brocard — <i>The LTspice IV Simulator</i></b> ve <b>Christophe Basso — <i>Switch-Mode Power Supplies: SPICE Simulations and Practical Designs</i></b>: ortalama modeller ve SPICE ile güç kaynağı tasarımı.</li>
+<li><span class="tur k">KİTAP</span> <b>Erickson &amp; Maksimović</b>, Bölüm 7 ve 11 (ortalama modeller, ortalama anahtar modeli); kitabın sitesinde SPICE modelleri var.</li>
+<li><span class="tur v">VİDEO</span> <b>Analog Devices — <i>LTspice</i> eğitim videoları</b> (YouTube): temel kullanım, .meas, .step, FRA.</li>
+<li><span class="tur v">VİDEO</span> <b>Sam Ben-Yaakov</b>: SPICE ile ortalama modeller ve güç elektroniği simülasyonu.</li>
+<li><span class="tur a">ARAÇ</span> <b>SIMetrix/SIMPLIS Elements</b> ve <b>PLECS</b> (öğrenci lisansı): bu notta anlatılan analizleri daha büyük sistemlerde yapmak için.</li>
+</ul>
+</div>
+
+</body></html>

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/01_Güç_Elektroniği_Temelleri/03_MOSFET_Kayıpları_ve_Gate_Sürüş/MOSFET_Kayıpları_ve_Gate_Sürüş.pdf">
+<meta name="footer" content="Aşama 1 — Güç Elektroniği Temelleri">
+<title>MOSFET Kayıpları ve Gate Sürüşü</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 1 · Güç Elektroniği Temelleri · Not 3</div>
+  <h1>MOSFET Kayıpları ve Gate Sürüşü</h1>
+  <p class="ozet">Bir anahtarlama periyodunda MOSFET'te enerjinin nereye gittiği: iletim, anahtarlama, C<sub>oss</sub>, ters toparlanma, dead-time ve gate kayıpları. Gate sürücü akımının anahtarlama hızını nasıl belirlediği, bootstrap besleme ve Miller kaynaklı yanlış iletim. Not, 12 V → 5 V / 10 A bir senkron buck'ın tam kayıp bütçesiyle biter.</p>
+  <div class="bilgi">Ön koşul: Aşama 0 Not 4 (MOSFET yapısı ve kapasiteler), Not 2 · Kullanıldığı projeler: P2, P3, P5, P9, P10</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Kayıp kalemleri</li>
+  <li>İletim kaybı</li>
+  <li>Anahtarlama geçişi ve Miller platosu</li>
+  <li>Anahtarlama kaybı</li>
+  <li>C<sub>oss</sub>, Q<sub>rr</sub> ve dead-time kayıpları</li>
+  <li>Gate sürücü ve bootstrap</li>
+  <li>Miller kaynaklı yanlış iletim</li>
+  <li>Tam kayıp bütçesi örneği</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Kayıp kalemleri</h2>
+<p>İdeal anahtar ya akım taşır ya gerilim tutar; ikisini aynı anda yapmadığı için güç harcamaz. Gerçek MOSFET'te kayıplar şu kalemlerden oluşur:</p>
+<table>
+<tr><th>Kalem</th><th>Formül (yaklaşık)</th><th>Neye bağlı?</th></tr>
+<tr><td>İletim</td><td class="m">I<sub>rms</sub><sup>2</sup> R<sub>DS(on)</sub>(T<sub>j</sub>)</td><td>Akım, sıcaklık; f<sub>s</sub>'den bağımsız</td></tr>
+<tr><td>Anahtarlama (V–I örtüşmesi)</td><td class="m">½ V<sub>in</sub> I<sub>o</sub> (t<sub>on</sub> + t<sub>off</sub>) f<sub>s</sub></td><td>Gate sürücü akımı, Q<sub>gd</sub>, f<sub>s</sub></td></tr>
+<tr><td>C<sub>oss</sub> deşarjı</td><td class="m">½ C<sub>oss,er</sub> V<sub>in</sub><sup>2</sup> f<sub>s</sub></td><td>Gerilim<sup>2</sup>, f<sub>s</sub></td></tr>
+<tr><td>Ters toparlanma (body diyot)</td><td class="m">Q<sub>rr</sub> V<sub>in</sub> f<sub>s</sub></td><td>Diyot akımı, di/dt, sıcaklık</td></tr>
+<tr><td>Dead-time iletimi</td><td class="m">V<sub>F</sub> I<sub>o</sub> · 2t<sub>dt</sub> · f<sub>s</sub></td><td>Dead-time süresi</td></tr>
+<tr><td>Gate sürüşü</td><td class="m">Q<sub>g</sub> V<sub>drv</sub> f<sub>s</sub></td><td>Toplam gate yükü (sürücüde harcanır)</td></tr>
+</table>
+<div class="kutu not"><b>Frekansla ölçeklenme</b>
+İletim kaybı f<sub>s</sub>'den bağımsızdır, geri kalan her şey f<sub>s</sub> ile doğru orantılıdır. Bu yüzden FET seçimi bir dengedir: büyük kalıp (düşük R<sub>DS(on)</sub>) daha büyük kapasite ve Q<sub>g</sub> demektir. Düşük frekansta ve yüksek görev oranında R<sub>DS(on)</sub>'a, yüksek frekansta Q<sub>g</sub> ve Q<sub>gd</sub>'ye öncelik verilir. Sık kullanılan bir kalite ölçütü <b>FOM = R<sub>DS(on)</sub> · Q<sub>g</sub></b> (veya · Q<sub>gd</sub>) değeridir; küçük olan iyidir.</div>
+
+<h2>2. İletim kaybı</h2>
+<p>Senkron buck'ta üst FET <span class="m">I<sub>rms</sub><sup>2</sup> ≈ I<sub>o</sub><sup>2</sup> D</span>, alt FET <span class="m">I<sub>o</sub><sup>2</sup>(1 − D)</span> taşır (Not 2). 12 V → 1 V gibi küçük D'li bir dönüştürücüde alt FET'in iletim süresi neredeyse tüm periyottur; bu yüzden alt FET düşük R<sub>DS(on)</sub>, üst FET ise hızlı (düşük Q<sub>gd</sub>) seçilir.</p>
+<div class="kutu uyari"><b>R<sub>DS(on)</sub> sıcaklıkla artar</b>
+Silikon MOSFET'te R<sub>DS(on)</sub> 25 °C'den 125 °C'ye yaklaşık <b>1,5–1,8 kat</b> büyür (datasheet'teki “normalized R<sub>DS(on)</sub> vs T<sub>j</sub>” eğrisi). Kayıp hesabında 25 °C değerini kullanmak klasik bir hatadır. Doğru değer termal hesapla birlikte iterasyonla bulunur (Not 5). Ayrıca R<sub>DS(on)</sub> gate gerilimine bağlıdır: 10 V için verilen değer 5 V sürüşte geçerli değildir; “logic level” FET seçin.</div>
+
+<h2>3. Anahtarlama geçişi ve Miller platosu</h2>
+<p>Endüktif yük (indüktör akımı sabit bir akım kaynağı gibi davranır) ve karşı tarafta bir diyot/FET varken iletime geçiş dört aralıkta olur:</p>
+<ol>
+<li><b>0 → t<sub>1</sub>:</b> V<sub>GS</sub> eşik gerilimine (V<sub>th</sub>) yükselir. Akım yok, gerilim yok; sadece gecikme. Yük: Q<sub>gs1</sub>.</li>
+<li><b>t<sub>1</sub> → t<sub>2</sub>:</b> I<sub>D</sub> 0'dan I<sub>o</sub>'ya çıkar, V<sub>DS</sub> hâlâ V<sub>in</sub>'de (çünkü karşı diyot iletimde kaldıkça anahtar düğümü kenetli). Yük: Q<sub>gs2</sub>.</li>
+<li><b>t<sub>2</sub> → t<sub>3</sub>: Miller platosu.</b> Akım tamamen FET'e geçti, V<sub>DS</sub> düşmeye başlar. Gate akımının tamamı C<sub>gd</sub>'yi deşarj etmeye gider, V<sub>GS</sub> sabit V<sub>pl</sub>'de kalır. Yük: Q<sub>gd</sub>.</li>
+<li><b>t<sub>3</sub> → :</b> V<sub>GS</sub> sürücü gerilimine kadar yükselir, kanal tam açılır, R<sub>DS(on)</sub> son değerine iner.</li>
+</ol>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,18],"y":[0,6],"xlabel":"","ylabel":"V_{GS} (V)","h":120,"ystep":1,
+ "curves":[{"pts":[[0,0],[0.7,0.9],[1.4,1.6],[2.2,2.1],[3.3,2.6],[4.5,3],[8.25,3],[9,3.55],[10,4.05],[11.5,4.5],[13.5,4.8],[16,4.95],[18,5]]}],
+ "marks":[{"vline":2.2,"color":"#999"},{"vline":4.5,"color":"#999"},{"vline":8.25,"color":"#999"},
+          {"text":"V_{th}","x":1.9,"y":2.4,"a":"end","s":11},{"text":"Miller platosu V_{pl}","x":6.4,"y":3.75,"s":11,"color":"#c0392b"}],"legend":"none"}
+</pre>
+<pre class="plot">
+{"type":"xy","x":[0,18],"y":[-0.5,13],"xlabel":"t (ns)","ylabel":"V_{DS} (V), I_{D} (A)","h":150,"ystep":4,
+ "curves":[{"pts":[[0,12],[4.5,12],[8.25,0.1],[18,0.1]],"label":"V_{DS}","color":"#c0392b"},
+           {"pts":[[0,0],[2.2,0],[4.5,10],[18,10]],"label":"I_{D}","color":"#2e8b57"}],
+ "marks":[{"vline":2.2,"color":"#999"},{"vline":4.5,"color":"#999"},{"vline":8.25,"color":"#999"},
+          {"text":"t_{1}","x":2.3,"y":12.7,"a":"start","s":11},{"text":"t_{2}","x":4.6,"y":12.7,"a":"start","s":11},{"text":"t_{3}","x":8.35,"y":12.7,"a":"start","s":11},
+          {"text":"kayıp bölgesi","x":4.7,"y":2.5,"a":"start","s":11,"color":"#888"}],"legend":"br"}
+</pre>
+<figcaption><b>Şekil 1.</b> Endüktif yükte iletime geçiş (örnek FET, 0,8 A gate akımı). Gerilim ve akımın aynı anda büyük olduğu t<sub>1</sub>–t<sub>3</sub> aralığı anahtarlama kaybını üretir.</figcaption>
+</figure>
+<p>Plato sırasında gate akımı yaklaşık sabittir, çünkü sürücü gerilimi ile plato gerilimi arasındaki fark sabit bir dirençten geçer:</p>
+<div class="eq">I<sub>g,on</sub> = \frac{V<sub>drv</sub> − V<sub>pl</sub>}{R<sub>drv,on</sub> + R<sub>g,int</sub> + R<sub>g,ext</sub>}, &nbsp;&nbsp; I<sub>g,off</sub> = \frac{V<sub>pl</sub>}{R<sub>drv,off</sub> + R<sub>g,int</sub> + R<sub>g,ext</sub>}<span class="no">(1)</span></div>
+<div class="eq">t<sub>on</sub> ≈ \frac{Q<sub>gs2</sub> + Q<sub>gd</sub>}{I<sub>g,on</sub>}, &nbsp;&nbsp; t<sub>off</sub> ≈ \frac{Q<sub>gs2</sub> + Q<sub>gd</sub>}{I<sub>g,off</sub>}<span class="no">(2)</span></div>
+<div class="kutu ge"><b>Güç elektroniği bağlantısı — 5 V sürüşte yavaş açılma</b>
+Açılış akımı V<sub>drv</sub> − V<sub>pl</sub> farkıyla, kapanış akımı ise V<sub>pl</sub>'nin kendisiyle orantılıdır. 5 V sürücü ve 3 V platoda açılış için yalnızca 2 V kalır: FET <b>açılırken</b> yavaştır. 12 V sürüşte (SiC'de 15–18 V) bu fark büyür. Gate sürücü seçerken datasheet'teki “source/sink peak current” değerlerine bu gözle bakın.</div>
+
+<h2>4. Anahtarlama kaybı</h2>
+<p>Geçiş sırasında gerilim ve akımı doğrusal kabul edersek, her geçişte harcanan enerji üçgenin alanıdır:</p>
+<div class="eq">P<sub>sw</sub> = \frac{1}{2} V<sub>in</sub> I<sub>o</sub> (t<sub>on</sub> + t<sub>off</sub>) f<sub>s</sub><span class="no">(3)</span></div>
+<div class="ornek kutu"><b>Örnek: üst FET anahtarlama kaybı</b>
+Q<sub>gs2</sub> = 2 nC, Q<sub>gd</sub> = 3 nC, V<sub>pl</sub> = 3 V, R<sub>g,int</sub> = 1 Ω, sürücü 5 V, R<sub>drv,on</sub> = 1,5 Ω, R<sub>drv,off</sub> = 0,8 Ω. V<sub>in</sub> = 12 V, I<sub>o</sub> = 10 A, f<sub>s</sub> = 400 kHz.
+<p><span class="m">I<sub>g,on</sub> = 2/2,5 = 0,8 A → t<sub>on</sub> = 5 nC / 0,8 A = 6,25 ns</span><br>
+<span class="m">I<sub>g,off</sub> = 3/1,8 = 1,67 A → t<sub>off</sub> = 5 nC / 1,67 A = 3 ns</span><br>
+<span class="m">P<sub>sw</sub> = 0,5 · 12 · 10 · 9,25 ns · 400 kHz = <b>0,22 W</b></span></p>
+Alt FET bu kaybı neredeyse hiç görmez: o açılıp kapanırken body diyotu zaten iletimdedir, üzerindeki gerilim ≈ 1 V'tur (<b>sıfır gerilim anahtarlama</b>, ZVS). Anahtarlama kaybı üst FET'e aittir.
+</div>
+<p>Pratikte V<sub>DS</sub> doğrusal değil, C<sub>gd</sub>'nin gerilime bağlılığı yüzünden önce yavaş sonra hızlı düşer; ayrıca kaynak endüktansı (common source inductance) di/dt'yi frenler. Formül ±%50 doğrulukla bir başlangıç noktasıdır; kesin değer çift darbe testi (double pulse test) veya iyi bir modelle simülasyonla bulunur.</p>
+
+<h2>5. C<sub>oss</sub>, Q<sub>rr</sub> ve dead-time kayıpları</h2>
+<ul>
+<li><b>C<sub>oss</sub>:</b> Kapalı FET'in çıkış kapasitesi V<sub>in</sub>'e şarjlıdır. FET açıldığında bu enerji kanalda yanar: <span class="m">E = ½ C<sub>oss,er</sub> V<sub>in</sub><sup>2</sup></span>. Datasheet'teki C<sub>oss</sub> 25 V'ta ölçülmüş küçük bir değerdir; gerilime bağlı olduğu için “energy related” <b>C<sub>oss,er</sub></b> veya <b>E<sub>oss</sub></b> eğrisini kullanın. Yüksek gerilimde (400 V PFC, P14) baskın kayıp budur.</li>
+<li><b>Q<sub>rr</sub>:</b> Dead-time'da iletime giren alt FET'in body diyotu, üst FET açıldığında hemen kesime giremez. Depolanmış yük boşalana kadar üst FET'ten ek akım çekilir. Kayıp <span class="m">≈ Q<sub>rr</sub> V<sub>in</sub> f<sub>s</sub></span>'dir ve anahtar düğümünde ringing'e de yol açar. Çare: kısa dead-time, düşük Q<sub>rr</sub>'li FET, gerekirse Schottky paralel diyot; GaN'de Q<sub>rr</sub> sıfırdır.</li>
+<li><b>Dead-time:</b> Kısa devreyi (shoot-through) önlemek için iki FET'in de kapalı olduğu süre. Bu sürede yük akımı body diyotundan akar (V<sub>F</sub> ≈ 0,7–1 V, R<sub>DS(on)</sub>·I'den çok daha büyük). Dead-time çok kısa: shoot-through riski; çok uzun: diyot kaybı ve Q<sub>rr</sub>. Tipik değer 10–50 ns (silikon, düşük gerilim), 100–500 ns (IGBT/yüksek gerilim).</li>
+</ul>
+
+<h2>6. Gate sürücü ve bootstrap</h2>
+<p>Üst FET'in source'u anahtar düğümüne bağlıdır ve 0 ile V<sub>in</sub> arasında gidip gelir. Onu açmak için gate'in <b>anahtar düğümüne göre</b> V<sub>drv</sub> kadar yukarıda olması gerekir, yani V<sub>in</sub> + V<sub>drv</sub>'ye. Bunu en ucuz şekilde sağlayan yöntem <b>bootstrap</b> devresidir:</p>
+<figure>
+<pre class="sch">
+B -0.5,-1 3,4 "Yarım köprü|sürücü"
+PORT -0.4,-2.6 "V_{CC}"
+D -0.4,-2.6 1.6,-2.6 "D_{BST}"
+W 1.6,-2.6 7.5,-2.6
+DOT 2,-2.6
+W 2,-2.6 2,-1
+T 2,-0.6 "HB" s=10 c=gray
+T 2.85,0.6 "HO" s=10 a=end c=gray
+T 2.85,1.6 "HS" s=10 a=end c=gray
+T 2.85,2.6 "LO" s=10 a=end c=gray
+W 3,0.5 3.2,0.5
+R 3.2,0.5 5,0.5 "R_{g}"
+W 3,2.5 3.2,2.5
+R 3.2,2.5 5,2.5 "R_{g}" alt
+NMOS 6,0.5 "Q1" bd
+NMOS 6,2.5 "Q2" bd
+W 3,1.5 6,1.5
+DOT 6,1.5
+W 6,-0.5 6,-1.4
+PORT 6,-1.4 "V_{in}"
+C 7.5,-2.6 7.5,-0.2 "C_{BST}"
+W 7.5,-0.2 7.5,1.5
+W 6,1.5 7.5,1.5
+DOT 7.5,1.5
+L 7.5,1.5 10,1.5 "L"
+PORT 10,1.5 "V_{o}"
+W 6,3.5 6,4
+G 6,4
+W 1.25,4 1.25,4.4
+G 1.25,4.4
+W -1.5,1.5 -0.5,1.5
+PORT -1.5,1.5 "PWM"
+</pre>
+<figcaption><b>Şekil 2.</b> Bootstrap beslemeli yarım köprü sürücü. Alt FET iletimdeyken anahtar düğümü ≈ 0 V olur ve C<sub>BST</sub>, D<sub>BST</sub> üzerinden V<sub>CC</sub>'ye şarj olur. Üst FET açılınca anahtar düğümü V<sub>in</sub>'e çıkar, C<sub>BST</sub> onunla birlikte “yüzer” ve üst sürücüyü besler.</figcaption>
+</figure>
+<p><b>Bootstrap kondansatörü boyutlandırma:</b> Her açılışta C<sub>BST</sub> üst FET'in gate yükünü ve sürücünün yüksek taraf (high-side) besleme akımını verir. Gerilim düşümü ΔV ile sınırlanırsa:</p>
+<div class="eq">C<sub>BST</sub> ≥ \frac{Q<sub>g</sub> + I<sub>HB</sub> · t<sub>on,max</sub>}{ΔV<sub>BST</sub>}<span class="no">(4)</span></div>
+<p>Örnek: Q<sub>g</sub> = 25 nC, sürücü kaçağı 1 nC'ye denk, ΔV = 0,5 V → C ≥ 52 nF. Pratikte bunun 2–4 katı, yani <b>100–220 nF, X7R, 25 V</b> seçilir. Çok büyük C<sub>BST</sub> ilk şarjda D<sub>BST</sub>'den büyük akım çeker ve ilk darbeleri geciktirir.</p>
+<div class="kutu uyari"><b>Bootstrap'in sınırları</b>
+<ul>
+<li><b>%100 görev oranı olmaz:</b> C<sub>BST</sub> yalnızca alt FET iletimdeyken dolar. Üst FET sürekli açık kalırsa C<sub>BST</sub> boşalır. Buck'ta “dropout” modunda entegreler bu yüzden periyodik olarak kısa süre alt FET'i açar.</li>
+<li><b>Negatif anahtar düğümü:</b> Kapanışta parazitik endüktans anahtar düğümünü toprağın altına çeker, HS pini negatif olur ve C<sub>BST</sub> aşırı şarj olabilir. Sürücünün “negative HS transient” sınırına bakın.</li>
+<li>D<sub>BST</sub> hızlı (Schottky veya ultra-fast) ve V<sub>in</sub>'den yüksek ters gerilimli olmalı.</li>
+</ul></div>
+
+<h2>7. Miller kaynaklı yanlış iletim</h2>
+<p>Üst FET açılırken anahtar düğümü çok hızlı yükselir (örn. 12 V / 3 ns = 4 V/ns). Bu dv/dt, kapalı alt FET'in C<sub>gd</sub>'sinden gate'ine bir akım enjekte eder: <span class="m">i = C<sub>gd</sub> · dv/dt</span>. Bu akım gate'i sink eden yol (R<sub>drv,off</sub> + R<sub>g</sub>) üzerinde bir gerilim oluşturur:</p>
+<div class="eq">V<sub>GS,ind</sub> ≈ C<sub>gd</sub> · \frac{dv}{dt} · (R<sub>drv,off</sub> + R<sub>g,int</sub> + R<sub>g,ext</sub>) &nbsp;&nbsp; ⟶ &nbsp;&nbsp; V<sub>th</sub>'nin altında kalmalı</div>
+<p>C<sub>gd</sub> = 50 pF ve 4 V/ns için 0,2 A; 1,8 Ω'luk yolda 0,36 V. Bu güvenli, ama R<sub>g,ext</sub> = 10 Ω eklenseydi 2,4 V olurdu ve yüksek sıcaklıkta düşen V<sub>th</sub>'yi (≈ 1,5 V) aşardı: kısa süreli shoot-through. Çareler: kapanış için ayrı düşük dirençli yol (R<sub>g</sub>'ye paralel diyot), düşük C<sub>gd</sub>/C<sub>gs</sub> oranlı FET, yüksek gerilimde negatif gate gerilimi veya Miller clamp.</p>
+
+<h2>8. Tam kayıp bütçesi örneği</h2>
+<div class="ornek kutu"><b>Senkron buck: 12 V → 5 V, 10 A, 400 kHz (P<sub>o</sub> = 50 W)</b>
+Üst FET: R<sub>DS(on)</sub> = 6 mΩ (sıcakta), Q<sub>g</sub> = 10 nC; alt FET: 3 mΩ, Q<sub>g</sub> = 25 nC, Q<sub>rr</sub> = 20 nC, V<sub>F</sub> = 0,8 V; dead-time 2 × 20 ns; C<sub>oss,er</sub> = 1,2 nF; indüktör DCR = 5 mΩ. D = 0,417.
+<table>
+<tr><th>Kalem</th><th>Hesap</th><th>Kayıp</th><th>Pay</th></tr>
+<tr><td>Üst FET iletim</td><td class="m">100 · 0,417 · 6 mΩ</td><td>0,25 W</td><td>17 %</td></tr>
+<tr><td>Alt FET iletim</td><td class="m">100 · 0,583 · 3 mΩ</td><td>0,175 W</td><td>12 %</td></tr>
+<tr><td>Anahtarlama (üst)</td><td>Bölüm 4 örneği</td><td>0,22 W</td><td>15 %</td></tr>
+<tr><td>C<sub>oss</sub></td><td class="m">0,5 · 1,2 nF · 144 · 400 kHz</td><td>0,035 W</td><td>2 %</td></tr>
+<tr><td>Q<sub>rr</sub></td><td class="m">20 nC · 12 · 400 kHz</td><td>0,096 W</td><td>7 %</td></tr>
+<tr><td>Dead-time</td><td class="m">0,8 · 10 · 40 ns · 400 kHz</td><td>0,128 W</td><td>9 %</td></tr>
+<tr><td>Gate (sürücüde)</td><td class="m">35 nC · 5 V · 400 kHz</td><td>0,07 W</td><td>5 %</td></tr>
+<tr><td>İndüktör DCR</td><td class="m">100 · 5 mΩ</td><td>0,5 W</td><td>34 %</td></tr>
+<tr><td><b>Toplam</b></td><td></td><td><b>≈ 1,48 W</b></td><td><b>η ≈ %97,1</b></td></tr>
+</table>
+Gözlemler: (1) İndüktör kaybı FET'lerin her birinden büyük; çekirdek kaybı da eklenince daha da artar (Not 4). (2) Frekansla ölçeklenen kalemlerin toplamı 0,55 W'tır; f<sub>s</sub>'yi 800 kHz'e çıkarmak bu kısmı ikiye katlar ama indüktörü küçültür. (3) Üst FET 0,47 W, alt FET 0,4 W ısı üretir; bu değerler termal hesaba girer (Not 5).
+</div>
+
+<div class="alistirma">
+<h2>9. Alıştırmalar</h2>
+<ol>
+<li>Sizin seçeceğiniz bir 30 V MOSFET'in datasheet'inden Q<sub>gs</sub>, Q<sub>gd</sub>, V<sub>pl</sub>, R<sub>g,int</sub> değerlerini okuyun ve 5 V / 2 A'lik bir sürücüyle t<sub>on</sub> ve t<sub>off</sub>'u hesaplayın.</li>
+<li>Örnek bütçede f<sub>s</sub> = 1 MHz olsaydı toplam kayıp ve verim ne olurdu? (İndüktörü aynı tutun.)</li>
+<li>12 V → 1,2 V, 20 A bir buck için üst ve alt FET'te R<sub>DS(on)</sub>–Q<sub>g</sub> önceliklerini tartışın. Neden genellikle farklı parça seçilir?</li>
+<li>Bootstrap'li bir sürücüde üst FET Q<sub>g</sub> = 60 nC, ΔV<sub>BST</sub> = 0,3 V ise C<sub>BST</sub> en az kaç olmalı?</li>
+<li>P3 veya P5'te anahtar düğümünü 500 MHz bant genişlikli prob ve kısa toprak yayıyla ölçün; açılış dv/dt'sini ve ringing frekansını bulun. Ringing frekansından devre endüktansını tahmin edin (<span class="m">f = 1/(2π\sqrt{L C<sub>oss</sub>})</span>).</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>Fundamentals of MOSFET and IGBT Gate Driver Circuits</i></b> (SLUA618, L. Balogh): gate sürüşü, bootstrap, Miller etkisi. Bu konunun temel referansı.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Infineon / Vishay — <i>Power MOSFET Basics</i> ve <i>MOSFET power losses calculation</i></b> uygulama notları: datasheet parametrelerinin anlamı ve kayıp formülleri.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>Bootstrap Circuitry Selection for Half-Bridge Configurations</i></b> (SLUA887).</li>
+<li><span class="tur k">KİTAP</span> <b>Erickson &amp; Maksimović</b>, Bölüm 4 (anahtar gerçekleştirme, anahtarlama kayıpları).</li>
+<li><span class="tur k">KİTAP</span> <b>Mohan, Undeland, Robbins — <i>Power Electronics</i></b>: yarı iletken anahtarlar ve sürücü devreleri bölümleri.</li>
+<li><span class="tur v">VİDEO</span> <b>Sam Ben-Yaakov</b> (YouTube): MOSFET anahtarlama kayıpları, Miller platosu ve bootstrap üzerine kısa dersler.</li>
+</ul>
+</div>
+
+</body></html>

@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/00_Temeller/02_Transfer_Fonksiyonu_ve_Bode/Transfer_Fonksiyonu_ve_Bode.pdf">
+<title>Transfer Fonksiyonu ve Bode Diyagramı</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 0 · Temeller · Not 2</div>
+  <h1>Transfer Fonksiyonu ve Bode Diyagramı</h1>
+  <p class="ozet">Bir dönüştürücünün kontrol döngüsünü tasarlamak, aslında transfer fonksiyonlarını Bode diyagramında çizip döngü kazancını doğru frekansta, doğru faz payıyla 0 dB'den geçirmektir. Bu not o dili öğretir.</p>
+  <div class="bilgi">Ön koşul: Not 1 (Kompleks sayılar ve Laplace) · Kullanıldığı projeler: P1 (op-amp kararlılığı), P4, P5, P6, P9, P11, P14</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Transfer fonksiyonu, kutup ve sıfır</li>
+  <li>Desibel ve logaritmik eksen</li>
+  <li>Bode yapı taşları</li>
+  <li>Sağ yarı düzlem sıfırı (RHPZ)</li>
+  <li>İkinci dereceden kutup ve Q</li>
+  <li>Geri besleme ve döngü kazancı</li>
+  <li>Kararlılık: faz payı ve kazanç payı</li>
+  <li>Gecikmenin etkisi</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Transfer fonksiyonu, kutup ve sıfır</h2>
+<p>Başlangıç koşulları sıfırken çıkışın Laplace dönüşümünün girişin Laplace dönüşümüne oranı <b>transfer fonksiyonu</b>dur:</p>
+<div class="eq">H(s) = \frac{Y(s)}{X(s)} = K · \frac{(1 + s/ω<sub>z1</sub>)(1 + s/ω<sub>z2</sub>)…}{(1 + s/ω<sub>p1</sub>)(1 + s/ω<sub>p2</sub>)…}</div>
+<ul>
+<li><b>Sıfır:</b> payı sıfır yapan s değeri. <b>Kutup:</b> paydayı sıfır yapan s değeri.</li>
+<li>Kutuplar sistemin doğal yanıtını (sönüm, salınım, kararlılık) belirler; sıfırlar bu yanıtların ağırlığını değiştirir.</li>
+<li>Frekans yanıtı, <span class="m">s = jω</span> yazılarak bulunur: <span class="m">H(jω)</span> her frekansta bir kompleks sayıdır; genliği ve fazı Bode diyagramını oluşturur.</li>
+</ul>
+<div class="kutu not"><b>Normalize form kullanın</b>
+Yukarıdaki <span class="m">(1 + s/ω)</span> biçimi (Erickson'un önerdiği form) <span class="m">(s + ω)</span> biçimine göre çok daha kullanışlıdır: <span class="m">K</span> doğrudan DC kazancıdır ve her köşe frekansı formülde açıkça görünür. Bir türetmeyi bitirdiğinizde ifadeyi bu forma sokmak, hataları erken yakalamanın en iyi yoludur.</div>
+
+<h2>2. Desibel ve logaritmik eksen</h2>
+<div class="eq">|H|<sub>dB</sub> = 20 log<sub>10</sub> |H|</div>
+<table>
+<tr><th>Oran</th><th>dB</th><th>Oran</th><th>dB</th></tr>
+<tr><td>1</td><td>0 dB</td><td>10</td><td>20 dB</td></tr>
+<tr><td>√2 ≈ 1,414</td><td>3 dB</td><td>100</td><td>40 dB</td></tr>
+<tr><td>2</td><td>6 dB</td><td>0,1</td><td>−20 dB</td></tr>
+<tr><td>1/√2 ≈ 0,707</td><td>−3 dB</td><td>0,5</td><td>−6 dB</td></tr>
+</table>
+<p>Frekans ekseni logaritmiktir: 10 kat frekans aralığına <b>dekad</b> denir. Logaritma, çarpımı toplama çevirir: seri bağlı blokların dB değerleri ve fazları <b>toplanır</b>. Bode diyagramının bu kadar kullanışlı olmasının sebebi budur; karmaşık bir transfer fonksiyonu basit parçalarının toplamı olarak elle çizilebilir.</p>
+
+<h2>3. Bode yapı taşları</h2>
+<table>
+<tr><th>Terim</th><th>Genlik eğimi</th><th>Faz</th><th>Not</th></tr>
+<tr><td class="m">K</td><td>yatay, 20 log K</td><td>0° (K &lt; 0 ise ±180°)</td><td></td></tr>
+<tr><td class="m">ω<sub>0</sub>/s (orijinde kutup)</td><td>−20 dB/dekad</td><td>−90° sabit</td><td>ω<sub>0</sub>'da 0 dB'den geçer. İntegratör.</td></tr>
+<tr><td class="m">1/(1 + s/ω<sub>p</sub>)</td><td>0 → −20 dB/dekad</td><td>0° → −90°</td><td>Köşede −3 dB ve −45°</td></tr>
+<tr><td class="m">(1 + s/ω<sub>z</sub>)</td><td>0 → +20 dB/dekad</td><td>0° → +90°</td><td>Köşede +3 dB ve +45°</td></tr>
+<tr><td class="m">(1 − s/ω<sub>z</sub>) (RHPZ)</td><td>0 → +20 dB/dekad</td><td>0° → <b>−90°</b></td><td>Bölüm 4</td></tr>
+<tr><td class="m">İkinci derece kutup</td><td>0 → −40 dB/dekad</td><td>0° → −180°</td><td>Köşede tepe = Q (Bölüm 5)</td></tr>
+</table>
+
+<h3>Tek kutup: gerçek eğri ve asimptotlar</h3>
+<p>Elle çizimde <b>asimptotlar</b> kullanılır. Genlik: köşe frekansına kadar yatay, sonra −20 dB/dekad. Faz: <span class="m">f<sub>p</sub>/10</span>'a kadar 0°, <span class="m">10·f<sub>p</sub></span>'den sonra −90°, arada dekad başına −45°'lik doğru. Gerçek eğriden en büyük sapma genlikte köşede 3 dB, fazda 5,7°'dir.</p>
+<figure>
+<pre class="plot">
+{"type":"bode","f":[10,100000],"mag":[-45,5],"ph":[-100,10],"phstep":30,"magstep":10,
+ "curves":[
+  {"tf":{"num":[1],"den":[1.5915e-4,1]},"label":"gerçek: 1/(1 + s/ω_{p}), f_{p} = 1 kHz"},
+  {"mag":"min(0,-20*log10(f/1000))","ph":"0 if f<100 else (-90 if f>10000 else -45*log10(f/100))","label":"asimptot","dash":"6 4","color":"#c0392b"}
+ ],
+ "marks":[{"dot":[1000,-3.01],"color":"#1f5fa8"},{"text":"−3 dB","x":1500,"y":0.5,"a":"start"},
+          {"panel":"ph","dot":[1000,-45]},{"panel":"ph","text":"−45°","x":1350,"y":-40,"a":"start"}]}
+</pre>
+<figcaption><b>Şekil 1.</b> Tek kutuplu alçak geçiren filtrenin (Not 1, Örnek 1'deki RC devresi gibi) Bode diyagramı ve asimptotları.</figcaption>
+</figure>
+
+<h2>4. Sağ yarı düzlem sıfırı (RHPZ)</h2>
+<p>Boost ve buck-boost (ve flyback) dönüştürücülerin kontrol→çıkış transfer fonksiyonunda <span class="m">(1 − s/ω<sub>z</sub>)</span> biçiminde bir sıfır bulunur. Genliği normal sıfırla aynıdır, <b>ama fazı ters yönde döner</b>: kazancı bir sıfır gibi artırırken fazı bir kutup gibi geciktirir. Kompanzatörle iptal edilemez.</p>
+<figure>
+<pre class="plot">
+{"type":"bode","f":[10,100000],"mag":[-5,45],"ph":[-100,100],"phstep":45,"magstep":10,"hm":150,
+ "curves":[
+  {"tf":{"num":[1.5915e-4,1],"den":[1]},"label":"LHP sıfır (1 + s/ω_{z})"},
+  {"tf":{"num":[-1.5915e-4,1],"den":[1]},"label":"RHP sıfır (1 − s/ω_{z})","dash":"6 4"}
+ ],"legend":"tl"}
+</pre>
+<figcaption><b>Şekil 2.</b> Genlikler üst üste biner; faz ise zıt yönde döner.</figcaption>
+</figure>
+<div class="kutu ge"><b>Güç elektroniği bağlantısı — neden var?</b>
+Boost'ta duty artırıldığında anahtar daha uzun süre iletimde kalır ve diyot üzerinden çıkışa aktarılan akım <b>önce azalır</b>; ancak indüktör akımı yükseldikçe çıkış artar. Çıkış önce yanlış yöne gider: RHPZ'nin zamandaki imzası budur. Pratik sonuç: kesim frekansı RHPZ frekansının yaklaşık 1/5'i ile 1/10'u arasında tutulur (P4). Boost CCM için <span class="m">ω<sub>RHPZ</sub> = (1 − D)<sup>2</sup> R / L</span>.</div>
+
+<h2>5. İkinci dereceden kutup ve Q</h2>
+<div class="eq">H(s) = \frac{1}{(s/ω<sub>0</sub>)<sup>2</sup> + s/(Qω<sub>0</sub>) + 1}, &nbsp;&nbsp; ζ = \frac{1}{2Q}</div>
+<p>Köşe frekansında genlik tam olarak <span class="m">Q</span>'dur, yani <span class="m">20 log Q</span> dB'lik bir tepe oluşur. Faz <span class="m">f<sub>0</sub></span>'da her zaman −90°'dir; Q büyüdükçe 0°'den −180°'ye geçiş keskinleşir.</p>
+<figure>
+<pre class="plot">
+{"type":"bode","f":[100,10000],"mag":[-30,20],"ph":[-180,0],"phstep":45,"magstep":10,
+ "curves":[
+  {"tf":{"num":[1],"den":[2.533e-8,3.183e-4,1]},"label":"Q = 0,5 (kritik sönüm)"},
+  {"tf":{"num":[1],"den":[2.533e-8,1.5915e-4,1]},"label":"Q = 1"},
+  {"tf":{"num":[1],"den":[2.533e-8,3.183e-5,1]},"label":"Q = 5"}
+ ],
+ "marks":[{"text":"20 log 5 = 14 dB","x":1150,"y":15,"a":"start","color":"#2e8b57"}],"legend":"bl"}
+</pre>
+<figcaption><b>Şekil 3.</b> <span class="m">f<sub>0</sub> = 1 kHz</span> için farklı Q değerleri. Asimptot her durumda aynıdır: 0 dB'den −40 dB/dekad'a.</figcaption>
+</figure>
+<div class="kutu not"><b>Düşük Q yaklaşımı</b>
+<span class="m">Q ≪ 0,5</span> ise iki kutup gerçek ve birbirinden ayrıktır: <span class="m">ω<sub>1</sub> ≈ Qω<sub>0</sub></span> ve <span class="m">ω<sub>2</sub> ≈ ω<sub>0</sub>/Q</span>. Akım modlu kontrolde güç katı transfer fonksiyonunun neden “tek kutuplu gibi” davrandığını açıklayan şey budur.</div>
+
+<div class="ornek kutu"><b>Örnek 1 — Buck çıkış filtresi, yüke göre</b>
+<p>Not 1'deki filtre (<span class="m">L = 10 µH</span>, <span class="m">C = 100 µF</span>) için <span class="m">Q = R\sqrt{C/L}</span>. Yük hafifledikçe (R büyüdükçe) rezonans tepesi büyür:</p>
+<figure>
+<pre class="plot">
+{"type":"bode","f":[300,100000],"mag":[-50,35],"ph":[-180,0],"phstep":45,"magstep":10,"hm":170,"ph":[-180,0],
+ "curves":[
+  {"tf":{"num":[1],"den":[1e-9,1e-5,1]},"label":"R = 1 Ω (Q = 3,2 → 10 dB)"},
+  {"tf":{"num":[1],"den":[1e-9,1e-6,1]},"label":"R = 10 Ω (Q = 32 → 30 dB)"}
+ ],"legend":"bl"}
+</pre>
+<figcaption><b>Şekil 4.</b> f<sub>0</sub> = 5 kHz'de rezonans. Faz bu frekansta hızla −180°'ye iner: gerilim modlu kontrolde Type III kompanzatör gerekmesinin sebebi.</figcaption>
+</figure>
+</div>
+
+<h2>6. Geri besleme ve döngü kazancı</h2>
+<figure>
+<pre class="sch">
+A 0,1 1.2,1 "v_{ref}"
+SUM 1.5,1
+A 1.8,1 3,1 "e"
+B 3,0.4 5.2,1.6 "G_{c}(s)|kompanzatör"
+A 5.2,1 6,1 "duty"
+B 6,0.4 8,1.6 "G_{vd}(s)|güç katı"
+W 8,1 9,1
+A 9,1 10.2,1 "v_{o}"
+DOT 9,1
+W 9,1 9,3
+A 9,3 7.6,3 ""
+B 5.4,2.4 7.6,3.6 "H(s)|ölçüm"
+W 5.4,3 1.5,3
+A 1.5,3 1.5,1.3 ""
+T 1.05,0.65 "+" s=12
+T 1.25,1.55 "−" s=12
+</pre>
+<figcaption><b>Şekil 5.</b> Gerilim modlu bir dönüştürücünün basitleştirilmiş kontrol döngüsü (PWM kazancı G<sub>vd</sub> içine katıldı).</figcaption>
+</figure>
+<div class="eq">T(s) = G<sub>c</sub>(s) · G<sub>vd</sub>(s) · H(s) <span class="no">(döngü kazancı)</span></div>
+<div class="eq">\frac{v<sub>o</sub>}{v<sub>ref</sub>} = \frac{1}{H} · \frac{T}{1 + T}, &nbsp;&nbsp;&nbsp; \frac{v<sub>o</sub>}{bozucu} ∝ \frac{1}{1 + T}</div>
+<p>Döngü kazancı büyük olduğu (<span class="m">|T| ≫ 1</span>) frekanslarda çıkış referansı izler ve bozucular (giriş gerilimi değişimi, yük basamağı) <span class="m">|T|</span> kadar bastırılır. <span class="m">|T| = 1</span> olduğu frekans <b>kesim (crossover) frekansı</b> <span class="m">f<sub>c</sub></span>'dir ve kabaca kapalı çevrim bant genişliğini verir. Tipik olarak anahtarlama frekansının 1/10 ile 1/5'i arasında seçilir.</p>
+
+<h2>7. Kararlılık: faz payı ve kazanç payı</h2>
+<p>Kapalı çevrim paydası <span class="m">1 + T(s)</span>'dir. <span class="m">T = −1</span> (yani |T| = 1 ve faz −180°) olursa payda sıfır olur ve sistem salınır. Bu noktaya ne kadar uzak olduğumuz iki sayıyla ölçülür:</p>
+<ul>
+<li><b>Faz payı (PM):</b> <span class="m">f<sub>c</sub></span>'de <span class="m">PM = 180° + ∠T(j2πf<sub>c</sub>)</span>. Hedef genellikle 45°–60° ve üzeri.</li>
+<li><b>Kazanç payı (GM):</b> fazın −180° olduğu frekansta <span class="m">−|T|<sub>dB</sub></span>. Hedef genellikle 10 dB ve üzeri.</li>
+</ul>
+
+<div class="ornek kutu"><b>Örnek 2 — İntegratör + kutup</b>
+<p><span class="m">T(s) = \frac{ω<sub>0</sub>}{s} · \frac{1}{1 + s/ω<sub>p</sub>}</span>, &nbsp; <span class="m">f<sub>0</sub> = 1 kHz</span>, <span class="m">f<sub>p</sub> = 3 kHz</span>. <span class="m">|T| = 1</span> koşulundan <span class="m">f<sub>c</sub> ≈ 953 Hz</span>; faz <span class="m">−90° − atan(953/3000) = −107,6°</span> &nbsp;⟹&nbsp; <b>PM ≈ 72°</b>.</p>
+<figure>
+<pre class="plot">
+{"type":"bode","f":[100,30000],"mag":[-40,30],"ph":[-180,-60],"phstep":30,"magstep":10,
+ "curves":[{"tf":{"num":[6283.2],"den":[[1,0],[5.305e-5,1]]},"label":"T(s)"}],
+ "marks":[{"hline":0,"color":"#999"},{"vline":953,"color":"#c0392b"},{"dot":[953,0],"color":"#c0392b"},
+          {"text":"f_{c} ≈ 953 Hz","x":1100,"y":8,"a":"start","color":"#c0392b"},
+          {"panel":"ph","vline":953,"color":"#c0392b"},{"panel":"ph","hline":-180,"color":"#999"},
+          {"panel":"ph","dot":[953,-107.6],"color":"#c0392b"},{"panel":"ph","text":"PM = 72°","x":1100,"y":-140,"a":"start","color":"#c0392b"}],"legend":"none"}
+</pre>
+<figcaption><b>Şekil 6.</b> Faz payı, kesim frekansında fazın −180°'ye olan uzaklığıdır.</figcaption>
+</figure>
+</div>
+
+<h3>Faz payı ve zaman yanıtı</h3>
+<p>Kapalı çevrim yaklaşık ikinci dereceden davranıyorsa faz payı doğrudan aşımı belirler. Yük basamağı testinde gördüğünüz aşım, ölçmeden faz payı hakkında fikir verir (P4):</p>
+<table>
+<tr><th>Faz payı</th><th>Eşdeğer ζ</th><th>Basamak aşımı</th><th>Yorum</th></tr>
+<tr><td>≈ 33°</td><td>0,3</td><td>%37</td><td>Çok salınımlı, kabul edilemez</td></tr>
+<tr><td>≈ 43°</td><td>0,4</td><td>%25</td><td>Sınırda</td></tr>
+<tr><td>≈ 59°</td><td>0,6</td><td>%9,5</td><td>İyi</td></tr>
+<tr><td>≈ 65°</td><td>0,7</td><td>%4,6</td><td>Çok iyi, biraz daha yavaş</td></tr>
+</table>
+<p style="font-size:9pt;color:#666">İkinci dereceden kapalı çevrim yaklaşımıyla hesaplanmıştır; gerçek sistemlerde fikir verir, tam değer vermez.</p>
+
+<h2>8. Gecikmenin etkisi</h2>
+<p>Dijital kontrolde örnekleme, hesap ve PWM güncellemesi toplamda <span class="m">T<sub>d</sub></span> kadar gecikme yaratır. <span class="m">e<sup>−sT<sub>d</sub></sup></span>'nin genliği 1'dir, yani genlik diyagramı değişmez, ama faz <span class="m">−360°·f·T<sub>d</sub></span> kadar azalır ve frekansla <b>doğrusal</b> büyür:</p>
+<figure>
+<pre class="plot">
+{"type":"bode","f":[100,30000],"mag":[-40,30],"ph":[-270,-60],"phstep":30,"magstep":10,"hm":120,
+ "curves":[{"tf":{"num":[6283.2],"den":[[1,0],[5.305e-5,1]]},"label":"gecikmesiz (PM ≈ 72°)"},
+           {"tf":{"num":[6283.2],"den":[[1,0],[5.305e-5,1]],"delay":5e-5},"label":"T_{d} = 50 µs (PM ≈ 55°)","dash":"6 4"}],
+ "marks":[{"panel":"ph","vline":953,"color":"#c0392b"},{"panel":"ph","hline":-180,"color":"#999"}],"legend":"bl"}
+</pre>
+<figcaption><b>Şekil 7.</b> Aynı döngü kazancına 50 µs gecikme eklendiğinde f<sub>c</sub>'deki faz 17° azalır. Daha yüksek f<sub>c</sub>'de kayıp daha da büyür.</figcaption>
+</figure>
+
+<div class="kutu uyari"><b>Sık yapılan hatalar</b>
+<ul>
+<li>Hz ile rad/s karıştırmak: <span class="m">1/(1 + s/ω<sub>p</sub>)</span>'de <span class="m">ω<sub>p</sub> = 2πf<sub>p</sub></span>'dir.</li>
+<li>Faz payını yalnızca simülasyonda kontrol etmek. Gerçek kartta ESR, parazitikler ve gecikme fazı değiştirir; kartta ölçmek için enjeksiyon direnci yeri bırakın.</li>
+<li>Tek bir çalışma noktasında tasarlamak. Q ve RHPZ yüke ve giriş gerilimine bağlıdır: en kötü durumu (en hafif yük, en düşük/yüksek V<sub>in</sub>) kontrol edin.</li>
+<li>Faz −180°'yi geçtiği için “kararsız” demek. Önemli olan, |T| = 1 olduğu frekanstaki fazdır.</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>9. Alıştırmalar</h2>
+<ol>
+<li><span class="m">H(s) = 100 (1 + s/2π·100) / ((1 + s/2π·10)(1 + s/2π·10<sup>4</sup>))</span>'ün asimptotik Bode diyagramını elle çizin, sonra Python ya da LTspice ile kontrol edin.</li>
+<li>Q = 10 olan ikinci dereceden filtrenin tepe kazancı kaç dB'dir? Faz −45° ile −135° arasında kaç oktav içinde döner?</li>
+<li>Boost: <span class="m">V<sub>in</sub> = 12 V</span>, <span class="m">V<sub>o</sub> = 24 V</span>, <span class="m">L = 22 µH</span>, <span class="m">R = 12 Ω</span>. RHPZ frekansını bulun ve önerilecek en yüksek kesim frekansını tahmin edin.</li>
+<li>Örnek 2'de <span class="m">f<sub>p</sub></span> 1,5 kHz'e düşerse faz payı ne olur?</li>
+<li>PM = 50° hedefiyle, 10 kHz kesim frekansında en fazla ne kadar gecikmeye izin verilebilir (gecikmesiz durumda PM = 70° varsayın)?</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">KİTAP</span> <b>Erickson &amp; Maksimović — <i>Fundamentals of Power Electronics</i></b>, Bölüm 8 (Converter Transfer Functions) ve Bölüm 9 (Controller Design): normalize form, asimptotik çizim ve “yaklaşık analiz” teknikleri. Bu notun asıl referansı.</li>
+<li><span class="tur k">KİTAP</span> <b>Christophe Basso — <i>Designing Control Loops for Linear and Switching Power Supplies</i></b>: faz payı, kompanzatör tipleri ve ölçüm. Pratik ve güç kaynağına odaklı.</li>
+<li><span class="tur k">KİTAP</span> <b>Nise — <i>Control Systems Engineering</i></b>: kutup yerleşimi, ikinci dereceden sistemler ve faz payı–aşım ilişkisi için açık anlatım.</li>
+<li><span class="tur k">KİTAP</span> <b>Ogata — <i>Modern Control Engineering</i></b>: frekans yanıtı ve Nyquist kararlılık ölçütü.</li>
+<li><span class="tur d">DERS</span> <b>Coursera / CU Boulder — <i>Averaged-Switch Modeling and Simulation</i> ve <i>Converter Control</i></b> (Erickson'un dersleri): kitapla birebir uyumlu.</li>
+<li><span class="tur a">MAKALE</span> <b>Ridley Engineering makaleleri</b>: RHPZ, akım modu ve döngü ölçümü üzerine kısa, pratik yazılar.</li>
+<li><span class="tur v">VİDEO</span> <b>Brian Douglas — Bode plot, Nyquist ve gain/phase margin videoları</b> (YouTube): sezgisel ve çok net.</li>
+<li><span class="tur a">ARAÇ</span> <b>LTspice AC analizi ve Python (scipy.signal.bode)</b>: elle çizdiğiniz asimptotları kontrol etmek için.</li>
+</ul>
+</div>
+
+</body></html>

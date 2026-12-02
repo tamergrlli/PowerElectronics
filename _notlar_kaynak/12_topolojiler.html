@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/01_Güç_Elektroniği_Temelleri/02_Buck_Boost_Buck-Boost/Buck_Boost_Buck-Boost.pdf">
+<meta name="footer" content="Aşama 1 — Güç Elektroniği Temelleri">
+<title>Temel Topolojiler: Buck, Boost, Buck-Boost</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 1 · Güç Elektroniği Temelleri · Not 2</div>
+  <h1>Temel Topolojiler: Buck, Boost, Buck-Boost</h1>
+  <p class="ozet">Üç temel dönüştürücünün akım dalga şekilleri, ripple hesapları, CCM/DCM sınırı ve bileşenlerin gördüğü stresler. Not, P2'deki 12 V → 5 V / 3 A buck'ın güç katını baştan sona hesaplayarak biter.</p>
+  <div class="bilgi">Ön koşul: Not 1 (Volt-saniye dengesi) · Kullanıldığı projeler: P2, P3, P4, P5, P9 (H-köprü = çift yönlü buck)</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Senkron buck ve akım dalga şekilleri</li>
+  <li>İndüktör akım ripple'ı</li>
+  <li>Çıkış gerilim ripple'ı</li>
+  <li>RMS akımlar ve kondansatör stresi</li>
+  <li>CCM ve DCM</li>
+  <li>Üç topolojinin karşılaştırması</li>
+  <li>Tasarım örneği: P2 buck güç katı</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Senkron buck ve akım dalga şekilleri</h2>
+<p>Not 1'deki diyotlu buck'ta diyot, 0,4–0,7 V'luk ileri gerilimi yüzünden düşük çıkış gerilimlerinde büyük kayıp yaratır (3,3 V çıkışta tek başına %10'un üstü). <b>Senkron buck</b>'ta diyotun yerine ikinci bir MOSFET (Q2) konur ve Q1 ile tümleyen (complementary) olarak sürülür. Aradaki kısa <b>dead-time</b> süresinde Q2'nin body diyotu iletir (Not 3).</p>
+<figure>
+<pre class="sch">
+V -1.8,0 -1.8,4 "V_{in}" alt
+W -1.8,0 2,0
+C -0.4,0 -0.4,4 "C_{in}"
+DOT -0.4,0
+DOT -0.4,4
+NMOS 2,1 "Q1" bd
+NMOS 2,3 "Q2" bd
+DOT 2,2
+T 0.75,1 "HO" s=11 c=gray
+T 0.75,3 "LO" s=11 c=gray
+L 2,2 4.5,2 "L"
+W 4.5,2 5.5,2
+C 5.5,2 5.5,4 "C_{out}"
+W 5.5,2 7,2
+R 7,2 7,4 "R"
+W -1.8,4 7,4
+DOT 2,4
+DOT 5.5,2
+DOT 5.5,4
+T 2.35,2.3 "SW" s=11 a=start
+</pre>
+<figcaption><b>Şekil 1.</b> Senkron buck güç katı. Q1: üst (kontrol) FET, Q2: alt (senkron) FET, SW: anahtar düğümü (switch node).</figcaption>
+</figure>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,2],"y":[2.3,3.7],"xlabel":"","ylabel":"i_{L} (A)","h":110,"ystep":0.5,
+ "curves":[{"pts":[[0,2.57],[0.417,3.43],[1,2.57],[1.417,3.43],[2,2.57]]}],
+ "marks":[{"hline":3,"color":"#999"},{"text":"Δi_{L}","x":0.47,"y":3.0,"a":"start","color":"#c0392b"}],"legend":"none"}
+</pre>
+<pre class="plot">
+{"type":"xy","x":[0,2],"y":[-0.3,4],"xlabel":"t / T_{s}","ylabel":"akım (A)","h":130,
+ "curves":[{"pts":[[0,0],[0,2.57],[0.417,3.43],[0.417,0],[1,0],[1,2.57],[1.417,3.43],[1.417,0],[2,0]],"label":"i_{Q1} = giriş akımı (darbeli)"},
+           {"pts":[[0,0],[0.417,0],[0.417,3.43],[1,2.57],[1,0],[1.417,0],[1.417,3.43],[2,2.57],[2,0]],"label":"i_{Q2}","dash":"6 4"}],"legend":"br"}
+</pre>
+<figcaption><b>Şekil 2.</b> 12 V → 5 V, 3 A, D = 0,417. İndüktör akımı sürekli, Q1 ve Q2 akımları darbelidir. Q1 akımı aynı zamanda girişten çekilen akımdır: buck'ın giriş akımı <b>darbelidir</b>, giriş kondansatörü bu yüzden çok çalışır.</figcaption>
+</figure>
+
+<h2>2. İndüktör akım ripple'ı</h2>
+<p>İletim aralığında indüktör üzerinde sabit bir gerilim vardır, bu yüzden akım doğrusal artar: <span class="m">Δi<sub>L</sub> = v<sub>L</sub> · DT<sub>s</sub> / L</span>. Buradaki Δ, tepeden tepeye (peak-to-peak) değerdir.</p>
+<table>
+<tr><th>Topoloji</th><th>Δi<sub>L</sub> (tepeden tepeye)</th><th>En büyük olduğu nokta</th></tr>
+<tr><td>Buck</td><td class="m">\frac{(V<sub>in</sub> − V<sub>o</sub>) D}{L f<sub>s</sub>} = \frac{V<sub>o</sub>(1 − D)}{L f<sub>s</sub>}</td><td>En yüksek V<sub>in</sub></td></tr>
+<tr><td>Boost</td><td class="m">\frac{V<sub>in</sub> D}{L f<sub>s</sub>}</td><td>D = 0,5 civarı (V<sub>o</sub> sabitken)</td></tr>
+<tr><td>Buck-boost</td><td class="m">\frac{V<sub>in</sub> D}{L f<sub>s</sub>}</td><td>En yüksek V<sub>in</sub></td></tr>
+</table>
+<div class="kutu not"><b>Ripple oranı r</b>
+Tasarımda genellikle önce <span class="m">r = Δi<sub>L</sub>/I<sub>L</sub></span> seçilir ve L buradan hesaplanır. Tipik değer <b>r ≈ 0,3–0,4</b>'tür. Daha küçük r (büyük L): düşük ripple ama büyük, pahalı ve yavaş indüktör. Daha büyük r: küçük indüktör ama büyük çıkış ripple'ı, yüksek RMS akım ve hafif yükte erken DCM. Maniktala'nın kitabı bu dengeyi ayrıntılı anlatır.</div>
+
+<h2>3. Çıkış gerilim ripple'ı</h2>
+<p>Buck'ta indüktör akımının AC kısmı (üçgen) çıkış kondansatöründen geçer. Kondansatörün şarj olduğu yarım periyot boyunca aldığı yük, üçgenin pozitif kısmının alanıdır:</p>
+<div class="eq">ΔQ = \frac{1}{2} · \frac{T<sub>s</sub>}{2} · \frac{Δi<sub>L</sub>}{2} = \frac{Δi<sub>L</sub> T<sub>s</sub>}{8} &nbsp;&nbsp; ⟹ &nbsp;&nbsp; Δv<sub>C</sub> = \frac{Δi<sub>L</sub>}{8 C f<sub>s</sub>}</div>
+<p>Gerçek kondansatörde buna ESR ve ESL bileşenleri eklenir: <span class="m">Δv<sub>ESR</sub> = Δi<sub>L</sub> · ESR</span> (üçgen, akımla aynı fazda) ve anahtarlama anlarında <span class="m">ESL · di/dt</span> sivri uçları.</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,2],"y":[-0.6,1.0],"xlabel":"t / T_{s}","ylabel":"normalize","h":180,"ystep":0.5,
+ "curves":[
+  {"expr":"(lambda f: (2*f-0.5) if f<0.5 else (1.5-2*f))(x-floor(x))","label":"i_{C} (üçgen) → ESR bileşeni","color":"#c0392b","dash":"6 4"},
+  {"expr":"(lambda f: 8*((f*f-0.5*f) if f<0.5 else (1.5*(f-0.5)-(f*f-0.25))))(x-floor(x))","label":"kapasitif bileşen (parabol)","color":"#1f5fa8"}
+ ],"marks":[{"hline":0,"color":"#999"}],"legend":"tr"}
+</pre>
+<figcaption><b>Şekil 3.</b> Çıkış ripple'ının iki bileşeni. Kapasitif bileşen akımdan 90° geridedir (integral). Elektrolitik kondansatörde ESR bileşeni baskındır; MLCC'de kapasitif bileşen baskındır.</figcaption>
+</figure>
+<table>
+<tr><th>Topoloji</th><th>Kapasitif çıkış ripple'ı</th><th>Not</th></tr>
+<tr><td>Buck</td><td class="m">Δi<sub>L</sub> / (8 C f<sub>s</sub>)</td><td>Çıkış akımı sürekli: düşük ripple</td></tr>
+<tr><td>Boost</td><td class="m">I<sub>o</sub> D / (C f<sub>s</sub>)</td><td>Q iletimdeyken yükü yalnızca C besler; çıkış akımı darbeli</td></tr>
+<tr><td>Buck-boost</td><td class="m">I<sub>o</sub> D / (C f<sub>s</sub>)</td><td>Hem giriş hem çıkış akımı darbeli</td></tr>
+</table>
+<div class="kutu ge"><b>Güç elektroniği bağlantısı — darbeli akım nerede?</b>
+Darbeli akım taşıyan taraftaki kondansatör hem en çok RMS akımı taşır hem de en çok gürültü (EMI) yaratır. Buck'ta bu <b>giriş</b> tarafıdır: hot loop giriş kondansatörü – Q1 – Q2 döngüsüdür (P2, P3). Boost'ta <b>çıkış</b> tarafıdır: hot loop Q – diyot – çıkış kondansatörüdür (P4). Layout'u buna göre yapın.</div>
+
+<h2>4. RMS akımlar ve kondansatör stresi</h2>
+<p>İletim kayıpları (<span class="m">I<sub>rms</sub><sup>2</sup>R</span>) ve kondansatör ısınması RMS akıma bağlıdır. Ripple küçükken (r ≪ 1) buck için:</p>
+<div class="eq">I<sub>Q1,rms</sub> ≈ I<sub>o</sub>\sqrt{D}, &nbsp;&nbsp; I<sub>Q2,rms</sub> ≈ I<sub>o</sub>\sqrt{1 − D}, &nbsp;&nbsp; I<sub>Cin,rms</sub> ≈ I<sub>o</sub>\sqrt{D(1 − D)}, &nbsp;&nbsp; I<sub>Cout,rms</sub> = \frac{Δi<sub>L</sub>}{2\sqrt{3}}</div>
+<p>Ripple hesaba katılmak istenirse anahtar akımları <span class="m">\sqrt{1 + r<sup>2</sup>/12}</span> çarpanıyla düzeltilir (r = 0,3 için yalnızca %0,4).</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,1],"y":[0,0.6],"xlabel":"D","ylabel":"I_{Cin,rms} / I_{o}","h":160,"w":520,
+ "curves":[{"expr":"sqrt(x*(1-x))"}],
+ "marks":[{"dot":[0.5,0.5],"color":"#c0392b"},{"text":"en kötü: D = 0,5 → I_{o}/2","x":0.52,"y":0.55,"a":"start","color":"#c0392b"}],"legend":"none"}
+</pre>
+<figcaption><b>Şekil 4.</b> Buck giriş kondansatörü RMS akımı. 10 A'lik bir buck'ta giriş kondansatörleri 5 A RMS taşıyabilmelidir.</figcaption>
+</figure>
+
+<h2>5. CCM ve DCM</h2>
+<p>Yük azaldıkça ortalama indüktör akımı düşer, ripple ise (buck'ta) değişmez. <span class="m">I<sub>L</sub> &lt; Δi<sub>L</sub>/2</span> olduğunda diyotlu bir dönüştürücüde akım periyodun bir kısmında sıfıra iner ve orada kalır: <b>kesintili iletim modu (DCM)</b>. Üçüncü bir aralık (her iki yarı iletken de kesimde) oluşur ve Not 1'deki dönüşüm oranları geçerliliğini yitirir.</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,2],"y":[-0.2,3.7],"xlabel":"t / T_{s}","ylabel":"i_{L} (A)","h":170,
+ "curves":[
+  {"pts":[[0,2.57],[0.417,3.43],[1,2.57],[1.417,3.43],[2,2.57]],"label":"CCM (3 A)"},
+  {"pts":[[0,0],[0.417,0.86],[1,0],[1.417,0.86],[2,0]],"label":"sınır (0,43 A)"},
+  {"pts":[[0,0],[0.3,0.62],[0.73,0],[1,0],[1.3,0.62],[1.73,0],[2,0]],"label":"DCM (0,2 A)","dash":"6 4"}
+ ],"legend":"tr"}
+</pre>
+<figcaption><b>Şekil 5.</b> Aynı buck'ta üç yük seviyesi. DCM'de kontrol döngüsü aynı çıkış gerilimi için D'yi düşürür.</figcaption>
+</figure>
+<p>Sınırı tek bir boyutsuz parametreyle ifade etmek kolaydır: <span class="m">K = 2L/(R T<sub>s</sub>)</span>. <span class="m">K &lt; K<sub>crit</sub></span> ise dönüştürücü DCM'dedir.</p>
+<table>
+<tr><th>Topoloji</th><th>K<sub>crit</sub>(D)</th><th>DCM'de M</th></tr>
+<tr><td>Buck</td><td class="m">1 − D</td><td class="m">\frac{2}{1 + \sqrt{1 + 4K/D<sup>2</sup>}}</td></tr>
+<tr><td>Boost</td><td class="m">D(1 − D)<sup>2</sup></td><td class="m">\frac{1 + \sqrt{1 + 4D<sup>2</sup>/K}}{2}</td></tr>
+<tr><td>Buck-boost</td><td class="m">(1 − D)<sup>2</sup></td><td class="m">−D / \sqrt{K}</td></tr>
+</table>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,1],"y":[0,1],"xlabel":"D","ylabel":"M = V_{o} / V_{in}","h":200,"w":520,
+ "curves":[
+  {"expr":"x","label":"CCM (M = D)","color":"#999","dash":"4 3"},
+  {"expr":"2/(1+sqrt(1+4*0.1/x**2)) if 0.1<(1-x) else x","label":"K = 0,1"},
+  {"expr":"2/(1+sqrt(1+4*0.4/x**2)) if 0.4<(1-x) else x","label":"K = 0,4"},
+  {"expr":"2/(1+sqrt(1+4*0.01/x**2)) if 0.01<(1-x) else x","label":"K = 0,01"}
+ ],"legend":"tl"}
+</pre>
+<figcaption><b>Şekil 6.</b> Buck dönüşüm oranı: DCM'de aynı D ile çıkış gerilimi yükselir (yük hafifledikçe M yukarı kayar).</figcaption>
+</figure>
+<ul>
+<li><b>Senkron dönüştürücü</b> alt FET ters akım da iletebildiği için hafif yükte DCM'ye girmez; akım negatife iner (<b>forced CCM / FCCM</b>). Avantajı: sabit frekans ve tek bir transfer fonksiyonu. Dezavantajı: hafif yükte gereksiz dolaşan akım ve düşük verim.</li>
+<li>Pek çok entegre hafif yükte <b>diyot emülasyonu</b> (alt FET'i akım sıfıra inince kapatma) ve <b>PFM/skip</b> moduna geçer. Bu modlarda ripple ve frekans değişir; P2'de entegrenin hangi modda olduğunu bilerek ölçüm yapın.</li>
+<li>DCM'de küçük sinyal davranışı da değişir: buck'ta LC çift kutbu kaybolur ve sistem tek kutuplu gibi davranır (Aşama 4).</li>
+</ul>
+
+<h2>6. Üç topolojinin karşılaştırması</h2>
+<table>
+<tr><th></th><th>Buck</th><th>Boost</th><th>Buck-boost</th></tr>
+<tr><td>Dönüşüm oranı</td><td class="m">D</td><td class="m">1/(1 − D)</td><td class="m">−D/(1 − D)</td></tr>
+<tr><td>Giriş akımı</td><td>Darbeli</td><td>Sürekli (= i<sub>L</sub>)</td><td>Darbeli</td></tr>
+<tr><td>Çıkış akımı</td><td>Sürekli (= i<sub>L</sub>)</td><td>Darbeli</td><td>Darbeli</td></tr>
+<tr><td>Anahtar gerilim stresi</td><td class="m">V<sub>in</sub></td><td class="m">V<sub>o</sub></td><td class="m">V<sub>in</sub> + |V<sub>o</sub>|</td></tr>
+<tr><td>Anahtar tepe akımı</td><td class="m">I<sub>o</sub> + Δi<sub>L</sub>/2</td><td class="m">I<sub>o</sub>/(1−D) + Δi<sub>L</sub>/2</td><td class="m">I<sub>o</sub>/(1−D) + Δi<sub>L</sub>/2</td></tr>
+<tr><td>Kontrol zorluğu</td><td>Kolay (RHPZ yok)</td><td>RHPZ var</td><td>RHPZ var</td></tr>
+<tr><td>Kısa devre koruması</td><td>Anahtar keserek mümkün</td><td>Zor: girişten çıkışa doğrudan yol (L + D)</td><td>Anahtar keserek mümkün</td></tr>
+<tr><td>Tipik kullanım</td><td>POL regülatörleri, 12 V → 5/3,3/1 V</td><td>Batarya yükseltme, PFC (P14)</td><td>Ters gerilim; izole hali flyback</td></tr>
+</table>
+
+<h2>7. Tasarım örneği: P2 buck güç katı</h2>
+<div class="ornek kutu"><b>Gereksinim: V<sub>in</sub> = 12 V (8–24 V aralığında çalışabilsin), V<sub>o</sub> = 5 V, I<sub>o</sub> = 3 A, f<sub>s</sub> = 500 kHz, çıkış ripple'ı %1'in altında</b>
+<p><b>1. Duty:</b> nominalde <span class="m">D = 5/12 = 0,417</span>; en yüksek girişte <span class="m">D = 5/24 = 0,21</span>. Buck'ta ripple en yüksek girişte en büyüktür, bu yüzden L'yi <b>24 V</b> için hesaplayın.</p>
+<p><b>2. İndüktör:</b> r = 0,3 hedefiyle <span class="m">Δi<sub>L</sub> = 0,9 A</span>. 24 V için:</p>
+<div class="eq">L = \frac{V<sub>o</sub>(1 − D)}{Δi<sub>L</sub> f<sub>s</sub>} = \frac{5 · 0,79}{0,9 · 500 kHz} = 8,8 µH &nbsp;→&nbsp; <b>10 µH</b> seçilir</div>
+<p>10 µH ile: 24 V'ta <span class="m">Δi<sub>L</sub> = 0,79 A</span>, 12 V'ta <span class="m">0,58 A</span>. Tepe akım <span class="m">3 + 0,4 = 3,4 A</span>; akım sınırı ve geçici durumlar için <span class="m">I<sub>sat</sub> ≥ 4,5–5 A</span> seçin (Not 4).</p>
+<p><b>3. Çıkış kondansatörü:</b> 50 mV hedefinin yarısını kapasitif bileşene ayıralım (25 mV):</p>
+<div class="eq">C ≥ \frac{Δi<sub>L</sub>}{8 f<sub>s</sub> Δv} = \frac{0,79}{8 · 500 kHz · 0,025} ≈ 8 µF</div>
+<p>MLCC'nin 5 V'taki DC bias kaybı (Aşama 0, Not 3) düşünülerek <b>2 × 22 µF, 10 V, X7R, 1206</b> seçilir. Yük basamağı yanıtı genellikle ripple'dan daha fazla kapasite ister (Not 4).</p>
+<p><b>4. Giriş kondansatörü:</b> <span class="m">I<sub>Cin,rms</sub> = 3\sqrt{0,417 · 0,583} = 1,48 A</span>. <b>2 × 10 µF, 50 V, X7R</b> (24 V'ta DC bias kaybı büyük olduğu için 50 V'luk parça) entegrenin VIN–GND pinlerinin hemen yanına; ayrıca girişte bir elektrolitik (hot-plug sönümü için).</p>
+<p><b>5. Kontrol:</b> 24 V girişte en kısa iletim süresi <span class="m">0,21 · 2 µs = 420 ns</span>. Seçilen entegrenin <i>minimum on-time</i> değeri bunun belirgin biçimde altında olmalı (tipik 50–100 ns).</p>
+<p><b>6. DCM sınırı:</b> 12 V'ta <span class="m">I<sub>o</sub> &lt; Δi<sub>L</sub>/2 = 0,29 A</span> altında (diyot emülasyonlu entegrede) DCM'ye girer.</p>
+</div>
+
+<div class="kutu uyari"><b>Sık yapılan hatalar</b>
+<ul>
+<li>Buck indüktörünü <b>nominal</b> girişe göre hesaplamak. Ripple en yüksek V<sub>in</sub>'de en büyüktür.</li>
+<li>Boost'ta ise tepe akım en <b>düşük</b> V<sub>in</sub>'de (en büyük D'de) en büyüktür. Her topolojinin en kötü noktası farklıdır; tablo halinde kontrol edin.</li>
+<li>Kondansatörü yalnızca kapasiteye göre seçmek. RMS akım değeri (ripple current rating) ve DC bias kaybı da sağlanmalı.</li>
+<li>Çıkış ripple'ını uzun toprak kablosuyla ölçüp tasarımın hatalı olduğunu sanmak (Aşama 0, Not 5).</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>8. Alıştırmalar</h2>
+<ol>
+<li>P4 boost için (12 V → 24 V, 2 A, 300 kHz) r = 0,3 ile L'yi hesaplayın. Giriş gerilimi 9–15 V arasında değişirse hangi noktada tasarlamalısınız?</li>
+<li>Aynı boost için 240 mV çıkış ripple'ı (%1) veren C değerini bulun. Bu C'nin taşıması gereken RMS akım nedir? (İpucu: <span class="m">I<sub>Cout,rms</sub> ≈ I<sub>o</sub>\sqrt{D/(1−D)}</span>.)</li>
+<li>Örnekteki buck 24 V girişte 0,1 A yükle çalışırken DCM'de midir? K ve K<sub>crit</sub>'i hesaplayarak gösterin.</li>
+<li>Seçtiğiniz bir senkron buck entegresinin datasheet'indeki tasarım prosedürünü bu notun formülleriyle karşılaştırın. Farklılıklar nereden geliyor?</li>
+<li>LTspice'ta örnekteki devreyi kurun; Δi<sub>L</sub> ve Δv<sub>o</sub>'yu ölçüp hesapla karşılaştırın (Not 6).</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">KİTAP</span> <b>Erickson &amp; Maksimović</b>, Bölüm 2 (ripple), Bölüm 5 (DCM) ve Bölüm 6 (topolojiler).</li>
+<li><span class="tur k">KİTAP</span> <b>Sanjaya Maniktala — <i>Switching Power Supplies A–Z</i></b>: ripple oranı r, indüktör ve kondansatör seçimi, “en kötü nokta” mantığı. Tasarım odaklı.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>Basic Calculation of a Buck Converter's Power Stage</i></b> (SLVA477) ve <b><i>Basic Calculation of a Boost Converter's Power Stage</i></b> (SLVA372): adım adım hesap prosedürü.</li>
+<li><span class="tur k">KİTAP</span> <b>Daniel W. Hart — <i>Power Electronics</i></b>: CCM/DCM ve ripple üzerine çözümlü örnekler.</li>
+<li><span class="tur d">DERS</span> <b>Coursera / CU Boulder — <i>Introduction to Power Electronics</i></b>: DCM ve topoloji bölümleri.</li>
+<li><span class="tur a">ARAÇ</span> <b>TI WEBENCH, ADI LTpowerCAD</b>: kendi hesabınızı üreticinin aracıyla karşılaştırmak için (önce elle hesaplayın!).</li>
+</ul>
+</div>
+
+</body></html>

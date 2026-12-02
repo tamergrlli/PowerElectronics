@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/00_Temeller/03_Devre_Teorisi_RLC/Devre_Teorisi_RLC.pdf">
+<title>Devre Teorisi: RLC Devreleri</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 0 · Temeller · Not 3</div>
+  <h1>Devre Teorisi: RLC Geçici Rejim, Empedans ve Rezonans</h1>
+  <p class="ozet">Anahtarlamalı dönüştürücü, sürekli olarak RLC devrelerini açıp kapatan bir makinedir. İndüktör ve kondansatörün temel kuralları; volt-saniye dengesini, gerilim zirvelerini, switch node ringing'ini ve snubber tasarımını doğrudan açıklar.</p>
+  <div class="bilgi">Ön koşul: Not 1 (Laplace) · Kullanıldığı projeler: P2, P3 (ringing ve snubber), P6 (RCD clamp), P8 (rezonans tank), P13</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Eleman denklemleri ve iki altın kural</li>
+  <li>Birinci dereceden devreler: RC ve RL</li>
+  <li>İkinci dereceden devreler: seri RLC</li>
+  <li>Empedans ve rezonans</li>
+  <li>Gerçek bileşenlerin parazitik modelleri</li>
+  <li>Uygulama: switch node ringing ve RC snubber</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Eleman denklemleri ve iki altın kural</h2>
+<table>
+<tr><th>Eleman</th><th>Denklem</th><th>Depolanan enerji</th><th>Kararlı durumda (DC)</th></tr>
+<tr><td>Direnç</td><td class="m">v = R·i</td><td>— (ısı olarak harcar)</td><td>—</td></tr>
+<tr><td>Endüktans</td><td class="m">v = L·di/dt</td><td class="m">E = ½ L i<sup>2</sup></td><td>Kısa devre</td></tr>
+<tr><td>Kondansatör</td><td class="m">i = C·dv/dt</td><td class="m">E = ½ C v<sup>2</sup></td><td>Açık devre</td></tr>
+</table>
+<div class="kutu not"><b>İki altın kural</b>
+<ol style="margin:0">
+<li><b>Endüktans akımı ani değişemez.</b> Değişseydi <span class="m">di/dt → ∞</span> ve sonsuz gerilim gerekirdi.</li>
+<li><b>Kondansatör gerilimi ani değişemez.</b> Değişseydi sonsuz akım gerekirdi.</li>
+</ol></div>
+<p>Güç elektroniğindeki pek çok olgu bu iki kuralın sonucudur:</p>
+<figure>
+<pre class="sch">
+V 0,0 0,2 "V_{in}" alt
+SW 0,0 2,0 "Q"
+W 2,0 4.5,0
+DOT 3,0
+D 3,2 3,0 "D_{fw}" alt c=blue
+L 4.5,0 4.5,2 "L"
+W 0,2 4.5,2
+DOT 3,2
+A 5.7,0.4 5.7,1.6 "i_{L}"
+</pre>
+<figcaption><b>Şekil 1.</b> Endüktif yükü süren anahtar ve serbest geçiş (freewheeling) diyotu.</figcaption>
+</figure>
+<p>Anahtar Q açıldığında indüktör akımı sıfıra atlayamaz. <span class="m">D<sub>fw</sub></span> olmasaydı akım kendine yol bulmak için anahtar üzerinde, kırılma gerilimine kadar yükselen bir gerilim oluştururdu (<span class="m">L·di/dt</span> zirvesi). Diyot bu akıma bir yol verir. Buck'taki alt FET/diyot, flyback'teki RCD clamp ve motor sürücüdeki body diyotlar hep bu işi görür.</p>
+<div class="kutu ge"><b>Güç elektroniği bağlantısı — volt-saniye dengesi</b>
+Kararlı durumda bir periyodun başı ile sonunda indüktör akımı aynıdır. <span class="m">v = L·di/dt</span> integrali alınırsa <span class="m">∫<sub>0</sub><sup>T<sub>s</sub></sup> v<sub>L</sub> dt = 0</span> çıkar: indüktör geriliminin ortalaması sıfırdır. Kondansatör için aynı mantıkla ortalama akım sıfırdır (amper-saniye dengesi). Buck'ın <span class="m">V<sub>o</sub> = D·V<sub>in</sub></span> bağıntısı tek satırda buradan gelir (Aşama 1).</div>
+
+<h2>2. Birinci dereceden devreler: RC ve RL</h2>
+<p>Tek bir enerji depolayan eleman içeren devrelerin basamak yanıtı her zaman aynı biçimdedir. Herhangi bir gerilim ya da akım için:</p>
+<div class="eq">x(t) = x(∞) + [x(0<sup>+</sup>) − x(∞)] · e<sup>−t/τ</sup>, &nbsp;&nbsp;&nbsp; τ<sub>RC</sub> = RC, &nbsp;&nbsp; τ<sub>RL</sub> = L/R</div>
+<p>Bu formülü kullanmak için yalnızca üç şey bulunur: başlangıç değeri (altın kurallardan), son değer (L kısa devre, C açık devre) ve zaman sabiti (elemanın gördüğü Thevenin direnciyle). Diferansiyel denklem çözmeye gerek kalmaz.</p>
+<div class="yanyana">
+<figure>
+<pre class="sch">
+V 0,0 0,2 "V" alt
+R 0,0 2.5,0 "R"
+C 2.5,0 2.5,2 "C"
+W 0,2 2.5,2
+PORT 3.3,0 "v_{C}"
+W 2.5,0 3.3,0
+</pre>
+<figcaption><b>Şekil 2.</b> RC şarjı: <span class="m">v<sub>C</sub>(0) = 0</span>, <span class="m">v<sub>C</sub>(∞) = V</span>.</figcaption>
+</figure>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,5],"y":[0,1.1],"xlabel":"t / τ","ylabel":"x / x(∞)","h":170,"w":420,
+ "curves":[{"expr":"1-exp(-x)"}],
+ "marks":[{"dot":[1,0.632],"color":"#c0392b"},{"text":"%63","x":1.15,"y":0.58,"a":"start","color":"#c0392b"},
+          {"dot":[3,0.95],"color":"#c0392b"},{"text":"%95","x":3,"y":0.85,"color":"#c0392b"},
+          {"dot":[5,0.993],"color":"#c0392b"},{"text":"%99,3","x":4.6,"y":0.88,"color":"#c0392b"}]}
+</pre>
+<figcaption><b>Şekil 3.</b> Evrensel birinci derece yanıtı.</figcaption>
+</figure>
+</div>
+<div class="ornek kutu"><b>Örnek 1 — Bootstrap kondansatörünün şarjı</b>
+Yarım köprü sürücüsünde bootstrap kondansatörü (<span class="m">C<sub>BST</sub> = 100 nF</span>), alt FET iletimdeyken 12 V'luk beslemeden bir diyot ve <span class="m">R = 10 Ω</span>'luk dirençle şarj olur. <span class="m">τ = RC = 1 µs</span>. Kondansatörün %95 dolması için yaklaşık <span class="m">3τ = 3 µs</span> gerekir; yani alt FET'in en kısa iletim süresi bunun altına inerse (yüksek duty) bootstrap gerilimi düşer ve üst FET yetersiz sürülür. Motor sürücülerde %100 duty'ye çıkılamamasının sebebi budur (P10).
+</div>
+
+<h2>3. İkinci dereceden devreler: seri RLC</h2>
+<figure>
+<pre class="sch">
+V 0,0 0,2 "V·u(t)" alt
+R 0,0 2,0 "R"
+L 2,0 4,0 "L"
+C 4,0 4,2 "C"
+W 0,2 4,2
+A 0.6,0.5 1.4,0.5 "i" alt
+</pre>
+<figcaption><b>Şekil 4.</b> Seri RLC devresi.</figcaption>
+</figure>
+<p>KVL ve Laplace (sıfır başlangıç koşulu) ile kondansatör gerilimi:</p>
+<div class="eq">\frac{V<sub>C</sub>(s)}{V(s)} = \frac{1}{LCs<sup>2</sup> + RCs + 1} = \frac{1}{(s/ω<sub>0</sub>)<sup>2</sup> + 2ζ(s/ω<sub>0</sub>) + 1}</div>
+<div class="eq">ω<sub>0</sub> = \frac{1}{\sqrt{LC}}, &nbsp;&nbsp; Z<sub>0</sub> = \sqrt{\frac{L}{C}}, &nbsp;&nbsp; ζ = \frac{R}{2Z<sub>0</sub>} = \frac{R}{2}\sqrt{\frac{C}{L}}, &nbsp;&nbsp; Q<sub>seri</sub> = \frac{1}{2ζ} = \frac{Z<sub>0</sub>}{R}</div>
+<p><span class="m">Z<sub>0</sub></span>'a <b>karakteristik empedans</b> denir: rezonansta L ve C'nin empedansı ona eşittir. Sönüm, direncin <span class="m">Z<sub>0</sub></span>'a oranıyla belirlenir; bu, snubber tasarımının anahtarıdır (Bölüm 6).</p>
+<table>
+<tr><th>Durum</th><th>Koşul</th><th>Kutuplar</th><th>Yanıt</th></tr>
+<tr><td>Aşırı sönümlü</td><td class="m">ζ &gt; 1 &nbsp;(R &gt; 2Z<sub>0</sub>)</td><td>İki ayrı gerçek kutup</td><td>Yavaş, aşımsız</td></tr>
+<tr><td>Kritik sönümlü</td><td class="m">ζ = 1 &nbsp;(R = 2Z<sub>0</sub>)</td><td>Çakışık gerçek kutup</td><td>Aşımsız en hızlı</td></tr>
+<tr><td>Az sönümlü</td><td class="m">ζ &lt; 1</td><td>Kompleks eşlenik</td><td>Salınımlı; aşım <span class="m">e<sup>−πζ/\sqrt{1−ζ<sup>2</sup>}</sup></span></td></tr>
+</table>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,20],"y":[0,2],"xlabel":"normalize zaman ω_{0}t","ylabel":"v_{C} / V","h":220,
+ "curves":[
+  {"expr":"1-exp(-0.1*x)*(cos(0.99499*x)+0.1005*sin(0.99499*x))","label":"ζ = 0,1"},
+  {"expr":"1-exp(-0.5*x)*(cos(0.8660*x)+0.5774*sin(0.8660*x))","label":"ζ = 0,5"},
+  {"expr":"1-(1+x)*exp(-x)","label":"ζ = 1"},
+  {"expr":"1-(1.0774*exp(-0.2679*x)-0.07735*exp(-3.732*x))","label":"ζ = 2"}
+ ]}
+</pre>
+<figcaption><b>Şekil 5.</b> Seri RLC basamak yanıtı. ζ = 0,1'de aşım %73'tür: girişteki bir basamak kondansatörde neredeyse iki katı gerilim yaratabilir.</figcaption>
+</figure>
+<div class="kutu uyari"><b>Gerçek hayattan</b>
+Uzun kabloyla beslenen bir kartta, giriş kablosunun endüktansı ile düşük ESR'li seramik giriş kondansatörü az sönümlü bir LC oluşturur. Besleme “sıcak takıldığında” (hot-plug) kart girişinde besleme geriliminin neredeyse iki katı görülebilir ve 25 V'luk bir entegre 24 V'luk beslemede yanabilir. Çözüm: girişe sönüm sağlayan bir elektrolitik (ESR'si direnç gibi çalışır) ya da TVS.</div>
+
+<h2>4. Empedans ve rezonans</h2>
+<p>Seri RLC'nin empedansı <span class="m">Z(jω) = R + j(ωL − 1/ωC)</span>'dir. <span class="m">ω<sub>0</sub></span>'da sanal kısımlar birbirini götürür ve empedans <b>minimum</b> (yalnızca R) olur. Paralel RLC'de ise rezonansta empedans <b>maksimum</b>dur ve <span class="m">Q<sub>paralel</sub> = R/Z<sub>0</sub> = R\sqrt{C/L}</span>. Not 1 ve Not 2'deki buck çıkış filtresinin Q formülü buradan gelir: yük direnci, LC'ye paralel bağlıdır.</p>
+<table>
+<tr><th></th><th>Seri RLC</th><th>Paralel RLC</th></tr>
+<tr><td>Rezonansta empedans</td><td>Minimum (= R)</td><td>Maksimum (= R)</td></tr>
+<tr><td>Q</td><td class="m">Z<sub>0</sub> / R</td><td class="m">R / Z<sub>0</sub></td></tr>
+<tr><td>Yüksek Q için</td><td>Küçük R</td><td>Büyük R</td></tr>
+<tr><td>Güç elektroniği örneği</td><td>LLC rezonans tankı (P8), ringing döngüsü</td><td>Hafif yükteki LC çıkış filtresi</td></tr>
+</table>
+
+<h2>5. Gerçek bileşenlerin parazitik modelleri</h2>
+<p>Datasheet'teki tek bir değer bileşenin tamamını anlatmaz. Anahtarlama frekansının harmonikleri onlarca MHz'e uzandığı için her bileşen yüksek frekansta başka bir şeye dönüşür:</p>
+<div class="yanyana">
+<figure>
+<pre class="sch">
+PORT 0,0
+C 0,0 0,2 "C"
+R 0,2 0,4 "ESR" c=acc
+L 0,4 0,6 "ESL" c=acc
+PORT 0,6
+</pre>
+<figcaption><b>5a.</b> Kondansatör</figcaption>
+</figure>
+<figure>
+<pre class="sch">
+PORT 0,0
+W 0,0 0,0.5 -1,0.5
+W 0,0.5 1,0.5
+L -1,0.5 -1,2.5 "L" alt
+R -1,2.5 -1,4.5 "DCR" alt c=acc
+C 1,0.5 1,4.5 "C_{p}" c=acc
+W -1,4.5 1,4.5
+W 0,4.5 0,5
+DOT 0,0.5
+DOT 0,4.5
+PORT 0,5
+</pre>
+<figcaption><b>5b.</b> İndüktör</figcaption>
+</figure>
+<figure>
+<pre class="sch">
+PORT 0,0
+R 0,0 0,2 "R"
+L 0,2 0,4 "ESL" c=acc
+PORT 0,4
+</pre>
+<figcaption><b>5c.</b> Direnç (shunt)</figcaption>
+</figure>
+</div>
+<p>Kondansatör, kendi <b>öz rezonans frekansının</b> (SRF, <span class="m">1/2π\sqrt{ESL·C}</span>) üstünde aslında bir endüktanstır. Bu yüzden hot loop'taki MLCC'ler küçük kılıflı ve kısa bağlantılıdır; büyük bir elektrolitik yüksek frekansta neredeyse hiç işe yaramaz:</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[1000,100000000],"y":[0.001,100],"logx":true,"logy":true,"xlabel":"frekans (Hz)","ylabel":"|Z| (Ω)","h":230,
+ "curves":[
+  {"expr":"1/(2*pi*x*10e-6)","label":"ideal 10 µF","color":"#999","dash":"4 3"},
+  {"expr":"sqrt(0.005**2+(2*pi*x*0.5e-9-1/(2*pi*x*10e-6))**2)","label":"MLCC 10 µF (ESR 5 mΩ, ESL 0,5 nH)"},
+  {"expr":"sqrt(0.1**2+(2*pi*x*10e-9-1/(2*pi*x*100e-6))**2)","label":"elektrolitik 100 µF (ESR 100 mΩ, ESL 10 nH)"}
+ ],
+ "marks":[{"text":"SRF ≈ 2,3 MHz","x":2250000,"y":0.0028,"color":"#c0392b"},{"text":"SRF ≈ 160 kHz","x":159000,"y":0.3,"color":"#2e8b57"}],"legend":"tr"}
+</pre>
+<figcaption><b>Şekil 6.</b> Gerçek kondansatörlerde |Z|'nin V biçimi: solda kapasitif, dipte ESR, sağda endüktif. Değerler örnek amaçlıdır; gerçek eğriler üreticinin araçlarında (Murata SimSurfing, TDK, Würth REDEXPERT) bulunur.</figcaption>
+</figure>
+<div class="kutu ge"><b>Güç elektroniği bağlantısı</b>
+<ul style="margin:0">
+<li><b>MLCC DC bias:</b> X5R/X7R kondansatörün kapasitesi uygulanan DC gerilimle ciddi biçimde düşer (10 µF yazan bir parça 5 V'ta 4 µF olabilir). Yukarıdaki eğri sağa kayar (P2).</li>
+<li><b>Shunt ESL:</b> 1 nH'lik ESL, 10 mΩ'luk shunt'ta 1,6 MHz'in üstünde dirençten büyük empedans yaratır. Akım ölçümünde görülen “sivri uçlar” çoğu zaman budur; RC filtre ya da düşük ESL'li shunt kullanın (P1, P10).</li>
+</ul></div>
+
+<h2>6. Uygulama: switch node ringing ve RC snubber</h2>
+<p>Senkron buck'ta üst FET iletime geçtiğinde switch node birkaç nanosaniyede 0'dan <span class="m">V<sub>in</sub></span>'e çıkar. Sıcak döngünün endüktansı (<span class="m">L<sub>loop</sub></span>: kart izleri, kılıf bacakları, MLCC ESL'i) ile alt FET'in çıkış kapasitesi (<span class="m">C<sub>oss</sub></span>) az sönümlü bir seri RLC oluşturur.</p>
+<figure>
+<pre class="sch">
+V 0,1.5 0,3.5 "V_{in}" alt
+W 0,1.5 0,0 1.5,0
+W 1.5,0 1.5,1.5
+C 1.5,1.5 1.5,3.5 "C_{in}"
+W 1.5,3.5 1.5,5
+DOT 1.5,0
+L 1.5,0 4,0 "L_{loop}" c=acc
+NMOS 4,1 "Q1" bd
+NMOS 4,3 "Q2" bd
+DOT 4,2
+W 4,2 8,2
+DOT 5.8,2
+C 5.8,2 5.8,4 "C_{oss}" c=acc
+W 5.8,4 5.8,5
+DOT 7.2,2
+R 7.2,2 7.2,3.5 "R_{s}" c=green d
+C 7.2,3.5 7.2,5 "C_{s}" c=green d
+L 8,2 10,2 "L_{out}"
+W 10,2 11,2
+C 11,2 11,4 "C_{out}"
+W 11,4 11,5
+W 4,4 4,5
+W 0,3.5 0,5 11,5
+DOT 4,5
+DOT 5.8,5
+DOT 7.2,5
+T 4.6,1.75 "SW" s=11 a=start
+T 2.6,4.55 "sıcak döngü: C_{in} → Q1 → Q2" c=acc s=11
+</pre>
+<figcaption><b>Şekil 7.</b> Senkron buck güç katı ve parazitikler (kırmızı). Yeşil kesikli: RC snubber.</figcaption>
+</figure>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,40],"y":[0,22],"xlabel":"t (ns)","ylabel":"v_{SW} (V)","h":190,
+ "curves":[
+  {"expr":"12*(1-exp(-0.2*x)*(cos(0.9798*x)+0.2041*sin(0.9798*x)))","label":"snubbersız (ζ ≈ 0,2): %53 aşım"},
+  {"expr":"12*(1-exp(-0.7*x)*(cos(0.7141*x)+0.9802*sin(0.7141*x)))","label":"RC snubber ile (ζ ≈ 0,7)"}
+ ],"legend":"br"}
+</pre>
+<figcaption><b>Şekil 8.</b> İdeal (sıfır yükselme süreli) bir kenar için switch node gerilimi, <span class="m">f<sub>ring</sub> ≈ 160 MHz</span>.</figcaption>
+</figure>
+
+<h3>Parazitikleri ölçüyle bulmak</h3>
+<ol>
+<li>Ringing frekansını ölçün: <span class="m">f<sub>1</sub></span> (yaylı toprak ucuyla; bkz. Not 5).</li>
+<li>Switch node ile toprak arasına bilinen bir kondansatör <span class="m">C<sub>add</sub></span> ekleyin ve yeni frekansı ölçün: <span class="m">f<sub>2</sub></span>. Frekansı yaklaşık yarıya düşüren bir değer seçin.</li>
+<li>Hesaplayın:</li>
+</ol>
+<div class="eq">C<sub>par</sub> = \frac{C<sub>add</sub>}{(f<sub>1</sub>/f<sub>2</sub>)<sup>2</sup> − 1}, &nbsp;&nbsp;&nbsp; L<sub>par</sub> = \frac{1}{(2πf<sub>1</sub>)<sup>2</sup> C<sub>par</sub>}</div>
+
+<h3>RC snubber boyutlandırma</h3>
+<ul>
+<li><b>Direnç:</b> kritik sönüme yakın olmak için <span class="m">R<sub>s</sub> ≈ Z<sub>0</sub> = \sqrt{L<sub>par</sub>/C<sub>par</sub>}</span>.</li>
+<li><b>Kondansatör:</b> <span class="m">C<sub>s</sub> ≈ 3–4 × C<sub>par</sub></span>. Kondansatör, direncin yalnızca rezonans frekansında devreye girmesini sağlar; daha büyüğü sönümü pek artırmaz ama kaybı artırır.</li>
+<li><b>Kayıp:</b> her periyotta <span class="m">C<sub>s</sub></span> şarj olup boşalır: <span class="m">P<sub>Rs</sub> ≈ C<sub>s</sub> V<sub>in</sub><sup>2</sup> f<sub>sw</sub></span>. Direncin güç değerini buna göre seçin.</li>
+</ul>
+<div class="ornek kutu"><b>Örnek 2 — Sayısal snubber tasarımı</b>
+Ölçüm: <span class="m">f<sub>1</sub> = 159 MHz</span>. <span class="m">C<sub>add</sub> = 1 nF</span> eklenince <span class="m">f<sub>2</sub> = 91,9 MHz</span>.
+<div class="eq">(f<sub>1</sub>/f<sub>2</sub>)<sup>2</sup> = 3,0 &nbsp;⟹&nbsp; C<sub>par</sub> = 1 nF / 2 = 500 pF, &nbsp;&nbsp; L<sub>par</sub> = 1/((2π·159 MHz)<sup>2</sup>·500 pF) ≈ 2 nH</div>
+<div class="eq">R<sub>s</sub> = \sqrt{2 nH / 500 pF} = 2 Ω, &nbsp;&nbsp; C<sub>s</sub> ≈ 1,5–2 nF, &nbsp;&nbsp; P ≈ 2 nF · (12 V)<sup>2</sup> · 400 kHz ≈ 0,12 W</div>
+Snubber, FET'in drain ve source bacaklarına <b>mümkün olan en kısa yoldan</b> bağlanmalıdır; uzun izle bağlanan bir snubber kendi endüktansı yüzünden etkisiz kalır.
+</div>
+<div class="kutu not"><b>Önce layout, sonra snubber</b>
+Snubber bir yamadır: enerji harcar. Ringing'in genliği <span class="m">L<sub>loop</sub></span> ile orantılıdır ve onu küçültmenin bedava yolu iyi layout'tur: giriş MLCC'si FET'lerin hemen yanında, dönüş yolu bir alt katmanda kesintisiz toprak düzlemi üzerinden (Aşama 3, P3'teki iki layout deneyi).</div>
+
+<div class="alistirma">
+<h2>7. Alıştırmalar</h2>
+<ol>
+<li>RL devresinde <span class="m">L = 100 µH</span>, <span class="m">R = 0,5 Ω</span>. 5 V basamakla akımın son değerinin %95'ine ulaşma süresini bulun.</li>
+<li>Seri RLC: <span class="m">L = 1 µH</span>, <span class="m">C = 1 µF</span>. Kritik sönüm için R ne olmalı? R = 0,2 Ω için aşım yüzdesini hesaplayın.</li>
+<li>Kablo endüktansı 1 µH, giriş MLCC'si 10 µF, toplam seri direnç 20 mΩ. 24 V hot-plug'da kondansatördeki tepe gerilimi tahmin edin. LTspice'ta doğrulayın.</li>
+<li>22 µF'lık bir MLCC'nin ESL'i 0,8 nH ise SRF nedir? 500 kHz'lik bir buck için bu kondansatör hangi harmoniklerde endüktif davranır?</li>
+<li>Örnek 2'deki devre 1 MHz'de çalışsaydı snubber kaybı ne olurdu? Bu kaybı azaltmanın layout dışında iki yolunu önerin.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">KİTAP</span> <b>Alexander &amp; Sadiku — <i>Fundamentals of Electric Circuits</i></b>: birinci ve ikinci dereceden devreler, rezonans bölümleri.</li>
+<li><span class="tur k">KİTAP</span> <b>Agarwal &amp; Lang — <i>Foundations of Analog and Digital Electronic Circuits</i></b> (MIT 6.002'nin kitabı): RLC dinamiklerini sezgisel ve sağlam anlatır.</li>
+<li><span class="tur k">KİTAP</span> <b>Sanjaya Maniktala — <i>Switching Power Supplies A–Z</i></b>: indüktörün “akımı sürdürme” davranışı ve pratikteki sonuçları üzerine çok iyi bölümler.</li>
+<li><span class="tur k">KİTAP</span> <b>Erickson &amp; Maksimović</b>, Bölüm 2: volt-saniye ve amper-saniye dengesi (Aşama 1'e geçiş).</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>Ringing Reduction Techniques for NexFET High Performance MOSFETs</i></b>: switch node ringing ve snubber tasarımı.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Würth Elektronik ve Murata uygulama notları</b>: kondansatör empedans eğrileri, DC bias ve giriş filtresi sönümlemesi. Bileşen simülasyon araçları: Murata SimSurfing, Würth REDEXPERT.</li>
+<li><span class="tur d">DERS</span> <b>MIT OpenCourseWare 6.002 — Circuits and Electronics</b>: birinci/ikinci dereceden devreler ve rezonans.</li>
+<li><span class="tur v">VİDEO</span> <b>Phil's Lab ve Robert Feranec</b> (YouTube): kondansatör seçimi, decoupling ve parazitikler üzerine pratik videolar.</li>
+</ul>
+</div>
+
+</body></html>

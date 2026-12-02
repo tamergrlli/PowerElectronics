@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/01_Güç_Elektroniği_Temelleri/01_Volt-Saniye_ve_Amper-Saniye_Dengesi/Volt-Saniye_ve_Amper-Saniye_Dengesi.pdf">
+<meta name="footer" content="Aşama 1 — Güç Elektroniği Temelleri">
+<title>Volt-Saniye ve Amper-Saniye Dengesi</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 1 · Güç Elektroniği Temelleri · Not 1</div>
+  <h1>Volt-Saniye ve Amper-Saniye Dengesi</h1>
+  <p class="ozet">Anahtarlamalı bir dönüştürücünün kararlı durumdaki gerilim ve akımlarını bulmanın en hızlı yolu iki basit denge ilkesidir. Bu not o ilkeleri kurar, buck, boost ve buck-boost'un dönüşüm oranlarını türetir ve kayıpların bu oranı nasıl bozduğunu gösterir.</p>
+  <div class="bilgi">Ön koşul: Aşama 0, Not 3 (RLC ve iki altın kural) · Kullanıldığı projeler: P2, P3, P4, P6 ve sonraki tüm dönüştürücüler</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Kararlı durum ve küçük ripple yaklaşımı</li>
+  <li>İndüktör volt-saniye dengesi</li>
+  <li>Kondansatör amper-saniye dengesi</li>
+  <li>Buck: adım adım türetme</li>
+  <li>Boost ve buck-boost</li>
+  <li>Kayıpların etkisi: indüktör direnci</li>
+  <li>Denge bozulunca: geçici durum sezgisi</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Kararlı durum ve küçük ripple yaklaşımı</h2>
+<p>Bir dönüştürücü periyodik çalışır: anahtar <span class="m">T<sub>s</sub> = 1/f<sub>s</sub></span> süresinin <span class="m">D·T<sub>s</sub></span> kadarında iletimde (on), kalan <span class="m">(1 − D)·T<sub>s</sub></span> kadarında kesimdedir (off). <span class="m">D</span>'ye <b>duty</b> (doluluk oranı) denir, <span class="m">D′ = 1 − D</span> diye de yazılır.</p>
+<p><b>Kararlı durum</b>, her periyodun bir öncekinin aynısı olduğu durumdur: periyot başındaki indüktör akımı ve kondansatör gerilimi, periyot sonundakiyle aynıdır.</p>
+<div class="kutu not"><b>Küçük ripple yaklaşımı</b>
+İyi tasarlanmış bir dönüştürücüde çıkış gerilimi ripple'ı, DC değerinin yanında çok küçüktür (ör. 5 V'ta 50 mV). Bu yüzden indüktör gerilimini hesaplarken çıkış gerilimini <b>sabit</b> (<span class="m">v<sub>o</sub>(t) ≈ V<sub>o</sub></span>) kabul ederiz. Benzer şekilde, kondansatör akımını hesaplarken indüktör akımını DC değerine (<span class="m">i<sub>L</sub>(t) ≈ I<sub>L</sub></span>) eşit sayarız. Ripple'ı ancak <b>sonra</b>, ayrı bir adımda hesaplarız (Not 2).</div>
+
+<h2>2. İndüktör volt-saniye dengesi</h2>
+<p><span class="m">v<sub>L</sub> = L·di<sub>L</sub>/dt</span>'yi bir periyot boyunca integre edelim:</p>
+<div class="eq">i<sub>L</sub>(T<sub>s</sub>) − i<sub>L</sub>(0) = \frac{1}{L} ∫<sub>0</sub><sup>T<sub>s</sub></sup> v<sub>L</sub>(t) dt</div>
+<p>Kararlı durumda sol taraf sıfırdır. O halde:</p>
+<div class="eq">∫<sub>0</sub><sup>T<sub>s</sub></sup> v<sub>L</sub>(t) dt = 0 &nbsp;&nbsp; ⟺ &nbsp;&nbsp; ⟨v<sub>L</sub>⟩ = 0 <span class="no">(volt-saniye dengesi)</span></div>
+<p>İndüktör geriliminin <b>ortalaması sıfırdır</b>. Grafikte bu, <span class="m">v<sub>L</sub></span> eğrisinin sıfırın üstündeki alanının (volt·saniye) altındaki alana eşit olması demektir. DC'de indüktörün kısa devre gibi davranmasının periyodik karşılığı budur.</p>
+
+<h2>3. Kondansatör amper-saniye dengesi</h2>
+<p>Aynı mantık <span class="m">i<sub>C</sub> = C·dv<sub>C</sub>/dt</span> için de geçerlidir:</p>
+<div class="eq">∫<sub>0</sub><sup>T<sub>s</sub></sup> i<sub>C</sub>(t) dt = 0 &nbsp;&nbsp; ⟺ &nbsp;&nbsp; ⟨i<sub>C</sub>⟩ = 0 <span class="no">(amper-saniye / yük dengesi)</span></div>
+<p>Kondansatör akımının ortalaması sıfırdır: bir periyotta aldığı yükü aynı periyotta geri verir. Sonuç olarak çıkış kondansatörü DC akım taşımaz; yükün DC akımı, indüktörün (ya da diyotun) ortalama akımından gelir.</p>
+
+<h2>4. Buck: adım adım türetme</h2>
+<figure>
+<pre class="sch">
+V 0,0 0,2 "V_{in}" alt
+SW 0,0 2,0 "Q"
+W 2,0 2.5,0
+DOT 2.5,0
+D 2.5,2 2.5,0 "D" alt
+L 2.5,0 4.5,0 "L"
+W 4.5,0 5.5,0
+C 5.5,0 5.5,2 "C"
+W 5.5,0 7,0
+R 7,0 7,2 "R"
+W 0,2 7,2
+DOT 2.5,2
+DOT 5.5,0
+DOT 5.5,2
+A 3,-1 4,-1 "i_{L}"
+PORT 7.8,0 "V_{o}"
+W 7,0 7.8,0
+</pre>
+<figcaption><b>Şekil 1.</b> Buck dönüştürücü (diyotlu, senkron olmayan).</figcaption>
+</figure>
+<table>
+<tr><th>Aralık</th><th>Devre</th><th class="m">v<sub>L</sub></th><th class="m">i<sub>C</sub></th></tr>
+<tr><td>Q iletimde (0 … DT<sub>s</sub>)</td><td>V<sub>in</sub> doğrudan L'ye bağlı</td><td class="m">V<sub>in</sub> − V<sub>o</sub></td><td class="m">I<sub>L</sub> − V<sub>o</sub>/R</td></tr>
+<tr><td>Q kesimde (DT<sub>s</sub> … T<sub>s</sub>)</td><td>D iletir, L akımı diyot üzerinden döner</td><td class="m">−V<sub>o</sub></td><td class="m">I<sub>L</sub> − V<sub>o</sub>/R</td></tr>
+</table>
+<p><b>Volt-saniye dengesi:</b></p>
+<div class="eq">D·(V<sub>in</sub> − V<sub>o</sub>) + (1 − D)·(−V<sub>o</sub>) = 0 &nbsp;&nbsp; ⟹ &nbsp;&nbsp; <b>V<sub>o</sub> = D·V<sub>in</sub></b></div>
+<p><b>Amper-saniye dengesi:</b> <span class="m">i<sub>C</sub></span> her iki aralıkta aynı olduğundan <span class="m">I<sub>L</sub> = V<sub>o</sub>/R = I<sub>o</sub></span>: buck'ta ortalama indüktör akımı, yük akımına eşittir.</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,2],"y":[-7,9],"xlabel":"","ylabel":"v_{L} (V)","h":120,"ystep":5,
+ "curves":[{"pts":[[0,7],[0.417,7],[0.417,-5],[1,-5],[1,7],[1.417,7],[1.417,-5],[2,-5]]}],
+ "marks":[{"hline":0,"color":"#999"},{"text":"+ alan = 7 V · D T_{s}","x":0.2,"y":8.2,"color":"#2e8b57"},{"text":"− alan = 5 V · (1−D) T_{s}","x":0.71,"y":-6.2,"color":"#c0392b"}],"legend":"none"}
+</pre>
+<pre class="plot">
+{"type":"xy","x":[0,2],"y":[2.3,3.7],"xlabel":"t / T_{s}","ylabel":"i_{L} (A)","h":120,"ystep":0.5,
+ "curves":[{"pts":[[0,2.57],[0.417,3.43],[1,2.57],[1.417,3.43],[2,2.57]]}],
+ "marks":[{"hline":3,"color":"#999"},{"text":"I_{L} = I_{o} = 3 A","x":1.75,"y":3.1,"a":"start"}],"legend":"none"}
+</pre>
+<figcaption><b>Şekil 2.</b> 12 V → 5 V buck (D = 0,417), 3 A yük: indüktör gerilimi ve akımı. Pozitif ve negatif volt-saniye alanları eşittir; bu yüzden akım periyodun sonunda başladığı yere döner.</figcaption>
+</figure>
+
+<h2>5. Boost ve buck-boost</h2>
+<div class="yanyana">
+<figure>
+<pre class="sch">
+V 0,0 0,2 "V_{in}" alt
+L 0,0 2,0 "L"
+DOT 2,0
+SW 2,2 2,0 "Q" alt
+D 2,0 4,0 "D"
+W 4,0 4.5,0
+C 4.5,0 4.5,2 "C"
+W 4.5,0 6,0
+R 6,0 6,2 "R"
+W 0,2 6,2
+DOT 4.5,0
+DOT 4.5,2
+DOT 2,2
+</pre>
+<figcaption><b>Şekil 3a.</b> Boost</figcaption>
+</figure>
+<figure>
+<pre class="sch">
+V 0,0 0,2 "V_{in}" alt
+SW 0,0 2,0 "Q"
+W 2,0 2.5,0
+DOT 2.5,0
+L 2.5,0 2.5,2 "L" alt
+D 4.5,0 2.5,0 "D"
+DOT 4.5,0
+C 4.5,0 4.5,2 "C"
+W 4.5,0 6,0
+R 6,0 6,2 "R"
+W 0,2 6,2
+DOT 2.5,2
+DOT 4.5,2
+T 6.6,0 "−V_{o}" a=start
+</pre>
+<figcaption><b>Şekil 3b.</b> Buck-boost (çıkış ters polariteli)</figcaption>
+</figure>
+</div>
+<h3>Boost</h3>
+<p>Q iletimde: <span class="m">v<sub>L</sub> = V<sub>in</sub></span>, &nbsp;<span class="m">i<sub>C</sub> = −V<sub>o</sub>/R</span>. &nbsp; Q kesimde: <span class="m">v<sub>L</sub> = V<sub>in</sub> − V<sub>o</sub></span>, &nbsp;<span class="m">i<sub>C</sub> = I<sub>L</sub> − V<sub>o</sub>/R</span>.</p>
+<div class="eq">D·V<sub>in</sub> + (1 − D)(V<sub>in</sub> − V<sub>o</sub>) = 0 &nbsp; ⟹ &nbsp; <b>V<sub>o</sub> = \frac{V<sub>in</sub>}{1 − D}</b></div>
+<div class="eq">D·(−V<sub>o</sub>/R) + (1 − D)(I<sub>L</sub> − V<sub>o</sub>/R) = 0 &nbsp; ⟹ &nbsp; <b>I<sub>L</sub> = \frac{V<sub>o</sub>}{(1 − D) R} = \frac{I<sub>o</sub>}{1 − D}</b></div>
+<p>Boost'ta indüktör akımı (= giriş akımı) yük akımından <span class="m">1/(1−D)</span> kat büyüktür. 12 V'tan 24 V / 2 A almak için indüktörden ortalama 4 A geçer (P4).</p>
+<h3>Buck-boost</h3>
+<p>Q iletimde: <span class="m">v<sub>L</sub> = V<sub>in</sub></span>. &nbsp; Q kesimde: <span class="m">v<sub>L</sub> = −V<sub>o</sub></span> (çıkış büyüklüğü <span class="m">V<sub>o</sub></span>, polaritesi ters).</p>
+<div class="eq">D·V<sub>in</sub> − (1 − D)·V<sub>o</sub> = 0 &nbsp; ⟹ &nbsp; <b>V<sub>o</sub> = \frac{D}{1 − D} V<sub>in</sub></b> &nbsp; (ters polarite), &nbsp;&nbsp; <b>I<sub>L</sub> = \frac{I<sub>o</sub>}{1 − D}</b></div>
+<div class="kutu ge"><b>Güç elektroniği bağlantısı</b>
+Flyback (P6, P7), aslında indüktörü iki sargılı bir “trafo” ile değiştirilmiş buck-boost'tur. Sarım oranı <span class="m">n = N<sub>s</sub>/N<sub>p</sub></span> ile <span class="m">V<sub>o</sub> = n · V<sub>in</sub> · D/(1 − D)</span> olur; türetme tamamen aynıdır, yalnızca volt-saniye dengesi trafonun manyetizasyon endüktansına uygulanır.</div>
+
+<table>
+<tr><th>Topoloji</th><th>M(D) = V<sub>o</sub>/V<sub>in</sub></th><th>Ortalama I<sub>L</sub></th><th>Anahtar gerilim stresi</th></tr>
+<tr><td>Buck</td><td class="m">D</td><td class="m">I<sub>o</sub></td><td class="m">V<sub>in</sub></td></tr>
+<tr><td>Boost</td><td class="m">1/(1 − D)</td><td class="m">I<sub>o</sub>/(1 − D)</td><td class="m">V<sub>o</sub></td></tr>
+<tr><td>Buck-boost</td><td class="m">−D/(1 − D)</td><td class="m">I<sub>o</sub>/(1 − D)</td><td class="m">V<sub>in</sub> + |V<sub>o</sub>|</td></tr>
+</table>
+
+<h2>6. Kayıpların etkisi: indüktör direnci</h2>
+<p>İdeal formüller boost'un <span class="m">D → 1</span>'de sonsuz gerilim vereceğini söyler. Gerçekte bunu kayıplar engeller. İndüktöre seri bir direnç <span class="m">R<sub>L</sub></span> (DCR) ekleyip volt-saniye dengesini tekrar yazalım (Q kesimdeyken <span class="m">v<sub>L</sub> = V<sub>in</sub> − I<sub>L</sub>R<sub>L</sub> − V<sub>o</sub></span>, iletimdeyken <span class="m">V<sub>in</sub> − I<sub>L</sub>R<sub>L</sub></span>):</p>
+<div class="eq">\frac{V<sub>o</sub>}{V<sub>in</sub>} = \frac{1}{1 − D} · \frac{1}{1 + \frac{R<sub>L</sub>}{(1 − D)<sup>2</sup> R}}, &nbsp;&nbsp;&nbsp; η = \frac{1}{1 + \frac{R<sub>L</sub>}{(1 − D)<sup>2</sup> R}}</div>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,1],"y":[0,8],"xlabel":"D","ylabel":"V_{o} / V_{in}","h":220,
+ "curves":[
+  {"expr":"1/(1-x) if x<0.999 else None","label":"ideal (R_{L} = 0)","color":"#999","dash":"4 3"},
+  {"expr":"1/(1-x)/(1+0.01/(1-x)**2) if x<0.999 else None","label":"R_{L}/R = 0,01"},
+  {"expr":"1/(1-x)/(1+0.02/(1-x)**2) if x<0.999 else None","label":"R_{L}/R = 0,02"},
+  {"expr":"1/(1-x)/(1+0.05/(1-x)**2) if x<0.999 else None","label":"R_{L}/R = 0,05"}
+ ],"legend":"tl"}
+</pre>
+<figcaption><b>Şekil 4.</b> İndüktör direnciyle boost dönüşüm oranı. Tepe noktasından sonra duty'yi artırmak çıkışı <b>düşürür</b>: kontrol döngüsü bu bölgeye girerse kilitlenir.</figcaption>
+</figure>
+<div class="ornek kutu"><b>Örnek — P4 boost: 12 V → 24 V, 2 A (R = 12 Ω), R<sub>L</sub> = 50 mΩ</b>
+<p>İdeal duty <span class="m">D = 0,5</span>. Kayıp terimi: <span class="m">R<sub>L</sub>/((1−D)<sup>2</sup>R) = 0,05/(0,25·12) = 0,0167</span>.</p>
+<p><span class="m">η = 1/1,0167 = %98,4</span> (yalnızca DCR kaybı), &nbsp; <span class="m">V<sub>o</sub> = 12 · 2 · 0,984 = 23,6 V</span>. Kontrol döngüsü 24 V'u tutturmak için duty'yi biraz artırır. Aynı indüktör 12 → 48 V'ta (<span class="m">D = 0,75</span>; 2 A çıkış için R = 24 Ω) kullanılırsa kayıp terimi <span class="m">0,05/(0,0625·24) = 0,033</span>'e çıkar: yüksek kazançlı boost'ta DCR çok daha pahalıdır.</p>
+</div>
+<p>Aynı yöntem MOSFET'in <span class="m">R<sub>DS(on)</sub></span>'una, diyotun ileri gerilimine (<span class="m">V<sub>D</sub></span>) ve diğer kayıplara da uygulanabilir: her biri volt-saniye denklemine bir terim olarak girer. Erickson bu yöntemi “DC eşdeğer devre” (ideal DC trafo + kayıp dirençleri) olarak sistemleştirir.</p>
+
+<h2>7. Denge bozulunca: geçici durum sezgisi</h2>
+<p>Volt-saniye dengesi yalnızca kararlı durumda geçerlidir. Denge sağlanmadığında indüktör akımı her periyotta bir miktar değişir:</p>
+<div class="eq">Δi<sub>L</sub> (periyot başına) = \frac{⟨v<sub>L</sub>⟩ · T<sub>s</sub>}{L}</div>
+<ul>
+<li><b>Kalkış:</b> çıkış kondansatörü boşken buck'ta <span class="m">⟨v<sub>L</sub>⟩ = D V<sub>in</sub> − V<sub>o</sub> ≈ D V<sub>in</sub></span>, yani büyük. İndüktör akımı periyottan periyoda büyür ve aşırı akım (inrush) oluşur. <b>Soft-start</b>, D'yi yavaşça artırarak dengesizliği küçük tutar.</li>
+<li><b>Kısa devre:</b> çıkış 0 V'a düşerse buck'ta off süresinde <span class="m">v<sub>L</sub> ≈ 0</span>, akımı azaltacak gerilim kalmaz; akım her periyotta artar. Çevrim çevrim (cycle-by-cycle) akım sınırlamanın ve “hiccup” korumasının sebebi budur.</li>
+<li><b>Transformatör doyması:</b> izole dönüştürücülerde trafoya uygulanan volt-saniye dengelenmezse mıknatıslanma akımı her periyotta büyür ve çekirdek doyar (Aşama 4).</li>
+</ul>
+
+<div class="kutu uyari"><b>Sık yapılan hatalar</b>
+<ul>
+<li>Volt-saniye dengesini DCM'de (indüktör akımının sıfıra indiği durumda) iki aralıkla yazmak. DCM'de üçüncü bir aralık vardır ve <span class="m">M = D</span> artık geçerli değildir (Not 2).</li>
+<li>Boost'un ideal formülüyle yüksek kazanç (ör. 10 kat) hedeflemek. Kayıplar nedeniyle pratik üst sınır genellikle 4–6 kattır; daha fazlası için trafolu ya da kademeli topolojiler kullanılır.</li>
+<li>Diyot gerilim düşümünü unutmak: 3,3 V çıkışlı bir buck'ta 0,5 V'luk diyot, D'yi ve verimi belirgin biçimde etkiler. Düşük gerilimde senkron doğrultmanın sebebi budur.</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>8. Alıştırmalar</h2>
+<ol>
+<li>24 V → 3,3 V buck için ideal D nedir? Diyotun ileri gerilimi 0,45 V ise gereken D ne olur? (İpucu: off aralığında <span class="m">v<sub>L</sub> = −V<sub>o</sub> − V<sub>D</sub></span>.)</li>
+<li>Boost: 5 V → 12 V, 1 A çıkış. Ortalama indüktör akımını ve anahtarın gördüğü gerilimi bulun.</li>
+<li>Buck-boost: 12 V girişten −5 V elde etmek için D'yi bulun. Giriş akımının ortalaması nedir?</li>
+<li>Bölüm 6'daki formülü kendiniz türetin. Sonra MOSFET'in <span class="m">R<sub>on</sub></span>'unu da (yalnızca iletim aralığında) ekleyin.</li>
+<li>Şekil 4'teki <span class="m">R<sub>L</sub>/R = 0,02</span> eğrisinin tepe noktasını türev alarak bulun. (Cevap: <span class="m">1 − D = \sqrt{R<sub>L</sub>/R}</span>.)</li>
+<li>LTspice'ta ideal anahtarlı bir buck kurun (Not 6) ve indüktör geriliminin ortalamasını <span class="m">.meas</span> ile ölçerek sıfır olduğunu doğrulayın.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">KİTAP</span> <b>Erickson &amp; Maksimović — <i>Fundamentals of Power Electronics</i></b>, Bölüm 2 (Principles of Steady-State Converter Analysis) ve Bölüm 3 (Steady-State Equivalent Circuit Modeling, Losses, and Efficiency). Bu notun doğrudan kaynağı.</li>
+<li><span class="tur d">DERS</span> <b>Coursera / CU Boulder — <i>Introduction to Power Electronics</i></b> (Erickson): kitabın ilk bölümlerinin video anlatımı ve ödevleri.</li>
+<li><span class="tur k">KİTAP</span> <b>Daniel W. Hart — <i>Power Electronics</i></b>: DC-DC bölümü, çok sayıda çözümlü örnekle.</li>
+<li><span class="tur k">KİTAP</span> <b>Mohan, Undeland, Robbins — <i>Power Electronics</i></b>, DC-DC dönüştürücüler bölümü.</li>
+<li><span class="tur v">VİDEO</span> <b>Sam Ben-Yaakov'un dersleri</b> (YouTube): volt-saniye dengesi ve ortalama modelleme üzerine sezgisel anlatımlar.</li>
+<li><span class="tur a">ARAÇ</span> <b>LTspice</b>: ideal anahtarla kurulan devrelerde formülleri doğrulamak için (Not 6).</li>
+</ul>
+</div>
+
+</body></html>

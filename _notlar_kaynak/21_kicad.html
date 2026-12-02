@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/02_PCB_Tasarımı/01_KiCad_İş_Akışı/KiCad_İş_Akışı.pdf">
+<meta name="footer" content="Aşama 2–3 — PCB Tasarımı">
+<title>KiCad İş Akışı</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 2 · PCB Tasarımı · Not 1</div>
+  <h1>KiCad İş Akışı: Şematikten Üretime</h1>
+  <p class="ozet">Bir güç kartının KiCad'de baştan sona yolculuğu: proje yapısı, sembol ve footprint kütüphaneleri, ERC, net sınıfları ve tasarım kuralları, yerleşim sırası, yönlendirme, DRC ve üretim dosyaları. Not, P1'i (LDO + hazır buck modülü) üreticiye göndermeden önceki kontrol listesiyle biter.</p>
+  <div class="bilgi">Ön koşul: Aşama 1 · Kullanıldığı projeler: P1 ve sonraki tüm kartlar</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>İş akışının genel görünümü</li>
+  <li>Proje yapısı ve sürüm kontrolü</li>
+  <li>Şematik ve ERC</li>
+  <li>Sembol ve footprint kütüphaneleri</li>
+  <li>Kart kurulumu: stackup, kurallar, net sınıfları</li>
+  <li>Yerleşim (placement)</li>
+  <li>Yönlendirme (routing)</li>
+  <li>DRC ve üretim dosyaları</li>
+  <li>Gönderim öncesi kontrol listesi</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. İş akışının genel görünümü</h2>
+<figure>
+<pre class="sch">
+B 0,0 3,1.2 "Şematik|+ ERC"
+B 4,0 7,1.2 "Footprint|ataması"
+B 8,0 11,1.2 "Kart kurulumu|(kurallar, stackup)"
+B 12,0 15,1.2 "Yerleşim"
+B 12,2.4 15,3.6 "Yönlendirme"
+B 8,2.4 11,3.6 "DRC"
+B 4,2.4 7,3.6 "Üretim dosyaları|Gerber, BOM, CPL"
+B 0,2.4 3,3.6 "Üretim,|montaj, test"
+A 3,0.6 4,0.6
+A 7,0.6 8,0.6
+A 11,0.6 12,0.6
+A 13.5,1.2 13.5,2.4
+A 12,3 11,3
+A 8,3 7,3
+A 4,3 3,3
+A 9.5,2.4 12.6,1.25 c=acc d
+T 9.8,1.75 "hata → geri dön" s=11 c=acc a=end
+</pre>
+<figcaption><b>Şekil 1.</b> PCB tasarım akışı. İlk kartta akış nadiren düz gider: yerleşim sırasında şematik, DRC sonrasında yerleşim değişir. KiCad'de şematik ve kart her zaman senkronize tutulur (<i>Update PCB from Schematic</i>, F8).</figcaption>
+</figure>
+<div class="kutu not"><b>KiCad mi, Altium mu?</b>
+KiCad ücretsiz, açık kaynaklıdır ve 4–6 katmanlı güç kartları için fazlasıyla yeterlidir. Altium sektörde yaygındır (çok kanallı tasarım, gelişmiş kural motoru, kütüphane yönetimi). Kavramlar aynıdır: KiCad'de akıcı olduktan sonra Altium'a geçmek birkaç hafta sürer. Bu notlar KiCad 8/9 sürümüne göre yazılmıştır.</div>
+
+<h2>2. Proje yapısı ve sürüm kontrolü</h2>
+<table>
+<tr><th>Dosya</th><th>İçerik</th><th>Git'e eklenir mi?</th></tr>
+<tr><td><code>proje.kicad_pro</code></td><td>Proje ayarları, net sınıfları, kurallar</td><td>Evet</td></tr>
+<tr><td><code>proje.kicad_sch</code> (+ alt sayfalar)</td><td>Şematik</td><td>Evet</td></tr>
+<tr><td><code>proje.kicad_pcb</code></td><td>Kart</td><td>Evet</td></tr>
+<tr><td><code>sym-lib-table</code>, <code>fp-lib-table</code></td><td>Projeye özel kütüphane yolları</td><td>Evet</td></tr>
+<tr><td><code>lib/</code> (kendi .kicad_sym, .pretty, 3D)</td><td>Projeye özel semboller ve footprint'ler</td><td>Evet</td></tr>
+<tr><td><code>*.kicad_prl</code>, <code>*-backups/</code>, <code>fp-info-cache</code></td><td>Yerel görünüm ayarları, yedekler</td><td>Hayır (.gitignore)</td></tr>
+<tr><td><code>production/</code> (Gerber, BOM…)</td><td>Üretim çıktısı</td><td>Etiketli sürüm olarak (örn. <code>v1.0</code> tag'i)</td></tr>
+</table>
+<ul>
+<li>Kullandığınız her özel sembol ve footprint'i <b>projenin içinde</b> tutun. Başka bilgisayarda açıldığında kart bozulmaz.</li>
+<li>Kartın üzerine (silkscreen) proje adı, revizyon ve tarih yazın. Ürettiğiniz her kartın hangi git commit'ine karşılık geldiğini bilmelisiniz.</li>
+</ul>
+
+<h2>3. Şematik ve ERC</h2>
+<ul>
+<li><b>Hiyerarşik sayfalar:</b> Giriş/koruma, güç katı, kontrol, ölçüm, konnektörler ayrı sayfalarda. Güç kartlarında okunabilirlik, hataları yerleşimden önce yakalamanın en ucuz yoludur.</li>
+<li><b>Akış yönü:</b> Güç soldan sağa (giriş → çıkış), gerilim yukarıdan aşağıya. Bağlantıları net etiketleriyle (label) yapın; çok uzun teller çekmeyin.</li>
+<li><b>Her bileşene değer ve gerekli bilgi:</b> Kondansatör için gerilim ve dielektrik (10 µF / 25 V / X7R / 0805), direnç için güç ve tolerans. BOM bu alanlardan üretilir.</li>
+<li><b>Tasarım notları:</b> Hot loop, Kelvin bağlantısı, “bu kondansatör pinin dibine” gibi layout gereksinimlerini şematiğe metin olarak yazın.</li>
+<li><b>ERC (Electrical Rules Check):</b> Bağlanmamış pinler, iki çıkışın birbirine bağlanması, besleme pinine sürücü olmaması gibi hataları bulur. Bilerek boş bırakılan pinlere “no connect” (X) koyun, güç girişlerine <i>PWR_FLAG</i> ekleyin. ERC'yi sıfır hata ve gerekçelendirilmiş uyarılarla bitirin.</li>
+</ul>
+
+<h2>4. Sembol ve footprint kütüphaneleri</h2>
+<p>Yanlış footprint, ilk kartların en sık ölüm sebebidir. Kaynak sırası:</p>
+<ol>
+<li>KiCad'in resmi kütüphanesi (IPC-7351 adlandırmasıyla, iyi test edilmiş).</li>
+<li>Üretici modelleri veya SnapEDA / Ultra Librarian / SamacSys: hızlı ama <b>mutlaka kontrol edin</b>.</li>
+<li>Kendiniz çizdiğiniz: datasheet'teki “recommended land pattern” çizimine göre.</li>
+</ol>
+<div class="kutu uyari"><b>Footprint kontrol listesi</b>
+<ul>
+<li>Pin numaralandırması ve pin 1 konumu (SOT-23'te üreticiler arasında farklıdır!). MOSFET'te G-D-S sırası.</li>
+<li>Pad boyutları datasheet'teki önerilen ölçülerle aynı mı? Exposed pad (termal pad) var mı, solder paste açıklığı bölünmüş mü?</li>
+<li>Kart üzerinde 1:1 ölçekli çıktı alıp parçayı kağıda koyarak kontrol (özellikle konnektör ve indüktörlerde).</li>
+<li>3D model: konnektör yönleri ve kutuya sığma kontrolü için.</li>
+</ul></div>
+
+<h2>5. Kart kurulumu: stackup, kurallar, net sınıfları</h2>
+<p>Çizime başlamadan önce <i>Board Setup</i>'ta üreticinin kabiliyetlerini ve tasarımın gereksinimlerini girin. Böylece DRC sizi baştan doğru tutar.</p>
+<table>
+<tr><th>Ayar</th><th>Tipik değer (standart üretim, temsili)</th><th>Not</th></tr>
+<tr><td>Min. iz / boşluk</td><td>0,15 / 0,15 mm (6/6 mil)</td><td>Ucuz üreticilerde 0,127 mm'ye iner; zorlamayın</td></tr>
+<tr><td>Min. via delik / pad</td><td>0,3 / 0,6 mm</td><td>0,2 mm delik çoğu yerde ek ücret</td></tr>
+<tr><td>Bakır–kart kenarı</td><td>0,3–0,5 mm</td><td>V-cut panelde daha fazla</td></tr>
+<tr><td>Stackup</td><td>2 veya 4 katman, 1,6 mm, 1 oz dış / 0,5–1 oz iç</td><td>Not 3</td></tr>
+</table>
+<p><b>Net sınıfları:</b> Ağları gruplayıp her gruba kendi iz genişliği ve boşluğunu verin: <code>POWER</code> (1–3 mm, Not 2'deki akım hesabından), <code>HV</code> (creepage/clearance, Not 2), <code>GATE</code>, <code>SENSE</code> (diferansiyel çift, Not 7), <code>Default</code>. KiCad 8'de <b>özel kurallar</b> (custom rules, <code>.kicad_dru</code>) ile “yüksek gerilim ağı ile düşük gerilim arasında 3 mm” gibi kurallar yazılabilir.</p>
+
+<h2>6. Yerleşim (placement)</h2>
+<p>İyi bir güç kartının %70'i yerleşimde belirlenir. Önerilen sıra:</p>
+<ol>
+<li><b>Mekanik sabitler:</b> Kart ölçüsü, vida delikleri, konnektörler, soğutucu, kutuya göre yükseklik kısıtları.</li>
+<li><b>Güç katı ve hot loop:</b> Giriş kondansatörü, FET'ler/entegre, indüktör, çıkış kondansatörü. Hot loop'u en küçük alanla kapatın (Not 4).</li>
+<li><b>Gate sürücü:</b> FET'lerin hemen yanına (Not 5).</li>
+<li><b>Kontrol ve geri besleme:</b> Gürültülü bölgeden uzak, ama geri besleme bölücüsü kontrolcünün yanında.</li>
+<li><b>Ölçüm:</b> Shunt ve fark yükselteci (Not 7).</li>
+<li><b>Geri kalanlar:</b> LED'ler, test noktaları, programlama konnektörü.</li>
+</ol>
+<div class="kutu ge"><b>Güç elektroniği bağlantısı — yerleşimi akım yoluna göre yapın</b>
+Şematikte güç katını yeniden çizer gibi düşünmeyin; kartta <b>akımın fiziksel yolunu</b> çizin. Her yüksek akımlı döngü için “akım nereden çıkıp nereden dönüyor?” sorusunu sorun ve dönüş yolunu (toprak) gidiş yolunun hemen altına veya yanına koyun (Not 6).</div>
+
+<h2>7. Yönlendirme (routing)</h2>
+<ul>
+<li><b>Önce güç, sonra hassas sinyaller, en son geri kalanlar.</b> Güç bağlantılarını ince iz yerine bakır alanlarıyla (zone) yapın.</li>
+<li>Zone'ların doldurulması: KiCad'de <b>B</b> tuşu. Zone önceliklerini (priority) ve termal rölyef (thermal relief) ayarlarını kontrol edin: yüksek akımlı pad'lerde rölyef yerine tam bağlantı (solid), elle lehimlenecek THT pad'lerde rölyef.</li>
+<li>Via ile katman değiştiren yüksek akım için yeterli sayıda via koyun: 0,3 mm'lik bir via ≈ 1–1,5 A (ısıl sınır); 5 A için 5–8 via.</li>
+<li><b>Diferansiyel çift</b> aracıyla (KiCad: <b>6</b> tuşu) Kelvin ölçüm hatlarını birlikte yönlendirin.</li>
+<li>Toprak düzlemini (GND) parçalayan uzun izlerden kaçının; iz zorunlu olarak düzlem katmanından geçecekse kısa tutun.</li>
+<li>45° açılar kullanın; 90° açının elektriksel bir sorunu yoktur ama asit tuzağı ve görünüş için tercih edilmez.</li>
+</ul>
+
+<h2>8. DRC ve üretim dosyaları</h2>
+<p><b>DRC (Design Rules Check)</b> fiziksel kuralları (boşluk, iz genişliği, delik, kenar mesafesi) ve şematikle tutarlılığı (bağlanmamış ağ, fazla bağlantı) kontrol eder. Sıfır hatayla bitirin; “uyarıyı yoksay” yalnızca gerekçesi yazılarak.</p>
+<table>
+<tr><th>Çıktı</th><th>Format / KiCad komutu</th><th>Kime?</th></tr>
+<tr><td>Bakır, maske, serigrafi, kenar katmanları</td><td>Gerber X2 (<i>File → Fabrication Outputs → Gerbers</i>)</td><td>Kart üreticisi</td></tr>
+<tr><td>Delik dosyası</td><td>Excellon (PTH ve NPTH ayrı veya birleşik)</td><td>Kart üreticisi</td></tr>
+<tr><td>Ürün ağacı (BOM)</td><td>CSV: referans, değer, footprint, üretici parça no</td><td>Montajcı, satın alma</td></tr>
+<tr><td>Dizgi dosyası (CPL / pick-and-place)</td><td>CSV: referans, X, Y, açı, katman</td><td>Montajcı</td></tr>
+<tr><td>Montaj çizimi, şematik PDF</td><td>PDF</td><td>Montaj, test, arşiv</td></tr>
+<tr><td>STEP modeli</td><td>STEP</td><td>Mekanik tasarım</td></tr>
+</table>
+<p>Gerber'leri göndermeden önce KiCad'in <b>Gerber Viewer</b>'ında veya üreticinin çevrimiçi görüntüleyicisinde açıp katmanları tek tek kontrol edin: eksik kenar (Edge.Cuts) katmanı, ters dönmüş serigrafi, maskesiz kalan pad'ler en sık hatalardır.</p>
+
+<h2>9. Gönderim öncesi kontrol listesi</h2>
+<div class="kutu ornek"><b>P1 kartı: göndermeden önce</b>
+<ul>
+<li>ERC ve DRC temiz; kart ve şematik senkron.</li>
+<li>Tüm footprint'ler datasheet'e göre kontrol edildi; polarlı parçalarda (diyot, elektrolitik, LED) işaret ve pin 1 serigrafide görünür.</li>
+<li>İz genişlikleri akıma göre hesaplandı (Not 2); yüksek akımlı yollarda yeterli via var.</li>
+<li>Giriş konnektörüne ters polarite koruması ve sigorta (veya en azından PTC) eklendi.</li>
+<li>Ölçüm için test noktaları ve kısa toprak bağlantısı (prob ucu için toprak halkası) var (Aşama 0, Not 5).</li>
+<li>Montaj kolaylığı: parça aralıkları lehimleyebileceğiniz kadar geniş, 0402'den küçük parça yok (ilk kart).</li>
+<li>Gerber'ler görüntüleyicide kontrol edildi; BOM'daki her parça stokta.</li>
+<li>Serigrafi: proje adı, revizyon, tarih, giriş/çıkış gerilimleri ve polarite.</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>10. Alıştırmalar</h2>
+<ol>
+<li>Bir KiCad projesi oluşturup git deposu yapın; uygun bir <code>.gitignore</code> yazın.</li>
+<li>Seçtiğiniz bir buck entegresi için sembol ve footprint'i datasheet'ten kendiniz çizin, sonra SnapEDA'daki modelle karşılaştırın.</li>
+<li>P1'in şematiğini hiyerarşik sayfalarla çizin; ERC'yi sıfır hatayla bitirin.</li>
+<li>Bir üreticinin (JLCPCB, PCBWay, Eurocircuits vb.) kabiliyet sayfasından kuralları okuyup Board Setup'a girin.</li>
+<li>Gerber çıktısını alıp üreticinin görüntüleyicisinde açın ve her katmanın ne içerdiğini açıklayın.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur a">BELGE</span> <b>KiCad resmi dokümantasyonu</b> (docs.kicad.org): “Getting Started in KiCad” bölümü ile başlayın.</li>
+<li><span class="tur v">VİDEO</span> <b>Phil's Lab</b> (YouTube): KiCad ile baştan sona kart tasarımı, özellikle karışık sinyal ve güç kartları.</li>
+<li><span class="tur v">VİDEO</span> <b>Robert Feranec / FEDEVEL Academy</b>: layout alışkanlıkları ve profesyonel iş akışı.</li>
+<li><span class="tur d">DERS</span> <b>Contextual Electronics</b> (Chris Gammell): KiCad ile proje tabanlı kurslar.</li>
+<li><span class="tur k">KİTAP</span> <b>Peter Dalmaris — <i>KiCad Like a Pro</i></b>: adım adım KiCad kullanımı.</li>
+<li><span class="tur a">BELGE</span> <b>Üreticilerin DFM rehberleri</b> (Eurocircuits, PCBWay, JLCPCB): kural değerleri ve sık hatalar.</li>
+</ul>
+</div>
+
+</body></html>
