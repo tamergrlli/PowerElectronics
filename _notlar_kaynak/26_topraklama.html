@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/02_PCB_Tasarımı/06_Topraklama/Topraklama.pdf">
+<meta name="footer" content="Aşama 2–3 — PCB Tasarımı">
+<title>Topraklama</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 3 · Güç Kartı Layout'u · Not 6</div>
+  <h1>Topraklama</h1>
+  <p class="ozet">“Toprak” her yerde 0 V değildir; direnci ve endüktansı olan bir iletkendir ve üzerinden dönen her akım bir gerilim düşümü yaratır. Dönüş akımının yolu, bölünmüş düzlemlerin sakıncası, güç toprağı ile sinyal toprağının birleştirilmesi, iki kartlı sistemlerde konnektör üzerinden toprak ve şasi bağlantısı.</p>
+  <div class="bilgi">Ön koşul: Not 3–5 · Kullanıldığı projeler: P5, P10 ve tüm karışık sinyalli kartlar</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Toprak bir iletkendir</li>
+  <li>Dönüş akımı nereden akar?</li>
+  <li>Bölünmüş düzlemler ve yarıklar</li>
+  <li>Güç toprağı ve sinyal toprağı</li>
+  <li>Yıldız topraklama ne zaman?</li>
+  <li>İki kartlı sistemler ve konnektörler</li>
+  <li>Şasi, koruma toprağı ve ESD</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Toprak bir iletkendir</h2>
+<p>Şematikteki toprak sembolü “burası referans” der; kartta ise toprak bakırdır ve iki noktası arasında <span class="m">V = I·R + L·di/dt</span> kadar fark oluşur. Bu farka <b>toprak kayması</b> (ground shift / ground bounce) denir.</p>
+<div class="kutu ornek"><b>Örnek: aynı toprakta güç ve ölçüm</b>
+Güç katının 10 A'lik dönüş akımı, kontrolcünün toprak pini ile çıkış kondansatörü arasındaki 2 mΩ'luk bakırdan geçsin. DC düşüm: <span class="m">10 A · 2 mΩ = 20 mV</span>. Anahtarlama anındaki <span class="m">di/dt = 1 A/ns</span> ise 1 nH'lik bir yolda 1 V'luk sivri uçlar üretir. Kontrolcü geri besleme gerilimini kendi toprağına göre ölçtüğü için 20 mV'luk hata (0,8 V referansta %2,5) doğrudan çıkış gerilimine yansır; sivri uçlar ise kontrolcüyü yanlış tetikleyebilir.</div>
+<p>Topraklamanın amacı, <b>büyük akımların</b> dönüş yolunu <b>hassas ölçümlerin</b> referans noktalarından uzak tutmak ve her akım döngüsünü küçük tutmaktır.</p>
+
+<h2>2. Dönüş akımı nereden akar?</h2>
+<p>Bir izden giden akım, toprak düzleminden geri döner. Hangi yoldan döneceğini frekans belirler:</p>
+<ul>
+<li><b>Düşük frekans / DC:</b> Akım en düşük <b>dirençli</b> yolu seçer ve düzleme geniş biçimde yayılır (kaynağa en kısa yoldan).</li>
+<li><b>Yüksek frekans:</b> Akım en düşük <b>endüktanslı</b> yolu seçer: bu, gidiş izinin <b>tam altıdır</b>, çünkü döngü alanı en küçük orasıdır. Geçiş, bakır düzlemler için birkaç kHz ile birkaç yüz kHz arasında olur; anahtarlama kenarlarının içerdiği MHz bileşenleri için dönüş yolu her zaman izin altıdır.</li>
+</ul>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[-6,6],"y":[0,1.05],"xlabel":"izin merkezinden yatay uzaklık x (mm)","ylabel":"J(x) / J(0)","h":190,"w":560,"ystep":0.2,
+ "curves":[
+  {"expr":"1/(1+(x/0.2)**2)","label":"h = 0,2 mm (4 katman)"},
+  {"expr":"1/(1+(x/1.5)**2)","label":"h = 1,5 mm (2 katman)"}
+ ],"legend":"tr"}
+</pre>
+<figcaption><b>Şekil 1.</b> Yüksek frekansta toprak düzlemindeki dönüş akımı yoğunluğu, <span class="m">J(x) ∝ 1/(1 + (x/h)<sup>2</sup>)</span>. Akımın yarısı ±h genişliğinde bir şeritten döner: 4 katmanlı kartta iz altındaki dar bir bant, 2 katmanlı kartta çok daha geniş bir alan.</figcaption>
+</figure>
+<div class="kutu ge"><b>Güç elektroniği bağlantısı — dönüş akımını görselleştirin</b>
+Layout'ta her yüksek di/dt'li iz ve bakır alan için dönüş akımının hangi yoldan döneceğini kafanızda çizin. Bu yolun üzerinde <b>yarık, via kümesi, bölünme veya başka bir devrenin hassas toprağı</b> varsa sorun var demektir. Hot loop (Not 4) ve gate loop (Not 5) bu düşüncenin özel halleridir.</div>
+
+<h2>3. Bölünmüş düzlemler ve yarıklar</h2>
+<p>Eskiden sık önerilen “analog ve dijital toprakları ayrı düzlemlere böl, tek noktada birleştir” yaklaşımı, iki bölge arasından sinyal geçtiğinde ters teper: düzlemdeki yarık, dönüş akımını iz altından ayırıp yarığın etrafından dolaşmaya zorlar. Döngü alanı büyür, endüktans ve ışınım artar, yarık bir yarık antene dönüşür.</p>
+<figure>
+<svg viewBox="0 0 560 170" width="560" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif" font-size="12">
+  <rect x="20" y="20" width="240" height="130" fill="#eef3ea" stroke="#999"/>
+  <rect x="300" y="20" width="240" height="130" fill="#eef3ea" stroke="#999"/>
+  <rect x="408" y="20" width="24" height="95" fill="white" stroke="#999"/>
+  <text x="140" y="14" text-anchor="middle" fill="#333">Kesintisiz düzlem</text>
+  <text x="420" y="14" text-anchor="middle" fill="#333">Düzlemde yarık</text>
+  <line x1="40" y1="60" x2="240" y2="60" stroke="#1f5fa8" stroke-width="3"/>
+  <line x1="240" y1="66" x2="40" y2="66" stroke="#c0392b" stroke-width="2" stroke-dasharray="5 3"/>
+  <text x="140" y="90" text-anchor="middle" fill="#555">dönüş akımı izin hemen altında</text>
+  <line x1="320" y1="60" x2="520" y2="60" stroke="#1f5fa8" stroke-width="3"/>
+  <polyline points="520,66 440,66 440,128 400,128 400,66 320,66" fill="none" stroke="#c0392b" stroke-width="2" stroke-dasharray="5 3"/>
+  <text x="420" y="145" text-anchor="middle" fill="#c0392b">yarığın etrafından dolaşır</text>
+  <text x="140" y="125" text-anchor="middle" fill="#1f5fa8">— iz (üst katman)</text>
+  <text x="140" y="140" text-anchor="middle" fill="#c0392b">- - dönüş akımı (düzlem)</text>
+</svg>
+<figcaption><b>Şekil 2.</b> İzin altındaki düzlemde bir yarık (veya sıralı via'ların açtığı boşluklar) dönüş akımını uzun bir yoldan dolaşmaya zorlar.</figcaption>
+</figure>
+<ul>
+<li><b>Düzlemi bölmeyin, kartı bölgelere ayırın (partitioning):</b> Tek, kesintisiz bir toprak düzlemi kullanın; güç katını, analog ölçümü ve dijital kısmı kartın farklı bölgelerine yerleştirin. Akımlar kendi bölgelerinde döner çünkü kaynakları ve yükleri oradadır.</li>
+<li>Düzlem katmanından iz geçirmek zorundaysanız kısa tutun ve hızlı sinyallerin altından geçirmeyin.</li>
+<li>Sık dizilmiş via'lar (konnektör pin sıraları, BGA altı) düzlemde “yarık” etkisi yaratabilir; antipad'lerin birleşmediğinden emin olun.</li>
+<li>Bir sinyal referans düzlem değiştiriyorsa (L1-GND'den L4-GND'ye), via'nın yanına bir <b>toprak dikiş via'sı</b> koyun.</li>
+</ul>
+
+<h2>4. Güç toprağı ve sinyal toprağı</h2>
+<p>Pek çok kontrolcü entegresinde ayrı <b>PGND</b> (güç toprağı: alt FET source'u, sürücü dönüşü) ve <b>AGND/SGND</b> (sinyal toprağı: referans, hata yükselteci, osilatör) pinleri vardır. Amaç, güç akımının sinyal toprağı üzerinden akmamasıdır.</p>
+<figure>
+<pre class="sch">
+B 0,0 3.4,2.2 "Güç katı|C_{in}, FET'ler, C_{out}"
+B 5,0 8,2.2 "Kontrolcü"
+B 9,0 13.6,2.2 "Hassas bileşenler|FB bölücü, COMP, RT, SS"
+W 1.7,2.2 1.7,3.4 c=acc
+W 6.5,2.2 6.5,2.8 c=gray
+W 0.3,3.4 7.4,3.4 c=acc
+T 3.7,3.85 "PGND (geniş bakır, güç akımı)" s=11 c=acc
+W 11.3,2.2 11.3,2.8 c=blue
+W 6.5,2.8 12.6,2.8 c=blue
+T 10.4,3.25 "AGND adası" s=11 c=blue
+W 6.5,2.8 6.5,3.4 c=green
+DOT 6.5,3.4
+DOT 6.5,2.8
+T 6.65,4.4 "tek bağlantı noktası" s=11 c=green a=start
+A 7.6,4.2 6.6,3.5 c=green
+</pre>
+<figcaption><b>Şekil 3.</b> Güç toprağı (kırmızı) ve sinyal toprağı adası (mavi). Ada, güç toprağına tek bir noktadan, genellikle kontrolcünün PGND pini / exposed pad'i altından bağlanır. Böylece güç akımı AGND üzerinden akamaz.</figcaption>
+</figure>
+<ul>
+<li>Entegrenin datasheet'indeki öneriye uyun; çoğu modern entegrede bağlantı noktası exposed pad'dir ve AGND ile PGND pad altında birleşir.</li>
+<li>AGND adası küçük bir bakır alandır, ayrı bir düzlem değildir. Altındaki katman yine kesintisiz toprak olabilir (çok katmanlı kartta ada, ana düzleme yalnızca o tek noktadan via ile bağlanır).</li>
+<li>Hassas ağların <b>dönüş noktaları</b> AGND'ye gider: FB bölücünün alt direnci, kompanzasyon elemanları, soft-start ve RT kondansatörü/direnci.</li>
+<li>KiCad'de iki toprak ağını birleştirmek için <b>net tie</b> footprint'i kullanın; DRC, iki ağı bilerek birleştirdiğinizi bilir.</li>
+</ul>
+
+<h2>5. Yıldız topraklama ne zaman?</h2>
+<p><b>Yıldız topraklama</b> (her alt devrenin toprağını ayrı bir izle ortak bir noktaya götürmek) düşük frekanslı, yüksek akımlı devrelerde yararlıdır: lineer regülatör (P1), ses yükselteçleri, DC ölçüm sistemleri, şasi ve güç dağıtımı. Yüksek frekansta ise uzun yıldız kolları endüktanstır ve döngü alanını büyütür. Anahtarlamalı güç kartlarında genel kural: <b>yerelde kesintisiz düzlem, sistem düzeyinde kontrollü tek bağlantılar</b>.</p>
+<p>Geri besleme ve ölçüm için ayrıca <b>Kelvin (uzaktan algılama)</b> kullanılır: çıkış gerilimi, yükün veya çıkış kondansatörünün pad'inden ayrı bir izle (ve dönüşüyle) alınır; böylece güç yolundaki düşüm ölçüme girmez (Not 7).</p>
+
+<h2>6. İki kartlı sistemler ve konnektörler</h2>
+<p>Güç kartı ile kontrol kartı ayrı olduğunda (P5, P10) toprak bağlantısı konnektör üzerinden yapılır ve bu, sistemin en zayıf noktası olabilir.</p>
+<ul>
+<li><b>Yeterli sayıda toprak pini:</b> Her hızlı sinyalin (PWM, SPI, encoder) yanında bir toprak pini olmalı; ideal oran 1:1 veya 2:1 (sinyal:toprak). Sinyal ve dönüşü yan yana olunca döngü alanı küçük kalır.</li>
+<li><b>Güç dönüşü sinyal toprak pinlerinden geçmemeli:</b> Güç kartının yük akımının dönüş yolu kendi kalın kablosu/konnektörüdür. Kontrol kartının toprağı güç toprağına tek yerden bağlanmalı; aksi halde yük akımının bir kısmı ince sinyal kablosu üzerinden döner (toprak döngüsü).</li>
+<li><b>Diferansiyel sinyaller:</b> Kartlar arası toprak farkı kaçınılmazsa (uzun kablo, yüksek akım) PWM ve ölçüm sinyallerini diferansiyel (RS-422, LVDS) veya izoleli taşıyın.</li>
+<li><b>Ölçüm sinyalleri:</b> Akım ölçümü gibi analog sinyalleri kart sınırını geçmeden önce dijitale çevirmek veya diferansiyel taşımak genellikle en sağlam çözümdür.</li>
+<li><b>Toprak döngüsü (ground loop):</b> İki kart hem konnektörle hem de ayrı bir yoldan (şasi, ikinci kablo, osiloskop toprağı) birbirine bağlıysa kapalı bir döngü oluşur; bu döngüden geçen manyetik akı ve aradaki potansiyel farkı akım dolaştırır. Döngüyü kırın veya alanını küçültün.</li>
+</ul>
+
+<h2>7. Şasi, koruma toprağı ve ESD</h2>
+<ul>
+<li><b>Koruma toprağı (PE):</b> Şebekeye bağlı cihazlarda metal kasanın bağlandığı güvenlik toprağıdır; güvenlik standardının konusudur (Aşama 9). Devrenin 0 V'u ile aynı şey değildir.</li>
+<li><b>Y kondansatörleri:</b> EMI filtresinde devre toprağı ile PE/şasi arasında ortak mod gürültü için dönüş yolu sağlar; değerleri kaçak akım sınırıyla kısıtlıdır (Aşama 7).</li>
+<li><b>ESD yolu:</b> Konnektörden gelen elektrostatik boşalmayı, devrenin hassas toprağından geçirmeden, konnektörün hemen yanında şasiye veya ana düzleme yönlendirin (TVS diyot konnektörün dibine).</li>
+<li><b>Kablo ekranı:</b> Genellikle konnektörün girdiği noktada şasiye 360° bağlanır; ekranı devrenin içindeki bir toprak pinine “pigtail” ile bağlamak etkisini büyük ölçüde azaltır.</li>
+</ul>
+
+<div class="alistirma">
+<h2>8. Alıştırmalar</h2>
+<ol>
+<li>1 oz bakırda 20 mm × 5 mm'lik bir toprak yolunun direncini hesaplayın; 8 A'lik dönüş akımı ne kadar toprak kayması yaratır?</li>
+<li>Şekil 1'deki ifadeyi kullanarak h = 0,2 mm için dönüş akımının %80'inin hangi genişlikte bir şeritten döndüğünü bulun.</li>
+<li>Kullandığınız bir buck kontrolcüsünün datasheet'inde AGND–PGND bağlantı önerisini bulun ve layout'unuzda uygulayın.</li>
+<li>P5'teki güç kartı ile kontrol kartı arasındaki konnektörün pin dağılımını tasarlayın: hangi pinler toprak, hangi sinyaller yan yana?</li>
+<li>Kartınızda osiloskop probunun toprağı ile USB üzerinden bağlı bilgisayarın toprağı arasında bir toprak döngüsü var mı? Nasıl test edersiniz?</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur v">VİDEO</span> <b>Rick Hartley — “How to Achieve Proper Grounding”</b> (YouTube): bu konudaki en çok önerilen konuşma.</li>
+<li><span class="tur k">KİTAP</span> <b>Henry W. Ott — <i>Electromagnetic Compatibility Engineering</i></b>: topraklama ve karışık sinyal kartları bölümleri.</li>
+<li><span class="tur k">KİTAP</span> <b>Bruce Archambeault — <i>PCB Design for Real-World EMI Control</i></b>: dönüş akımı ve düzlemler.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Analog Devices MT-031 — <i>Grounding Data Converters and Solving the Mystery of “AGND” and “DGND”</i></b>.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>Grounding in mixed-signal systems demystified</i></b> (Analog Applications Journal, iki bölüm).</li>
+<li><span class="tur v">VİDEO</span> <b>Eric Bogatin</b>: dönüş akımı ve toprak sıçraması (ground bounce) üzerine kısa dersler.</li>
+</ul>
+</div>
+
+</body></html>

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/02_PCB_Tasarımı/07_Akım_Ölçümü_Kelvin/Akım_Ölçümü_Kelvin.pdf">
+<meta name="footer" content="Aşama 2–3 — PCB Tasarımı">
+<title>Akım Ölçümü ve Kelvin Bağlantısı</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 3 · Güç Kartı Layout'u · Not 7</div>
+  <h1>Akım Ölçümü ve Kelvin Bağlantısı</h1>
+  <p class="ozet">Miliohm'luk bir dirençte milivoltluk bir gerilimi, amperlerin aktığı ve volt mertebesinde gürültünün olduğu bir kartta doğru ölçmek. Şönt seçimi, 4 uçlu (Kelvin) bağlantı, fark yükseltecine giden temiz yol, düşük ve yüksek taraf ölçüm, çözünürlük hesabı ve şönt dışındaki seçenekler.</p>
+  <div class="bilgi">Ön koşul: Not 6, Aşama 0 op-amp notları · Kullanıldığı projeler: P1, P9, P10</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Şönt ile akım ölçümü</li>
+  <li>Şönt seçimi</li>
+  <li>Kelvin (4 uçlu) bağlantı</li>
+  <li>Şöntten yükseltece ve ADC'ye</li>
+  <li>Düşük taraf ve yüksek taraf</li>
+  <li>Hata bütçesi ve çözünürlük</li>
+  <li>Şönt dışındaki yöntemler</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Şönt ile akım ölçümü</h2>
+<p>Akım yoluna küçük, hassas bir direnç (<b>şönt</b>) konur; üzerindeki gerilim <span class="m">V<sub>sh</sub> = I · R<sub>sh</sub></span> ölçülür. Basit, ucuz, DC'den yüksek frekansa kadar doğrudur. Bedeli iki çelişkidir:</p>
+<ul>
+<li>Büyük R<sub>sh</sub> → büyük sinyal, iyi sinyal/gürültü oranı; ama büyük kayıp <span class="m">P = I<sup>2</sup>R<sub>sh</sub></span> ve ısınma.</li>
+<li>Küçük R<sub>sh</sub> → az kayıp; ama sinyal milivolt mertebesine iner ve <b>bağlantı bakırının direnci, ofset ve gürültü</b> ölçümle aynı mertebeye gelir.</li>
+</ul>
+<p>Bu notun asıl konusu ikinci durumdur: küçük bir gerilimi, onu bozan her şeyden ayırarak ölçmek.</p>
+
+<h2>2. Şönt seçimi</h2>
+<table>
+<tr><th>Parametre</th><th>Ne bakılır?</th><th>Tipik</th></tr>
+<tr><td>Değer</td><td>Tam ölçekte 25–100 mV sinyal; kayıp bütçesi</td><td>0,5–10 mΩ (güç), 10–100 mΩ (küçük akım)</td></tr>
+<tr><td>Güç</td><td>I<sub>max</sub><sup>2</sup>·R, en az 2× pay; kart sıcaklığında derating</td><td>1–3 W (2512, 2725), 5 W+ (özel paket)</td></tr>
+<tr><td>Tolerans</td><td>Kalibrasyonsuz doğruluk</td><td>%0,5–1</td></tr>
+<tr><td>Sıcaklık katsayısı (TCR)</td><td>Isındıkça değer kayması</td><td>±50 ppm/°C (metal alaşım), ±20 ppm/°C (hassas)</td></tr>
+<tr><td>Uç sayısı</td><td>2 uç (Kelvin layout ile) veya 4 uç (ayrı sense pinleri)</td><td>Hassas ölçümde 4 uç</td></tr>
+<tr><td>Endüktans</td><td>Hızlı akım değişiminde L·di/dt sinyale eklenir</td><td>Metal şerit şöntlerde &lt; 1 nH</td></tr>
+</table>
+<div class="kutu uyari"><b>Bakır iz şönt olarak kullanılabilir mi?</b>
+Bakırın sıcaklık katsayısı yaklaşık <b>%0,39/°C</b>'dir (3900 ppm/°C), şönt alaşımlarından ≈ 50–100 kat kötüdür. 60 °C'lik bir ısınma değeri %23 değiştirir; ayrıca iz direnci üretimde ±%20 değişir. İz şönt yalnızca kaba koruma (aşırı akım) için kabul edilebilir; ölçüm için değil.</div>
+
+<h2>3. Kelvin (4 uçlu) bağlantı</h2>
+<p>Şönt, karta lehim ve bakır üzerinden bağlanır. Ölçüm uçlarını güç akımının geçtiği bakırdan alırsanız, o bakırın direnci de ölçüme girer:</p>
+<div class="kutu ornek"><b>Örnek: 0,5 mΩ'luk bakır, %50 hata</b>
+1 mΩ'luk şönt; ölçüm uçları pad'lerden değil, şönte giden kalın izin 10 mm gerisinden alınmış. Aradaki bakır ve lehim toplam 0,5 mΩ ise ölçülen direnç 1,5 mΩ olur: <b>%50 hata</b>. Üstelik bu ek direncin sıcaklık katsayısı bakırınkidir (%0,39/°C), kalibrasyonla da tam düzelmez.</div>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,500],"y":[0,55],"xlabel":"ölçüm yolundaki ek bakır/lehim direnci (µΩ)","ylabel":"ölçüm hatası (%)","h":180,"w":540,"ystep":10,
+ "curves":[
+  {"expr":"100*x/1000","label":"şönt = 1 mΩ"},
+  {"expr":"100*x/5000","label":"şönt = 5 mΩ"}
+ ],
+ "marks":[{"dot":[500,50],"color":"#1f5fa8"},{"text":"0,5 mΩ → %50","x":490,"y":33,"a":"end","s":11,"color":"#1f5fa8"}],
+ "legend":"tl"}
+</pre>
+<figcaption><b>Şekil 1.</b> Ölçüm uçları güç akımının geçtiği bakırdan alınırsa oluşan hata, <span class="m">ΔR / R<sub>sh</sub></span>. Şönt ne kadar küçükse Kelvin bağlantısı o kadar kritiktir.</figcaption>
+</figure>
+<p>Çözüm <b>4 uçlu (Kelvin) bağlantıdır</b>: akım iki “kuvvet” (force) ucundan girer ve çıkar; gerilim iki ayrı “algılama” (sense) ucundan, üzerinden akım geçmeyen izlerle alınır. Sense izlerinde akım olmadığı için onların direnci ölçüme girmez.</p>
+<ul>
+<li><b>4 uçlu şönt:</b> Ayrı sense pinleri vardır; footprint'te sense pad'lerinden çıkan izleri kullanın.</li>
+<li><b>2 uçlu şönt:</b> Sense izini pad'in <b>iç kenarından</b> (şöntün gövdesine en yakın, akımın girmediği taraf) alın; güç akımı pad'in dış kenarından girsin. Üretici (Vishay, Bourns, Isabellenhütte) önerdiği Kelvin footprint'ini datasheet'te verir; çoğu zaman pad'ler bölünmüştür.</li>
+<li>KiCad'de sense izleri ayrı ağlardır: şönt footprint'ini 4 pad'li yapın veya <b>net tie</b> ile güç ağından ayrılan bir sense ağı tanımlayın; aksi halde router sense izini güç bakırının herhangi bir yerine bağlar.</li>
+</ul>
+
+<h2>4. Şöntten yükseltece ve ADC'ye</h2>
+<figure>
+<pre class="sch">
+T 1,0.55 "güç akımı →" s=11 c=acc
+W 0,1 2,1 c=acc
+R 2,1 5,1 "R_{sh}" c=acc
+W 5,1 7,1 c=acc
+DOT 2,1
+DOT 5,1
+W 5,1 5,2.4 c=blue
+W 5,2.4 6.4,2.4 c=blue
+R 6.4,2.4 8,2.4 "R_{f}"
+W 8,2.4 10,2.4
+W 2,1 2,3.8 c=blue
+W 2,3.8 6.4,3.8 c=blue
+R 6.4,3.8 8,3.8 "R_{f}" alt
+W 8,3.8 10,3.8
+DOT 9,2.4
+DOT 9,3.8
+C 9,2.4 9,3.8 "C_{f}"
+B 10,1.8 12.4,4.4 "Fark|yükselteci|(G = 50)"
+W 12.4,3.1 13.4,3.1
+B 13.4,2.5 15,3.7 "ADC"
+T 3.6,4.35 "Kelvin uçları: ayrı ağ, birlikte giden çift" s=11 c=blue
+</pre>
+<figcaption><b>Şekil 2.</b> Şönt, Kelvin uçları (mavi), diferansiyel RC filtre ve fark yükselteci. Güç akımı (kırmızı) yalnızca şöntten geçer; sense izlerinden akım geçmez.</figcaption>
+</figure>
+<ol>
+<li><b>Sense izleri bir çift olarak:</b> İki iz yan yana, birbirine yakın ve eşit uzunlukta gitsin. Aradaki döngü alanı küçük olursa manyetik alanın indüklediği gerilim (her iki ize eşit) ortak mod olur ve yükseltecin CMRR'si tarafından bastırılır.</li>
+<li><b>Hot loop'tan ve anahtar düğümünden uzak:</b> Çiftin, yüksek di/dt'li bir döngünün içinden veya SW bakırının yanından geçmemesi gerekir.</li>
+<li><b>Yükselteç şönte yakın,</b> ADC'ye giden yükseltilmiş sinyal uzun olabilir: zayıf sinyalin yolu kısa, güçlü sinyalin yolu uzun.</li>
+<li><b>Filtre yükseltecin girişinde:</b> İki eşit R<sub>f</sub> ve aralarında diferansiyel C<sub>f</sub>; kesim frekansı <span class="m">f<sub>c</sub> = 1 / (2π · 2R<sub>f</sub> · C<sub>f</sub>)</span>. Örnek: R<sub>f</sub> = 10 Ω, C<sub>f</sub> = 100 nF → ≈ 80 kHz. R<sub>f</sub> büyük olursa yükseltecin giriş akımları kazanç hatası yaratır; datasheet sınırına uyun (çoğu akım ölçüm yükseltecinde ≤ 10 Ω).</li>
+<li><b>Yükseltecin referansı ve dekuplajı:</b> REF pini (çift yönlü ölçümde orta nokta) temiz bir referansa; yükseltecin toprağı ADC'nin toprağıyla aynı sinyal toprağına (Not 6).</li>
+<li><b>ADC girişinde</b> anti-aliasing RC (ör. 100 Ω + 1 nF) ve ADC'nin örnekleme kapasitesini besleyen yerel kondansatör.</li>
+</ol>
+
+<h2>5. Düşük taraf ve yüksek taraf</h2>
+<table>
+<tr><th></th><th>Düşük taraf (toprak yolunda)</th><th>Yüksek taraf (besleme/yük yolunda)</th></tr>
+<tr><td>Ortak mod gerilimi</td><td>≈ 0 V; basit op-amp yeterli</td><td>Besleme gerilimi kadar; özel akım ölçüm yükselteci (ör. INA240, INA199, MAX40056)</td></tr>
+<tr><td>Yük toprağı</td><td>Yükün toprağı şönt gerilimi kadar yükselir</td><td>Etkilenmez</td></tr>
+<tr><td>Toprağa kısa devre</td><td>Algılanamaz (akım şöntü atlar)</td><td>Algılanır</td></tr>
+<tr><td>Güç elektroniğinde</td><td>Buck alt FET source'u, köprünün dönüş yolu (bacak şöntleri)</td><td>Motor fazı (PWM ile değişen ortak mod: dv/dt bağışıklığı gerekir), batarya akımı</td></tr>
+</table>
+<p>Faz akımını yüksek tarafta ölçerken ortak mod gerilimi her anahtarlamada 0 ile V<sub>bus</sub> arasında atlar. Yükseltecin <b>PWM reddi</b> (enhanced PWM rejection) ve CMRR'si önemlidir; ölçümü anahtarlama kenarlarından uzak bir anda (PWM ortası) almak gürültüyü azaltır.</p>
+
+<h2>6. Hata bütçesi ve çözünürlük</h2>
+<div class="kutu ornek"><b>Örnek: 10 A, 2 mΩ, G = 50, 12 bit ADC</b>
+<ul>
+<li>Şönt gerilimi: <span class="m">10 A · 2 mΩ = 20 mV</span>; kayıp: <span class="m">10<sup>2</sup> · 2 mΩ = 0,2 W</span> (1 W'lık 2512 yeterli).</li>
+<li>Yükseltilmiş sinyal: <span class="m">20 mV · 50 = 1 V</span>. Tek yönlü ölçümde 3,3 V tam ölçek ≈ 33 A'e karşılık gelir; ölçek aralığını ihtiyaca göre seçin.</li>
+<li>ADC: 3,3 V / 4096 ≈ 0,8 mV/LSB. Şönt girişine indirgenmiş: 0,8 mV / 50 = 16 µV → <span class="m">16 µV / 2 mΩ ≈ 8 mA</span> çözünürlük.</li>
+<li>Yükselteç ofseti 100 µV olsaydı: 100 µV / 2 mΩ = <b>50 mA</b> sabit hata; yani çözünürlükten çok ofset belirleyicidir. Düşük ofsetli yükselteç seçin veya sıfır akımda ofseti ölçüp yazılımda çıkarın.</li>
+</ul></div>
+<p>Tipik hata kaynakları: şönt toleransı ve TCR, Kelvin bağlantısındaki artık direnç, yükseltecin ofseti, kazanç hatası ve ofset sürüklenmesi, filtre direncinin giriş akımıyla etkileşimi, ADC referansının doğruluğu. Hepsini aynı birime (mA veya %) çevirip toplayın; iki noktadan kalibrasyon (sıfır ve tam ölçek) ofset ve kazanç hatalarını büyük ölçüde giderir.</p>
+<div class="kutu ge"><b>Güç elektroniği bağlantısı — akım kontrol döngüsü</b>
+Tepe akım modlu kontrol, ortalama akım kontrolü ve motor sürücülerde FOC, ölçülen akımı doğrudan kontrol döngüsünde kullanır. Akım sinyalindeki gürültü kontrolcüyü yanlış tetikler (öncü kenar sivri ucu: <b>leading-edge blanking</b>); filtre gecikmesi ise döngünün faz payını azaltır. Filtre kesimini kontrol bant genişliğinin en az 5–10 katında tutun (Aşama 5).</div>
+
+<h2>7. Şönt dışındaki yöntemler</h2>
+<table>
+<tr><th>Yöntem</th><th>Artı</th><th>Eksi</th><th>Layout notu</th></tr>
+<tr><td>Hall etkili sensör (ACS7xx, TMCS1100)</td><td>Yalıtımlı, çok düşük kayıp</td><td>Ofset, gürültü, sınırlı bant genişliği; dış manyetik alana duyarlı</td><td>Akım yolu üreticinin önerdiği footprint'ten; yakındaki başka yüksek akımlı izler ölçümü bozar</td></tr>
+<tr><td>İzoleli yükselteç / ΔΣ modülatör (AMC1300, AMC1306)</td><td>Şönt doğruluğu + galvanik yalıtım</td><td>İzole besleme gerekir, maliyet</td><td>Bariyer boyunca creepage (Not 2); şönt ve modülatör yüksek gerilim tarafında yan yana</td></tr>
+<tr><td>Akım trafosu (CT)</td><td>Yalıtımlı, kayıpsız, yüksek frekansta iyi</td><td>DC ölçemez; doyma, reset gerekir</td><td>Sekonderde yük direnci trafonun dibinde</td></tr>
+<tr><td>R<sub>DS(on)</sub> ile ölçüm</td><td>Ek parça yok</td><td>Sıcaklıkla %50+ değişir; yalnızca koruma için</td><td>Sense ucu FET'in drain/source pad'inden Kelvin olarak</td></tr>
+</table>
+
+<div class="alistirma">
+<h2>8. Alıştırmalar</h2>
+<ol>
+<li>P9 için 0–5 A ölçen bir devre tasarlayın: şönt değeri, gücü, yükselteç kazancı ve 3,3 V'luk 12 bit ADC'de çözünürlük.</li>
+<li>Kullandığınız bir 2512 şöntün datasheet'indeki önerilen Kelvin footprint'ini KiCad'de 4 pad'li bir footprint olarak çizin.</li>
+<li>Şekil 2'deki filtre için f<sub>c</sub> = 50 kHz isteniyor ve R<sub>f</sub> = 10 Ω; C<sub>f</sub> ne olmalı?</li>
+<li>Bir yarım köprüde faz akımını yüksek tarafta ölçüyorsunuz; V<sub>bus</sub> = 48 V ve dv/dt = 5 V/ns. Yükselteç seçerken hangi datasheet parametrelerine bakarsınız?</li>
+<li>Örnekteki 50 mA ofset hatasını, 1 A'lik yükte yüzde olarak ifade edin. Bu, P1'in akım sınırı için kabul edilebilir mi?</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>Current Sense Amplifiers</i> rehberi ve INA240 datasheet'i</b>: layout önerileri, PWM reddi, filtre direnci sınırı.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Analog Devices — <i>Optimize High-Current Sensing Accuracy by Improving Pad Layout of Low-Value Shunt Resistors</i></b> (Analog Dialogue): Kelvin pad tasarımı.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Vishay / Isabellenhütte / Bourns</b>: şönt seçimi ve önerilen 4 uçlu footprint notları.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>Isolated current sensing</i> notları (AMC13xx ailesi)</b>: ΔΣ modülatör ile motor sürücüde faz akımı.</li>
+<li><span class="tur k">KİTAP</span> <b>Horowitz &amp; Hill — <i>The Art of Electronics</i></b>: hassas ölçüm, fark yükselteci ve hata bütçesi bölümleri.</li>
+<li><span class="tur v">VİDEO</span> <b>Phil's Lab</b>: akım ölçüm devresi tasarımı ve layout'u.</li>
+</ul>
+</div>
+
+</body></html>

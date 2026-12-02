@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/02_PCB_Tasarımı/03_Katman_Yığını_Stackup/Katman_Yığını_Stackup.pdf">
+<meta name="footer" content="Aşama 2–3 — PCB Tasarımı">
+<title>Katman Yığını (Stackup)</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 2 · PCB Tasarımı · Not 3</div>
+  <h1>Katman Yığını (Stackup)</h1>
+  <p class="ozet">Kartın katmanları yalnızca “daha fazla yönlendirme alanı” değildir: dönüş akımının yolunu, döngü endüktansını, ekranlamayı ve ısı yayılımını belirlerler. 2 ve 4 katman farkı, tipik 4 katmanlı güç kartı yığını, katman atama seçenekleri, bakır kalınlıkları ve üretim kısıtları.</p>
+  <div class="bilgi">Ön koşul: Not 1–2 · Kullanıldığı projeler: P2 (bonus: 4 katman), P13 (GaN), sonraki tüm güç kartları</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Katmanlar neden önemli?</li>
+  <li>2 katman ve 4 katman</li>
+  <li>Tipik 4 katmanlı yığın</li>
+  <li>Katman atama seçenekleri</li>
+  <li>Düzlem aralığı ve döngü endüktansı</li>
+  <li>Bakır kalınlığı ve üretim kısıtları</li>
+  <li>6 katman ve ötesi</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Katmanlar neden önemli?</h2>
+<p>Her akım bir döngüdür: kaynaktan çıkar, yükten geçer ve kaynağa döner. Yüksek frekansta dönüş akımı <b>en düşük endüktanslı</b> yolu seçer; bu yol, gidiş izinin hemen altındaki referans düzlemdir (Not 6). Gidiş ve dönüş arasındaki mesafe ne kadar küçükse döngü alanı, dolayısıyla endüktans, yayılan manyetik alan ve dışarıdan toplanan gürültü o kadar küçüktür. Katman yığını bu mesafeyi belirler.</p>
+<ul>
+<li><b>Döngü endüktansı:</b> Hot loop ve gate loop endüktansı düşer → daha az ringing ve aşım (Not 4–5).</li>
+<li><b>Ekranlama:</b> Kesintisiz bir toprak düzlemi, üstündeki gürültülü katmanla altındaki hassas katmanı birbirinden ayırır.</li>
+<li><b>Isı yayılımı:</b> İç bakır düzlemleri ısıyı yanal yayar (Aşama 1 Not 5, Not 8).</li>
+<li><b>Güç dağıtımı:</b> Düzlemler düşük dirençli ve düşük endüktanslı besleme sağlar.</li>
+</ul>
+
+<h2>2. 2 katman ve 4 katman</h2>
+<table>
+<tr><th></th><th>2 katman</th><th>4 katman</th></tr>
+<tr><td>Maliyet</td><td>En düşük</td><td>Prototipte 2 katmanın ~1,5–2 katı; seri üretimde fark küçülür</td></tr>
+<tr><td>Referans düzlem</td><td>Alt katman genellikle toprak, ama yönlendirme için sık sık bölünür</td><td>Kesintisiz iç toprak düzlemi</td></tr>
+<tr><td>Düzlem aralığı (h)</td><td>≈ 1,5 mm (kartın kalınlığı)</td><td>≈ 0,1–0,2 mm (prepreg)</td></tr>
+<tr><td>Döngü endüktansı</td><td>Yüksek (h büyük)</td><td>5–10 kat daha düşük</td></tr>
+<tr><td>EMI</td><td>Dikkatli tasarımla kabul edilebilir</td><td>Belirgin şekilde daha iyi</td></tr>
+<tr><td>Ne zaman?</td><td>Basit, düşük frekanslı, düşük akımlı kartlar; P1</td><td>Anahtarlamalı güç katı içeren hemen her kart</td></tr>
+</table>
+<div class="kutu not"><b>2 katmanda iyi tasarım mümkün mü?</b>
+Evet. Kuralı: alt katmanı mümkün olduğunca kesintisiz toprak bırakın, tüm yönlendirmeyi üst katmanda yapın, alt katmana yalnızca kısa “köprü” izler koyun. Hot loop'u tek katmanda (üstte) kapatın: giriş kondansatörü ve FET'ler yan yana, aralarında via olmadan. Pek çok ticari buck modülü 2 katmanlıdır.</div>
+
+<h2>3. Tipik 4 katmanlı yığın</h2>
+<figure>
+<svg viewBox="0 0 600 250" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif" font-size="12">
+  <g>
+    <rect x="40" y="20" width="300" height="10" fill="#d68910"/>
+    <rect x="40" y="30" width="300" height="22" fill="#e9efe3" stroke="#bbb"/>
+    <rect x="40" y="52" width="300" height="8" fill="#d68910"/>
+    <rect x="40" y="60" width="300" height="110" fill="#dfe7d4" stroke="#bbb"/>
+    <rect x="40" y="170" width="300" height="8" fill="#d68910"/>
+    <rect x="40" y="178" width="300" height="22" fill="#e9efe3" stroke="#bbb"/>
+    <rect x="40" y="200" width="300" height="10" fill="#d68910"/>
+  </g>
+  <g fill="#333">
+    <text x="350" y="29">L1 — Üst: güç katı, parçalar (≈ 35–45 µm)</text>
+    <text x="350" y="45" fill="#777">prepreg ≈ 0,1–0,2 mm</text>
+    <text x="350" y="60">L2 — GND (kesintisiz) (0,5–1 oz)</text>
+    <text x="350" y="119" fill="#777">core ≈ 1,0–1,2 mm</text>
+    <text x="350" y="178">L3 — GND veya güç / sinyal (0,5–1 oz)</text>
+    <text x="350" y="193" fill="#777">prepreg ≈ 0,1–0,2 mm</text>
+    <text x="350" y="210">L4 — Alt: sinyal, kontrol, parçalar</text>
+  </g>
+  <line x1="25" y1="25" x2="25" y2="56" stroke="#c0392b" stroke-width="1.5"/>
+  <line x1="20" y1="25" x2="30" y2="25" stroke="#c0392b"/><line x1="20" y1="56" x2="30" y2="56" stroke="#c0392b"/>
+  <text x="18" y="44" text-anchor="end" fill="#c0392b" font-size="11">h</text>
+  <text x="190" y="240" text-anchor="middle" fill="#555">toplam ≈ 1,6 mm</text>
+</svg>
+<figcaption><b>Şekil 1.</b> Standart 1,6 mm, 4 katmanlı yığın (ölçekli değil). Kritik olan, güç katının bulunduğu L1 ile referans düzlemi L2 arasındaki ince prepreg (h) mesafesidir.</figcaption>
+</figure>
+<p><b>Prepreg</b>, katmanları birbirine yapıştıran reçine emdirilmiş cam elyafıdır; <b>core</b> ise iki yüzü bakır kaplı sertleşmiş laminattır. Üretici çoğu zaman standart bir yığın sunar (örneğin 0,2 mm prepreg / 1,065 mm core / 0,2 mm prepreg). Bu değerleri üreticinin sitesinden alıp KiCad'in <i>Board Setup → Physical Stackup</i> bölümüne girin.</p>
+
+<h2>4. Katman atama seçenekleri</h2>
+<table>
+<tr><th>Düzen (L1/L2/L3/L4)</th><th>Artıları</th><th>Eksileri</th><th>Kullanım</th></tr>
+<tr><td><b>S / G / P / S</b></td><td>Klasik; L2 toprak, L3 güç düzlemi</td><td>L4'teki sinyaller güç düzlemine referanslı; L3–L4 dönüş akımı için ek dikiş kondansatörü gerekir</td><td>Dijital ağırlıklı kartlar</td></tr>
+<tr><td><b>S / G / G / S</b></td><td>Her iki dış katmanın da hemen yanında toprak; en düşük döngü endüktansı; iki toprak düzlemi via'larla dikilir</td><td>Güç dağıtımı dış katmanlarda bakır alanlarla yapılır</td><td><b>Güç kartları için en sık önerilen</b></td></tr>
+<tr><td><b>S / G / S / G</b> veya G / S / S / G</td><td>İç sinyaller ekranlı</td><td>Dış toprak katmanına parça yerleştirmek zor; L1'de güç katı varsa L2 sinyal olur</td><td>EMI-kritik, az parçalı kartlar</td></tr>
+</table>
+<div class="kutu ge"><b>Güç elektroniği bağlantısı — güç katının altındaki katman</b>
+Güç katının (FET'ler, giriş kondansatörü, anahtar düğümü) hemen altındaki katman <b>kesintisiz toprak</b> olmalıdır. Hot loop'un dönüş yolu bu katmanda, gidiş yolunun hemen altında oluşur ve döngü alanı prepreg kalınlığına iner. Bu katmanda güç katının altından geçen sinyal izi, dönüş akımını iz etrafından dolaşmaya zorlar ve döngü alanını büyütür.</div>
+
+<h2>5. Düzlem aralığı ve döngü endüktansı</h2>
+<p>Genişliği w, uzunluğu ℓ olan bir bakır şeridin, h kadar altındaki bir düzlemle oluşturduğu döngünün endüktansı (w ≫ h için paralel plaka yaklaşımı):</p>
+<div class="eq">L ≈ μ<sub>0</sub> \frac{h · ℓ}{w} &nbsp;&nbsp; (μ<sub>0</sub> = 1,257 nH/mm)<span class="no">(1)</span></div>
+<table>
+<tr><th>h (L1–L2 mesafesi)</th><th>L (ℓ = 10 mm, w = 5 mm)</th><th>Not</th></tr>
+<tr><td>0,1 mm</td><td>≈ 0,25 nH</td><td>İnce prepreg, 4–6 katman</td></tr>
+<tr><td>0,2 mm</td><td>≈ 0,5 nH</td><td>Standart 4 katman</td></tr>
+<tr><td>1,5 mm</td><td>≈ 3,8 nH (yaklaşım iyimser)</td><td>2 katman, alt katmanda toprak</td></tr>
+</table>
+<div class="kutu ornek"><b>Örnek: endüktansın anahtarlama sırasındaki etkisi</b>
+Anahtarlama sırasında akım 3 ns'de 10 A değişirse (di/dt = 3,3 A/ns), 0,5 nH'lik döngü <span class="m">L · di/dt = 1,7 V</span>, 3,8 nH'lik döngü <span class="m">12,7 V</span> aşım üretir. 12 V girişli bir buck'ta ikinci durum FET'in 30 V sınırına tehlikeli biçimde yaklaşır (Not 4).</div>
+<p>Düzlemler arası kapasite (<span class="m">C = ε<sub>0</sub>ε<sub>r</sub>A/d</span>) ise küçüktür: 10 cm<sup>2</sup>, 0,2 mm, ε<sub>r</sub> = 4,3 için ≈ 190 pF. Yüzlerce MHz'te yararlıdır ama dekuplaj kondansatörünün yerini tutmaz.</p>
+
+<h2>6. Bakır kalınlığı ve üretim kısıtları</h2>
+<table>
+<tr><th>Konu</th><th>Bilgi</th></tr>
+<tr><td>Dış katman bakırı</td><td>Başlangıç folyosu (0,5 veya 1 oz) üzerine kaplama eklenir; “1 oz bitmiş” tipik olarak ≈ 35–45 µm</td></tr>
+<tr><td>İç katman bakırı</td><td>Genellikle 0,5 veya 1 oz; 2 oz seçenek olarak ek ücretle</td></tr>
+<tr><td>Kalın bakır (≥ 2 oz)</td><td>Min. iz/boşluk büyür (2 oz: ~0,2 mm, 3 oz: ~0,3 mm); ince aralıklı QFN pad'leri sorun olur. Yalnızca gerekli katmanlarda kullanın</td></tr>
+<tr><td>Simetri</td><td>Yığın, ortaya göre simetrik olmalı (bakır kalınlığı ve dolgu oranı); aksi halde kart reflow'da eğilir (warpage)</td></tr>
+<tr><td>Bakır dengesi</td><td>Bir katman tamamen dolu, diğeri boşsa da eğilme olur; boş alanlara toprak dolgusu (copper pour) yapın</td></tr>
+<tr><td>Malzeme</td><td>Standart FR-4 T<sub>g</sub> ≈ 130–140 °C; sıcak çalışan güç kartlarında yüksek T<sub>g</sub> (≥ 170 °C) FR-4 seçin</td></tr>
+</table>
+
+<h2>7. 6 katman ve ötesi</h2>
+<p>Karışık sinyal (güç katı + mikrodenetleyici + hızlı arayüzler) içeren veya yüksek akımlı kartlarda 6 katman yaygındır. Örnek bir düzen: <b>L1 güç katı / L2 GND / L3 sinyal / L4 sinyal veya güç / L5 GND / L6 kontrol</b>. Yüksek akımı (> 30 A) taşıyan kartlarda iç katmanların birkaçı aynı güç ağı için paralel kullanılır ve via dizileriyle bağlanır (P12, P15). GaN tasarımlarında (P13) L1–L2 mesafesini 0,1 mm'ye kadar düşürmek ve hot loop'u <b>dikey</b> (L1'den L2'ye) kapatmak, döngü endüktansını 1 nH'in altına indirmenin standart yoludur.</p>
+
+<div class="alistirma">
+<h2>8. Alıştırmalar</h2>
+<ol>
+<li>Kullandığınız üreticinin standart 4 katman yığınını bulun; L1–L2 prepreg kalınlığı ve bakır ağırlıkları nedir?</li>
+<li>Formül (1) ile 15 mm uzunluk, 8 mm genişlikteki bir hot loop için h = 0,1 / 0,2 / 1,5 mm'de endüktansı hesaplayın.</li>
+<li>P2'yi 2 katman ve 4 katman olarak tasarlarsanız anahtar düğümündeki ringing'in nasıl değişmesini beklersiniz? (Not 4'teki formüllerle.)</li>
+<li>Bir motor sürücü kartı için (güç katı + mikrodenetleyici + CAN) 6 katmanlı bir yığın önerip her katmanın görevini yazın.</li>
+<li>Bir üreticinin çevrimiçi fiyat aracında aynı kartı 2/4/6 katman ve 1/2 oz bakırla fiyatlandırın.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">KİTAP</span> <b>Henry W. Ott — <i>Electromagnetic Compatibility Engineering</i></b>: PCB katman yığını ve topraklama bölümleri. Bu konunun klasik kaynağı.</li>
+<li><span class="tur v">VİDEO</span> <b>Rick Hartley</b> — “How to Achieve Proper Grounding” ve PCB katman yığını konuşmaları (YouTube).</li>
+<li><span class="tur k">KİTAP</span> <b>Eric Bogatin — <i>Signal and Power Integrity — Simplified</i></b>: dönüş akımı, düzlemler ve endüktans.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>EPC — GaN layout uygulama notları</b> (optimal power loop, dikey döngü).</li>
+<li><span class="tur a">BELGE</span> <b>Üretici stackup sayfaları</b> (Eurocircuits, PCBWay, JLCPCB): standart yığınlar ve malzemeler.</li>
+<li><span class="tur v">VİDEO</span> <b>Phil's Lab</b>: “4-layer PCB stackup” ve karışık sinyal kart videoları.</li>
+</ul>
+</div>
+
+</body></html>

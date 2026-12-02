@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/02_PCB_Tasarımı/08_Termal_Via_ve_Bakır/Termal_Via_ve_Bakır.pdf">
+<meta name="footer" content="Aşama 2–3 — PCB Tasarımı">
+<title>Termal Via ve Bakır</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 3 · Güç Kartı Layout'u · Not 8</div>
+  <h1>Termal Via ve Bakır</h1>
+  <p class="ozet">Yüzey montajlı güç elemanlarında soğutucu çoğu zaman kartın kendisidir. Isının pad'den via'larla diğer katmanlara, bakır alanlarla da kartın geneline yayılması; via dizilerinin ısıl direnci, via-in-pad, termal rölyef, bakır kalınlığı, bara (bus bar) ve yüksek akım yolları.</p>
+  <div class="bilgi">Ön koşul: Aşama 1 Not 5 (termal tasarım), Not 3 (stackup) · Kullanıldığı projeler: P3, P10, P12</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Kart bir soğutucudur</li>
+  <li>Tek bir via'nın ısıl direnci</li>
+  <li>Via dizileri ve via-in-pad</li>
+  <li>Bakır alan ve yayılma</li>
+  <li>Termal rölyef mi, tam bağlantı mı?</li>
+  <li>Bakır kalınlığı ve yüksek akım</li>
+  <li>Örnek: DPAK'ın ısıl yolu</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Kart bir soğutucudur</h2>
+<p>DPAK, D<sup>2</sup>PAK, LFPAK, QFN gibi paketlerde ısının neredeyse tamamı alttaki <b>termal pad</b> (çoğu zaman drain) üzerinden karta geçer. Bundan sonra ısı iki şekilde yol alır:</p>
+<ul>
+<li><b>Yatay yayılma:</b> Bakır, FR-4'ten yaklaşık 1000 kat iyi iletir (≈ 385 W/m·K'ya karşı ≈ 0,3 W/m·K). Kartın düzlem içindeki iletimi tamamen bakır katmanlar tarafından belirlenir.</li>
+<li><b>Dikey iletim:</b> FR-4 dikey yönde kötü bir iletkendir; ısıyı alt katmanlara taşımanın yolu <b>via'lardır</b>.</li>
+</ul>
+<p>Sonunda ısı, kartın yüzeylerinden havaya (taşınım ve ışınım) veya alt yüzeye bağlı bir soğutucuya geçer. Isıl devre Aşama 1 Not 5'teki gibi seri ve paralel dirençlerle kurulur.</p>
+
+<figure>
+<svg viewBox="0 0 560 190" width="560" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif" font-size="12">
+  <rect x="190" y="18" width="180" height="34" fill="#555"/>
+  <text x="280" y="40" text-anchor="middle" fill="white">Güç elemanı (DPAK)</text>
+  <rect x="60" y="52" width="440" height="8" fill="#c8873a"/>
+  <rect x="60" y="60" width="440" height="80" fill="#d9e4c8"/>
+  <rect x="60" y="88" width="440" height="5" fill="#c8873a" opacity="0.8"/>
+  <rect x="60" y="110" width="440" height="5" fill="#c8873a" opacity="0.8"/>
+  <rect x="60" y="140" width="440" height="8" fill="#c8873a"/>
+  <g fill="#c8873a">
+    <rect x="210" y="52" width="6" height="96"/><rect x="240" y="52" width="6" height="96"/>
+    <rect x="270" y="52" width="6" height="96"/><rect x="300" y="52" width="6" height="96"/>
+    <rect x="330" y="52" width="6" height="96"/>
+  </g>
+  <g fill="none" stroke="#c0392b" stroke-width="2">
+    <path d="M 280 20 L 280 6" marker-end="url(#ok)"/>
+    <path d="M 200 56 L 90 56" marker-end="url(#ok)"/>
+    <path d="M 360 56 L 470 56" marker-end="url(#ok)"/>
+    <path d="M 225 100 L 225 132" marker-end="url(#ok)"/>
+    <path d="M 210 150 L 100 168" marker-end="url(#ok)"/>
+    <path d="M 350 150 L 460 168" marker-end="url(#ok)"/>
+  </g>
+  <defs><marker id="ok" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#c0392b"/></marker></defs>
+  <text x="510" y="58" fill="#555">L1</text>
+  <text x="510" y="94" fill="#555">L2</text>
+  <text x="510" y="116" fill="#555">L3</text>
+  <text x="510" y="148" fill="#555">L4</text>
+  <text x="280" y="184" text-anchor="middle" fill="#c0392b">yayılma + via'larla dikey iletim + yüzeylerden havaya</text>
+  <text x="120" y="80" fill="#555">FR-4</text>
+</svg>
+<figcaption><b>Şekil 1.</b> Termal pad'den karta ısı yolu: üst bakırda yayılma, via dizisi ile iç katmanlara ve alt katmana iletim, oradan yüzeylerden havaya veya soğutucuya.</figcaption>
+</figure>
+
+<h2>2. Tek bir via'nın ısıl direnci</h2>
+<p>Kaplamalı bir via, et kalınlığı t olan bir bakır borudur. Isıl direnci, borunun kesit alanı ve kart kalınlığı h ile:</p>
+<div class="eq">θ<sub>via</sub> = \frac{h}{k<sub>Cu</sub> · π · (r<sup>2</sup> − (r − t)<sup>2</sup>)}</div>
+<table>
+<tr><th>Via (h = 1,6 mm, kaplama t = 25 µm)</th><th>Bakır kesiti</th><th>θ<sub>via</sub> (yaklaşık)</th></tr>
+<tr><td>0,2 mm delik</td><td>0,014 mm²</td><td>≈ 300 °C/W</td></tr>
+<tr><td>0,3 mm delik</td><td>0,022 mm²</td><td>≈ 190 °C/W</td></tr>
+<tr><td>0,4 mm delik</td><td>0,029 mm²</td><td>≈ 140 °C/W</td></tr>
+<tr><td>0,3 mm, bakır dolgulu</td><td>0,071 mm²</td><td>≈ 59 °C/W</td></tr>
+</table>
+<ul>
+<li>Tek bir via kötü bir ısıl yoldur; gücü taşıyan, <b>çok sayıda via'nın paraleli</b>dir: N via için θ ≈ θ<sub>via</sub> / N.</li>
+<li>İnce kart (1,0 mm) θ'yı orantılı olarak azaltır. Kaplama kalınlığını (ör. 25 µm yerine 35 µm) artırmak etkilidir ama ek maliyetlidir.</li>
+<li>Reçine (epoksi) dolgulu via ısıl açıdan boş via ile hemen hemen aynıdır; iletken (gümüş/bakır pasta) dolgu biraz, bakır dolgu belirgin biçimde iyileştirir.</li>
+</ul>
+
+<h2>3. Via dizileri ve via-in-pad</h2>
+<p>Pratik bir başlangıç: 0,3 mm delik, 1,0–1,2 mm aralıkla ızgara. D<sup>2</sup>PAK'ın drain pad'ine 20–30, bir QFN'in exposed pad'ine 5–9 via sığar. Via'ları ısının çıktığı yere, yani elemanın kalıbının (die) altına yoğunlaştırın; pad'in uzak köşesindeki via'ların katkısı daha azdır.</p>
+<table>
+<tr><th>Via-in-pad seçeneği</th><th>Ne olur?</th><th>Ne zaman?</th></tr>
+<tr><td>Açık via</td><td>Lehim via'nın içine kaçar (solder wicking): pad altında boşluk (void), elemanın kalkması</td><td>Küçük delik (≤ 0,3 mm) ve az sayıda via ile, çoğu prototipte kabul edilir</td></tr>
+<tr><td>Alttan maskeli (tented)</td><td>Alt yüzden lehim maskesi kapatır; hava/flux sıkışabilir</td><td>Ucuz iyileştirme; üreticinin kabul ettiği delik çapına bakın</td></tr>
+<tr><td>Tıkalı (plugged)</td><td>Reçine ile doldurulur, yüzey düz değildir</td><td>Orta düzey</td></tr>
+<tr><td>Dolgulu ve kaplamalı (VIPPO, IPC-4761 Tip VII)</td><td>Düz pad, lehim kaçmaz</td><td>Seri üretim, ince aralıklı paketler; maliyetli</td></tr>
+</table>
+<div class="kutu not"><b>Pasta şablonu</b>
+Büyük termal pad'lerde şablon açıklığını tek parça yapmayın; “pencere” (windowpane) şeklinde bölüp pad alanının %50–80'ini kaplayın. Tam kaplama, eleman lehimin üzerinde yüzer ve eğilir; via'lar varsa pencereleri via'ların arasına yerleştirin.</div>
+
+<h2>4. Bakır alan ve yayılma</h2>
+<p>Bakır alanı büyüttükçe ısıl direnç azalır, ama <b>azalan getiriyle</b>: ısı, kaynağa uzak bakıra ulaşırken yatay direnç birikir. Kalın bakır yayılma yarıçapını büyütür.</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0.5,10],"y":[20,120],"xlabel":"pad'e bağlı üst bakır alanı (cm²)","ylabel":"θJA (°C/W)","h":190,"w":540,"ystep":20,
+ "curves":[
+  {"expr":"25+60/x**0.5","label":"1 oz (35 µm)"},
+  {"expr":"25+45/x**0.5","label":"2 oz (70 µm)"}
+ ],"legend":"tr"}
+</pre>
+<figcaption><b>Şekil 2.</b> DPAK benzeri bir paketin tek katmanlı bakır alanında, durgun havada ortamla arasındaki ısıl direnç (temsili eğri; gerçek değerler için paketin datasheet'indeki “θ<sub>JA</sub> – bakır alanı” grafiğine bakın). İlk birkaç cm² büyük kazanç sağlar, sonrası yavaş iyileşir.</figcaption>
+</figure>
+<ul>
+<li><b>Alt ve iç katmanları da kullanın:</b> Via dizisiyle bağlanan alt katmandaki bakır alanı, üst katmandaki alan kadar etkilidir (alt yüzey de havaya ısı verir).</li>
+<li><b>İç katmanlar</b> yayılmayı artırır ama havaya doğrudan ısı veremez; 4 katmanlı kartta ince prepreg (Not 3) iç düzlemi yüzeylere ısıl olarak yaklaştırır.</li>
+<li>Isı üreten elemanları kartın bir kenarına sıkıştırmayın; aralarında bakır alan bırakarak yayın. Sıcaklığa duyarlı elemanları (elektrolitik kondansatör, referans, kristal) uzak tutun.</li>
+<li>Termal pad'in bağlı olduğu ağ çoğunlukla <b>drain = anahtar düğümüdür</b>: burada bakır alanı büyütmek EMI'yi (Not 4) artırır. Uzlaşma: üst katmanda SW alanı sınırlı, ısı via'larla alt katmanda aynı ağa ait daha büyük bir alana; alt katmanın altında soğutucu varsa yalıtkan ısıl ped.</li>
+</ul>
+
+<h2>5. Termal rölyef mi, tam bağlantı mı?</h2>
+<p>Bakır dolgu (zone) bir pad'e iki şekilde bağlanır: <b>termal rölyef</b> (pad'in etrafında boşluk ve birkaç ince “kol”) veya <b>tam (solid) bağlantı</b>.</p>
+<table>
+<tr><th></th><th>Termal rölyef</th><th>Tam bağlantı</th></tr>
+<tr><td>Lehimleme</td><td>Kolay: ısı bakıra kaçmaz, el lehiminde pad ısınır</td><td>Zor: büyük bakır ısıyı çeker, soğuk lehim riski</td></tr>
+<tr><td>Isıl direnç</td><td>Yüksek: ısı yalnızca kollardan geçer</td><td>Düşük</td></tr>
+<tr><td>Akım</td><td>Kolların genişliğiyle sınırlı</td><td>Pad'in tamamı</td></tr>
+<tr><td>Kullanım</td><td>Sinyal ve küçük güç pinleri, THT bacakları</td><td>Termal pad'ler, termal via'lar, yüksek akım pad'leri</td></tr>
+</table>
+<p>KiCad'de bağlantı tipi zone özelliklerinde genel olarak, pad özelliklerinde tek tek ayarlanabilir. Termal via'ların ve güç elemanlarının termal pad'lerinin <b>tam bağlantı</b> olduğundan emin olun; varsayılan rölyef ayarı burada ısıl yolu fark edilmeden boğar.</p>
+
+<h2>6. Bakır kalınlığı ve yüksek akım</h2>
+<table>
+<tr><th>Bakır ağırlığı</th><th>Kalınlık</th><th>Levha direnci</th><th>Tipik en küçük iz/aralık</th><th>Not</th></tr>
+<tr><td>0,5 oz</td><td>≈ 18 µm</td><td>≈ 0,98 mΩ/□</td><td>0,1 / 0,1 mm</td><td>İç katman, ince hatlar</td></tr>
+<tr><td>1 oz</td><td>≈ 35 µm</td><td>≈ 0,49 mΩ/□</td><td>0,1–0,15 / 0,1–0,15 mm</td><td>Standart</td></tr>
+<tr><td>2 oz</td><td>≈ 70 µm</td><td>≈ 0,25 mΩ/□</td><td>0,15–0,2 / 0,2 mm</td><td>Güç kartlarında yaygın</td></tr>
+<tr><td>3 oz</td><td>≈ 105 µm</td><td>≈ 0,16 mΩ/□</td><td>0,25 / 0,3 mm</td><td>Kalın bakır; maliyet artar</td></tr>
+<tr><td>4 oz</td><td>≈ 140 µm</td><td>≈ 0,12 mΩ/□</td><td>0,3 / 0,4 mm</td><td>İnce aralıklı paketlerle uyumsuz</td></tr>
+</table>
+<p style="font-size:9pt;color:#666">Temsili değerler; iz/aralık sınırları üreticiden üreticiye değişir, üreticinin kurallarına bakın.</p>
+<ul>
+<li><b>Kalın bakırın bedeli:</b> Aşındırma yanlara doğru da ilerler, bu yüzden en küçük aralık büyür; QFN gibi ince aralıklı paketlerin pad'leri sorun olur. Lehimleme için daha fazla ısı gerekir. Çözüm olarak dış katmanlar 1–2 oz, iç katmanlar kalın bakır seçilebilir.</li>
+<li><b>Bara (bus bar):</b> 50–100 A ve üzerinde kart üzerindeki bakır yetersiz kalır. Lehimli veya vidalı bakır baralar, karta pres geçmeli (press-fit) güç terminalleri veya kablo pabuçları kullanılır. Akımı baradan karta aktaran bağlantı noktası, birçok via ve geniş bakırla tüm katmanlara dağıtılmalıdır.</li>
+<li><b>Lehimle kalınlaştırma:</b> İz üzerinde lehim maskesini açıp lehim eklemek kesiti artırır, ama lehimin özdirenci bakırın yaklaşık 8–10 katıdır; kazanç sınırlıdır ve kalınlık kontrol edilemez. Daha iyisi izin üzerine lehimlenen bakır şerit veya tel.</li>
+<li><b>Paralel katmanlar:</b> Yüksek akım yolunu birden çok katmanda aynı şekilde çizip sık via'larla birleştirmek etkili bir kesit artışıdır. Katmanlar arasında akımı taşıyacak via sayısı yeterli olmalı (ör. 0,3 mm via başına ≈ 1–2 A, sıcaklık artışına bağlı).</li>
+</ul>
+
+<h2>7. Örnek: DPAK'ın ısıl yolu</h2>
+<div class="kutu ornek"><b>Örnek: 2 W kaybeden bir DPAK, 1,6 mm 4 katmanlı kart (temsili değerler)</b>
+<ul>
+<li>Jonksiyon–kasa: θ<sub>JC</sub> ≈ 1,5 °C/W. Lehim katmanı: ≈ 0,5 °C/W.</li>
+<li>Pad altında 12 adet 0,3 mm via: <span class="m">190 / 12 ≈ 16 °C/W</span>. Bu yol, üst katmandaki yayılmaya paralel bir yoldur.</li>
+<li>Üst + alt katmanda toplam ≈ 6 cm² 2 oz bakır, durgun hava: kartın ortama ısıl direnci ≈ 35 °C/W.</li>
+<li>Yaklaşık toplam: θ<sub>JA</sub> ≈ 1,5 + 0,5 + 35 ≈ 37 °C/W (via'lar, alt katmanın yayılmaya katılmasını sağladıkları için bu değerin içinde düşünülür; via'sız aynı kartta θ<sub>JA</sub> belirgin biçimde artar).</li>
+<li>T<sub>J</sub> ≈ T<sub>A</sub> + P·θ<sub>JA</sub> = 40 + 2·37 ≈ <b>114 °C</b>: 150–175 °C sınırının altında, pay var.</li>
+</ul>
+Kayıp 4 W'a çıkarsa T<sub>J</sub> ≈ 188 °C olur: bakır alanı büyütmek yetmez, alt yüzeye yalıtkan ped ile soğutucu veya zorlanmış hava gerekir. Bu hesabı termal kamera veya termokupl ölçümüyle doğrulayın (Aşama 1 Not 5).</div>
+<div class="kutu ge"><b>Güç elektroniği bağlantısı — ısı ve elektrik aynı bakırda</b>
+Güç kartında aynı bakır hem akımı hem ısıyı taşır. Akım yolunun I<sup>2</sup>R kaybı da bir ısı kaynağıdır: 2 oz bakırda 10 mm × 5 mm'lik bir iz (≈ 0,5 mΩ) 20 A'de 0,2 W üretir. Akım yolunu geniş tutmak hem gerilim düşümünü hem ısınmayı azaltır; IPC-2152 izin sıcaklık artışını bu bakış açısıyla verir (Not 2).</div>
+
+<div class="alistirma">
+<h2>8. Alıştırmalar</h2>
+<ol>
+<li>1,0 mm kalınlıkta, 0,3 mm delikli ve 25 µm kaplamalı bir via'nın ısıl direncini hesaplayın. 1,6 mm kart ile karşılaştırın.</li>
+<li>Bir QFN'in 3 mm × 3 mm exposed pad'ine 1,0 mm aralıkla kaç via sığar? Toplam ısıl dirençleri nedir?</li>
+<li>Kullandığınız bir MOSFET'in datasheet'inde θ<sub>JA</sub>'nın hangi bakır alanı ve kart için verildiğini bulun. Sizin kartınızda neden farklı olur?</li>
+<li>P10'un güç kartında 30 A'lik bir yol için 1 oz ve 2 oz bakır seçeneklerini, iz genişliği ve kayıp açısından karşılaştırın.</li>
+<li>KiCad'de bir termal pad'in zone bağlantısını önce rölyef, sonra tam bağlantı olarak ayarlayın ve 3D görünümde farkı inceleyin.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>PowerPAD Thermally Enhanced Package</i> (SLMA002)</b>: termal pad, via dizisi ve şablon önerileri.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>AN-2020 Thermal Design By Insight, Not Hindsight</i></b>: kartın ısıl direnci ve yayılma.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Nexperia / Infineon — LFPAK ve DPAK/D<sup>2</sup>PAK termal tasarım notları</b>: bakır alanı – θ<sub>JA</sub> grafikleri.</li>
+<li><span class="tur a">STANDART</span> <b>IPC-2152</b> (iz akım taşıma kapasitesi) ve <b>IPC-4761</b> (via koruma tipleri).</li>
+<li><span class="tur a">BELGE</span> <b>Kart üreticilerinin kalın bakır (heavy copper) tasarım kuralları</b> (ör. Würth Elektronik, Eurocircuits).</li>
+<li><span class="tur v">VİDEO</span> <b>Robert Feranec (FEDEVEL) ve Phil's Lab</b>: termal via ve güç kartı layout videoları.</li>
+</ul>
+</div>
+
+</body></html>

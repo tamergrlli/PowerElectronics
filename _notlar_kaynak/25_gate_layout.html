@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/02_PCB_Tasarımı/05_Gate_Sürüş_Döngüsü_Layout/Gate_Sürüş_Döngüsü_Layout.pdf">
+<meta name="footer" content="Aşama 2–3 — PCB Tasarımı">
+<title>Gate Sürüş Döngüsü Layout'u</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 3 · Güç Kartı Layout'u · Not 5</div>
+  <h1>Gate Sürüş Döngüsü Layout'u</h1>
+  <p class="ozet">Gate sürücüsünden FET'e giden ve geri dönen küçük döngü, anahtarlamanın hızını, temizliğini ve güvenliğini belirler. Gate döngüsünün RLC davranışı ve gate direnci seçimi, ortak kaynak endüktansı ve Kelvin source bağlantısı, yüksek taraf ve izole sürücüler, paralel FET'ler.</p>
+  <div class="bilgi">Ön koşul: Not 4, Aşama 1 Not 3 (gate sürüşü) · Kullanıldığı projeler: P3, P10, P12, P13</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Gate döngüsü bir RLC devresidir</li>
+  <li>Gate direnci seçimi</li>
+  <li>Ortak kaynak endüktansı</li>
+  <li>Kelvin source bağlantısı</li>
+  <li>Layout kuralları</li>
+  <li>Yüksek taraf ve izole sürücüler</li>
+  <li>Paralel FET'ler</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Gate döngüsü bir RLC devresidir</h2>
+<p>Sürücü çıkışı → gate direnci → gate → (C<sub>iss</sub>) → source → sürücünün toprağı. Bu döngüde toplam direnç <span class="m">R = R<sub>drv</sub> + R<sub>g,ext</sub> + R<sub>g,int</sub></span>, iz ve paketin endüktansı L<sub>g</sub> ve FET'in giriş kapasitesi C<sub>iss</sub> vardır: seri bir RLC. Sönüm oranı:</p>
+<div class="eq">ζ = \frac{R}{2} · \sqrt{C<sub>iss</sub> / L<sub>g</sub>}, &nbsp;&nbsp; f<sub>0</sub> = \frac{1}{2π\sqrt{L<sub>g</sub> C<sub>iss</sub>}}<span class="no">(1)</span></div>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,80],"y":[0,16],"xlabel":"t (ns)","ylabel":"v_{GS} (V)","h":200,"w":560,"ystep":2,
+ "curves":[
+  {"expr":"10*(1-exp(-0.0559*x)*(cos(0.2165*x)+0.2582*sin(0.2165*x)))","label":"R = 1,1 Ω (ζ = 0,25)"},
+  {"expr":"10*(1-exp(-0.1118*x)*(cos(0.1936*x)+0.5774*sin(0.1936*x)))","label":"R = 2,2 Ω (ζ = 0,5)"},
+  {"expr":"10*(1-(1+0.2236*x)*exp(-0.2236*x))","label":"R = 4,5 Ω (ζ = 1, kritik)"}
+ ],"marks":[{"hline":10,"color":"#999"},{"text":"aşım ≈ 14,4 V","x":16,"y":14.8,"a":"start","s":11,"color":"#1f5fa8"}],"legend":"br"}
+</pre>
+<figcaption><b>Şekil 1.</b> 10 V'luk sürücü basamağına gate geriliminin yanıtı (L<sub>g</sub> = 10 nH, C<sub>iss</sub> = 2 nF, Miller etkisi ihmal; temsili). Düşük sönümde gate gerilimi aşar ve salınır: V<sub>GS,max</sub> (tipik ±20 V) aşılabilir, salınım FET'i istem dışı açıp kapatabilir.</figcaption>
+</figure>
+
+<h2>2. Gate direnci seçimi</h2>
+<p>Gate direnci iki şeyi aynı anda belirler: anahtarlama hızını (Aşama 1 Not 3) ve gate döngüsünün sönümünü. Kritik sönüm için:</p>
+<div class="eq">R<sub>krit</sub> = 2\sqrt{L<sub>g</sub> / C<sub>iss</sub>} &nbsp;&nbsp; → &nbsp;&nbsp; 10 nH, 2 nF için R<sub>krit</sub> ≈ 4,5 Ω</div>
+<ul>
+<li>Pratikte ζ ≈ 0,5–0,7 yeterlidir (küçük, hızla sönen bir aşım). Bu, R ≈ 0,5–0,7 · R<sub>krit</sub>'tir.</li>
+<li><b>L<sub>g</sub>'yi küçültmek</b> (sürücüyü yaklaştırmak) hem gereken direnci hem de anahtarlama süresini azaltır: en iyi çözüm layout'tadır, büyük gate direncinde değil.</li>
+<li><b>Ayrı açma/kapama dirençleri:</b> R<sub>on</sub> ile seri ve R<sub>off</sub> ile seri ters diyot (veya ayrı OUTH/OUTL pinli sürücü). Açılışı yavaşlatıp (EMI, Q<sub>rr</sub>) kapanışı hızlı tutmak (Miller kaynaklı iletimi önlemek) için kullanılır.</li>
+<li>Gate–source arasına FET'in dibine 10–47 kΩ'luk bir direnç: sürücü beslemesi yokken ya da bağlantı koptuğunda gate'in yüzmemesi için.</li>
+</ul>
+
+<h2>3. Ortak kaynak endüktansı</h2>
+<p>Source bağlantısının hem güç akımı (drain akımı) hem de gate dönüş akımı tarafından paylaşılan kısmının endüktansına <b>ortak kaynak endüktansı</b> (common source inductance, L<sub>s</sub>) denir. Açılışta drain akımı hızla artarken L<sub>s</sub> üzerinde <span class="m">L<sub>s</sub> · di/dt</span> kadar gerilim düşer ve bu gerilim <b>gate sürüşünden çıkarılır</b>:</p>
+<div class="eq">v<sub>GS,etkin</sub> = v<sub>sürücü</sub> − i<sub>g</sub>R − L<sub>s</sub> \frac{di<sub>D</sub>}{dt}</div>
+<div class="kutu ornek"><b>Örnek</b>
+L<sub>s</sub> = 1 nH (birkaç mm'lik iz veya TO-247'nin source bacağı), di/dt = 3,3 A/ns → <span class="m">3,3 V</span>. Plato gerilimi 3 V olan bir FET'i 5 V ile sürüyorsanız açılış için kalan 2 V'un tamamı yok olur: di/dt kendi kendini sınırlar, anahtarlama yavaşlar ve kayıp artar. Kapanışta ise işaret tersine döner ve gate döngüsünde salınıma yol açabilir. Yüksek akım ve hızlı anahtarlamada (SiC, GaN) bu etki baskındır.</div>
+
+<h2>4. Kelvin source bağlantısı</h2>
+<p>Çözüm, gate dönüş yolunu güç akımının geçtiği yoldan ayırmaktır: sürücünün toprağı (veya izole sürücüde çıkış tarafı referansı) FET'in source'una <b>kalıba en yakın noktadan</b>, ayrı bir bağlantıyla döner. Bu bağlantıya <b>Kelvin source</b> denir.</p>
+<figure>
+<pre class="sch">
+B 0,0 2,3 "Gate|sürücü"
+T 1.8,1.1 "OUT" s=10 a=end c=gray
+T 1.8,2.1 "GND" s=10 a=end c=gray
+R 2,1 4,1 "R_{g}"
+NMOS 5,1 "Q" bd
+W 5,0 5,-0.6
+PORT 5,-0.6 "yükten (i_{D})"
+DOT 5,2
+L 5,2 5,4 "L_{s}" c=acc
+W 5,4 5,4.3
+G 5,4.3
+T 5.3,4.6 "güç toprağı" s=11 a=start c=gray
+W 2,2 5,2 c=blue
+T 3.5,2.4 "Kelvin source dönüşü" s=11 c=blue
+W 1,3 1,3.3
+G 1,3.3
+</pre>
+<figcaption><b>Şekil 2.</b> Kelvin source bağlantısı. Gate döngüsü (sürücü → R<sub>g</sub> → gate → source → mavi dönüş) güç akımının geçtiği L<sub>s</sub>'yi (kırmızı) içermez; böylece L<sub>s</sub>·di/dt gate gerilimine eklenmez. Sürücü toprağının güç toprağına bağlantısı ayrıca tek noktadan yapılır (Not 6).</figcaption>
+</figure>
+<ul>
+<li><b>Ayrı Kelvin pinli paketler:</b> TO-247-4, D<sup>2</sup>PAK-7, TOLL, LFPAK88 ve çoğu GaN paketi ayrı bir “source sense” (Kelvin) pini sunar. SiC ve GaN ile hızlı anahtarlamada standart tercihtir.</li>
+<li><b>Kelvin pini yoksa:</b> Gate dönüş izini source pad'inin <b>kendisinden</b>, güç akımı yolundan ayrı ve güç akımının source pad'ine girmeden önceki noktadan alın. Güç akımı ile gate dönüşünün ortak olduğu yolu en kısa tutun.</li>
+<li>Kelvin bağlantısında güç toprağı ile sürücü toprağı iki yerden birleşmiş olur; bu yüzden sürücü toprağını güç toprağına ayrıca geniş bir düzlemle bağlamayın, ya küçük bir direnç/ferrit ya da tek noktadan bağlayın (sürücünün datasheet önerisine uyun).</li>
+</ul>
+
+<h2>5. Layout kuralları</h2>
+<ol>
+<li><b>Sürücü FET'e yakın:</b> Gate izinin uzunluğu ideal olarak &lt; 10 mm. Uzun gate izi gerekiyorsa sürücüyü taşıyın, PWM sinyalini (düşük akımlı, mantık seviyesi) uzatın.</li>
+<li><b>Gidiş ve dönüş birlikte:</b> Gate izi ile dönüş izi (source/Kelvin) yan yana veya üst üste (komşu katmanlarda) gitmeli. Döngü alanı = endüktans. Gate izi altındaki katmanda bir “dönüş” bakırı olmalı.</li>
+<li><b>R<sub>g</sub> FET'in yanında:</b> Direnç, sönümleme ve paralel FET'ler arası salınımı önleme işini FET'e yakınken daha iyi yapar.</li>
+<li><b>Sürücü dekuplajı:</b> Sürücünün VDD–GND pinlerine doğrudan 1 µF + 100 nF MLCC. Gate'e verilen 2–4 A'lik tepe akımları buradan gelir; bu döngü de bir “mini hot loop”tur.</li>
+<li><b>Gürültülü alanlardan uzak:</b> Gate izini hot loop'un ve anahtar düğümünün üzerinden geçirmeyin; özellikle <b>alt FET'in</b> gate izi SW bakırının yanından geçerse C·dv/dt ile kuplaj olur (Aşama 1 Not 3, Miller kaynaklı iletim).</li>
+<li><b>Ferrit boncuk</b> gate yolunda genellikle önerilmez (doyar, kestirilemez); salınım sorunu layout ve R<sub>g</sub> ile çözülmeli.</li>
+</ol>
+
+<h2>6. Yüksek taraf ve izole sürücüler</h2>
+<ul>
+<li><b>Yüksek taraf (bootstrap):</b> Üst FET'in gate döngüsünün referansı anahtar düğümüdür. HO izi ile HS izi bir çift olarak birlikte gitmeli; HS izi <b>doğrudan üst FET'in source pad'ine</b> bağlanmalı (güç yolundaki bir noktaya değil). Bootstrap kondansatörü HB–HS pinlerinin dibinde.</li>
+<li><b>İzole sürücü:</b> Yalıtım bariyerinin iki tarafındaki bakırlar arasında creepage/clearance mesafesini koruyun (Not 2); bariyerin altından hiçbir katmanda bakır geçirmeyin. Çıkış tarafı beslemesi (izole DC-DC) ve dekuplajı sürücünün yanında olmalı.</li>
+<li><b>CMTI (common-mode transient immunity):</b> Anahtar düğümünün dv/dt'si, bariyerin kapasitesi üzerinden primer tarafa akım enjekte eder. Seçilen sürücünün CMTI değeri (örn. ≥ 100 V/ns) uygulamanın dv/dt'sinden büyük olmalı; bariyer üzerindeki parazitik kapasiteyi büyüten bakır alanlardan kaçının.</li>
+<li><b>Negatif kapama gerilimi:</b> SiC ve IGBT'de kapamada −3…−5 V uygulanması, Miller kaynaklı istem dışı iletime karşı ek pay sağlar.</li>
+</ul>
+
+<h2>7. Paralel FET'ler</h2>
+<p>Akım tek bir FET'in kapasitesini aştığında FET'ler paralel bağlanır (P10, P12). Statik akım paylaşımı R<sub>DS(on)</sub>'un pozitif sıcaklık katsayısı sayesinde kendiliğinden dengelenir; <b>dinamik paylaşım</b> (anahtarlama anlarında) ise V<sub>th</sub> farklarına ve layout simetrisine bağlıdır.</p>
+<ul>
+<li>Her FET'e <b>ayrı gate direnci</b> (2–10 Ω). Gate'leri doğrudan birbirine bağlamak, FET'ler arasında yüksek frekanslı salınıma (parazitik osilasyon) yol açabilir.</li>
+<li>Güç yolları (drain ve source) ve gate yolları <b>simetrik</b> olmalı: her FET'in hot loop'a ve sürücüye uzaklığı aynı.</li>
+<li>Kelvin bağlantılarını her FET'ten ayrı alıp sürücüde birleştirin; gerekiyorsa her Kelvin koluna küçük bir direnç (≈ 1 Ω) koyarak FET'ler arası dolaşım akımını sınırlayın.</li>
+<li>FET'leri ısıl olarak birbirine bağlayın (aynı soğutucu/bakır), böylece sıcaklıkları birbirine yakın kalır.</li>
+</ul>
+<div class="kutu ge"><b>Güç elektroniği bağlantısı — V<sub>GS</sub> ölçümü</b>
+Alt FET'in V<sub>GS</sub>'sini kısa toprak yayıyla ölçebilirsiniz. Üst FET'inkini ise asla pasif probun toprağını anahtar düğümüne bağlayarak ölçmeyin: osiloskop toprağı üzerinden kısa devre olur veya ölçüm ortak mod gürültüsüyle anlamsızlaşır. Yüksek CMRR'li diferansiyel prob veya optik izoleli prob gerekir (Aşama 0, Not 5).</div>
+
+<div class="alistirma">
+<h2>8. Alıştırmalar</h2>
+<ol>
+<li>C<sub>iss</sub> = 4 nF olan bir FET'i 20 mm uzaktaki sürücüyle (L<sub>g</sub> ≈ 20 nH) sürüyorsunuz. Kritik sönüm için toplam gate direnci ne olmalı? Sürücüyü 5 mm'ye yaklaştırırsanız?</li>
+<li>LTspice'ta Şekil 1'deki devreyi kurup üç direnç değeri için V<sub>GS</sub>'yi simüle edin; sonra Miller etkisini görmek için gerçek bir FET modeli kullanın.</li>
+<li>TO-247-3 ve TO-247-4 paketli aynı SiC FET'in datasheet'lerinde anahtarlama enerjilerini (E<sub>on</sub>, E<sub>off</sub>) karşılaştırın. Fark nereden geliyor?</li>
+<li>P10 için iki paralel FET'li bir yarım köprü bacağının yerleşimini çizin: gate dirençleri, Kelvin dönüşleri ve simetri.</li>
+<li>Bir izole gate sürücünün datasheet'inden CMTI, creepage ve önerilen layout'u okuyun; P12'deki dv/dt ile karşılaştırın.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>Fundamentals of MOSFET and IGBT Gate Driver Circuits</i></b> (SLUA618, L. Balogh): gate döngüsü, R<sub>g</sub> seçimi, yüksek taraf sürüş.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Infineon — TO-247-4 / Kelvin source</b> uygulama notları: ortak kaynak endüktansının anahtarlama kaybına etkisi.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>ROHM / Wolfspeed — SiC MOSFET gate sürüşü ve köprü devrelerinde V<sub>GS</sub> davranışı</b> uygulama notları.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Analog Devices / TI — izole gate sürücü layout rehberleri</b> (CMTI, creepage, besleme dekuplajı).</li>
+<li><span class="tur a">UYG. NOTU</span> <b>EPC / GaN Systems (Infineon) — GaN gate sürüş ve layout</b> notları.</li>
+<li><span class="tur v">VİDEO</span> <b>Sam Ben-Yaakov</b>: gate sürüş ve paralel MOSFET dersleri.</li>
+</ul>
+</div>
+
+</body></html>

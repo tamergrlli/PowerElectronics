@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/02_PCB_Tasarımı/02_Standartlar_IPC_IEC/Standartlar_IPC_IEC.pdf">
+<meta name="footer" content="Aşama 2–3 — PCB Tasarımı">
+<title>Standartlar: IPC ve IEC</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 2 · PCB Tasarımı · Not 2</div>
+  <h1>Standartlar: İz Genişliği, Yalıtım Mesafeleri ve DFM</h1>
+  <p class="ozet">Bir izin ne kadar akım taşıyabileceği (IPC-2221/2152), iz üzerindeki gerilim düşümü, yüksek gerilimde iletkenler arasında bırakılması gereken hava ve yüzey mesafeleri (IEC 60664-1, IEC 62368-1, IPC-2221) ve üretilebilirlik (DFM/DFA) kuralları.</p>
+  <div class="bilgi">Ön koşul: Not 1 · Kullanıldığı projeler: tüm kartlar; yüksek gerilim için P7, P12, P14</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>İz genişliği ve akım: IPC-2221 / 2152</li>
+  <li>İz direnci ve gerilim düşümü</li>
+  <li>Clearance ve creepage kavramları</li>
+  <li>Yalıtım mesafesini belirleyen etkenler</li>
+  <li>Temsili mesafe tabloları</li>
+  <li>Mesafeyi artırma yöntemleri</li>
+  <li>DFM / DFA kuralları</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<div class="kutu uyari"><b>Önemli</b>
+Bu not standartların <b>mantığını</b> anlatır. Tablolardaki sayılar temsilidir; güvenlik gerektiren bir üründe (şebekeye bağlı, insanın dokunabileceği) değerleri <b>standardın güncel sürümünden</b> okuyun ve ürünün tabi olduğu ürün standardını (IEC 62368-1, IEC 61010-1, IEC 60335 vb.) esas alın.</div>
+
+<h2>1. İz genişliği ve akım: IPC-2221 / 2152</h2>
+<p>İzden akım geçince <span class="m">I<sup>2</sup>R</span> kadar ısı üretilir; iz, ısının yayılabildiği hızda soğur. Standartlar, belirli bir sıcaklık artışı (ΔT) için gereken kesit alanını verir. Eski <b>IPC-2221</b> deneysel formülü hâlâ yaygın kullanılır:</p>
+<div class="eq">I = k · ΔT<sup>0,44</sup> · A<sup>0,725</sup> &nbsp;&nbsp; (I: A, ΔT: °C, A: mil², k = 0,048 dış katman, k = 0,024 iç katman)<span class="no">(1)</span></div>
+<p>1 oz bakır = 35 µm = 1,38 mil kalınlıktadır. Yeni standart <b>IPC-2152</b> çok daha fazla ölçüme dayanır ve şunu gösterir: iç katmanlar IPC-2221'in söylediği kadar kötü değildir, kart kalınlığı, yakındaki bakır düzlemler ve kartın montaj şekli sıcaklığı izin kendisinden daha çok etkiler. IPC-2152 tablolarını kullanan çevrimiçi hesaplayıcılar (Saturn PCB Toolkit vb.) pratikte en kolay yoldur.</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,5],"y":[0,16],"xlabel":"iz genişliği (mm)","ylabel":"akım (A)","h":200,"w":540,"ystep":2,
+ "curves":[
+  {"expr":"0.048*20**0.44*((x/0.0254)*2.756)**0.725","label":"2 oz, dış katman, ΔT = 20 °C"},
+  {"expr":"0.048*20**0.44*((x/0.0254)*1.378)**0.725","label":"1 oz, dış katman, ΔT = 20 °C"},
+  {"expr":"0.048*10**0.44*((x/0.0254)*1.378)**0.725","label":"1 oz, dış katman, ΔT = 10 °C","dash":"6 4"},
+  {"expr":"0.024*20**0.44*((x/0.0254)*1.378)**0.725","label":"1 oz, iç katman, ΔT = 20 °C (IPC-2221, muhafazakâr)","dash":"2 3"}
+ ],"marks":[{"dot":[0.9,3.0],"color":"#c0392b"},{"text":"● 3 A → 0,9 mm (1 oz, 20 °C)","x":1.5,"y":0.9,"a":"start","s":11,"color":"#c0392b"}],"legend":"tl"}
+</pre>
+<figcaption><b>Şekil 1.</b> IPC-2221 formülüyle iz akım kapasitesi. 1 oz dış katmanda 3 A için ΔT = 20 °C'de ≈ 0,9 mm gerekir.</figcaption>
+</figure>
+<div class="kutu not"><b>Pratik kurallar</b>
+<ul>
+<li>Güç kartlarında yüksek akımı ince izlerle değil <b>bakır alanlarla</b> (polygon/zone) taşıyın; birden fazla katmanı paralel kullanıp via dizileriyle bağlayın.</li>
+<li>İzin en dar noktası belirleyicidir: pad girişleri, via'lar ve konnektör pinleri çoğu zaman izin kendisinden önce ısınır.</li>
+<li>ΔT = 10–20 °C hedefleyin; ortam sıcaklığı yüksek kutularda toplam sıcaklık FR-4'ün sınırına (T<sub>g</sub> ≈ 130–150 °C, sürekli çalışma ≈ 105–130 °C) yaklaşmamalı.</li>
+</ul></div>
+
+<h2>2. İz direnci ve gerilim düşümü</h2>
+<p>Bakır plakanın direnci, kare başına direnç (sheet resistance) ile kolayca hesaplanır: <span class="m">R<sub>□</sub> = ρ / t</span>. 25 °C'de bakır için ρ = 1,72·10<sup>−8</sup> Ω·m:</p>
+<table>
+<tr><th>Bakır kalınlığı</th><th>t</th><th>R<sub>□</sub> (25 °C)</th></tr>
+<tr><td>0,5 oz</td><td>17,5 µm</td><td>≈ 1,0 mΩ/□</td></tr>
+<tr><td>1 oz</td><td>35 µm</td><td>≈ 0,49 mΩ/□</td></tr>
+<tr><td>2 oz</td><td>70 µm</td><td>≈ 0,25 mΩ/□</td></tr>
+<tr><td>3 oz</td><td>105 µm</td><td>≈ 0,16 mΩ/□</td></tr>
+</table>
+<div class="eq">R = R<sub>□</sub> · \frac{L}{w} &nbsp;&nbsp; (kare sayısı = uzunluk / genişlik), &nbsp;&nbsp; R(T) = R<sub>25</sub>[1 + 0,0039 (T − 25)]</div>
+<div class="kutu ornek"><b>Örnek: 50 mm'lik güç izi</b>
+1 oz, 1 mm genişlik, 50 mm uzunluk: 50 kare → <span class="m">R = 50 · 0,49 mΩ = 25 mΩ</span>. 3 A'de <span class="m">75 mV</span> düşüm ve <span class="m">0,22 W</span> kayıp. Dönüş yolu da (toprak) aynı uzunluktaysa toplam 150 mV olur: 5 V'luk çıkışta %3'lük hata. Bu yüzden geri besleme gerilimi yükün dibinden (remote sense) veya en azından çıkış kondansatöründen alınır. Aynı izi 5 mm genişlik ve 2 oz yaparsak R = 2,5 mΩ olur.</div>
+
+<h2>3. Clearance ve creepage kavramları</h2>
+<figure>
+<svg viewBox="0 0 560 170" width="560" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif" font-size="13">
+  <rect x="20" y="110" width="520" height="40" fill="#e9efe3" stroke="#8a8a8a"/>
+  <text x="280" y="136" text-anchor="middle" fill="#555">PCB (FR-4)</text>
+  <rect x="60" y="94" width="120" height="16" fill="#d68910"/>
+  <rect x="380" y="94" width="120" height="16" fill="#d68910"/>
+  <rect x="110" y="40" width="60" height="54" fill="#cfd8e6" stroke="#1f5fa8"/>
+  <text x="140" y="71" text-anchor="middle" fill="#1f5fa8" font-size="12">iletken A</text>
+  <rect x="390" y="40" width="60" height="54" fill="#cfd8e6" stroke="#1f5fa8"/>
+  <text x="420" y="71" text-anchor="middle" fill="#1f5fa8" font-size="12">iletken B</text>
+  <line x1="170" y1="44" x2="390" y2="44" stroke="#1f5fa8" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="280" y="34" text-anchor="middle" fill="#1f5fa8">clearance (havadan en kısa yol)</text>
+  <polyline points="180,108 380,108" fill="none" stroke="#c0392b" stroke-width="2.5"/>
+  <text x="280" y="100" text-anchor="middle" fill="#c0392b">creepage (yüzey boyunca)</text>
+</svg>
+<figcaption><b>Şekil 2.</b> Clearance (hava mesafesi) ve creepage (yüzey yolu). Bu basit durumda iki mesafe yaklaşık eşittir; yarık veya bariyer eklendiğinde creepage uzar.</figcaption>
+</figure>
+<ul>
+<li><b>Clearance (hava mesafesi):</b> İki iletken arasındaki havadan en kısa mesafe. <b>Darbe gerilimlerine</b> (yıldırım, anahtarlama surge'ü) karşı hava kırılmasını önler. Tepe gerilime ve aşırı gerilim kategorisine göre belirlenir.</li>
+<li><b>Creepage (yüzey mesafesi):</b> İki iletken arasında yalıtkan yüzey boyunca en kısa yol. Uzun süreli <b>çalışma geriliminde</b> yüzeyde kirlilik ve nemle oluşan iz (tracking) ve yüzey kaçağına karşıdır. RMS çalışma gerilimine, kirlilik derecesine ve malzemenin CTI değerine göre belirlenir.</li>
+<li>Creepage her zaman en az clearance kadar olmalıdır.</li>
+</ul>
+
+<h2>4. Yalıtım mesafesini belirleyen etkenler</h2>
+<table>
+<tr><th>Etken</th><th>Anlamı</th><th>Etkilediği</th></tr>
+<tr><td>Çalışma gerilimi</td><td>Normal çalışmada iki iletken arasındaki en yüksek RMS (ve tepe) gerilim</td><td>Creepage</td></tr>
+<tr><td>Aşırı gerilim kategorisi (OVC I–IV)</td><td>Cihazın şebekeye bağlanma noktası; OVC II tipik prize takılan cihaz. Darbe dayanım gerilimini belirler (230 V şebekede OVC II → 2,5 kV)</td><td>Clearance</td></tr>
+<tr><td>Kirlilik derecesi (PD 1–4)</td><td>PD1: kapalı/kaplanmış; PD2: normal ofis/ev (yoğuşma ara sıra); PD3: endüstriyel, iletken kirlilik</td><td>Creepage, clearance</td></tr>
+<tr><td>Malzeme grubu (CTI)</td><td>Yüzeyin iz oluşumuna direnci. Standart FR-4 çoğunlukla <b>grup IIIa/IIIb</b> (CTI 175–400); yüksek CTI'li laminat (≥ 600, grup I) mesafeyi azaltır</td><td>Creepage</td></tr>
+<tr><td>Yalıtım türü</td><td>Fonksiyonel, <b>temel</b> (basic), ek (supplementary), <b>takviyeli</b> (reinforced) = çift. Kullanıcıya dokunabilen devreyi şebekeden ayıran yalıtım takviyeli olmalıdır</td><td>Her ikisi (takviyeli ≈ 2 × temel)</td></tr>
+<tr><td>Rakım</td><td>2000 m üstünde hava ince, clearance artırılır</td><td>Clearance</td></tr>
+</table>
+
+<h2>5. Temsili mesafe tabloları</h2>
+<p><b>Creepage, temel yalıtım, PD2</b> (IEC 60664-1 yaklaşımı, temsili değerler):</p>
+<table>
+<tr><th>Çalışma gerilimi (RMS)</th><th>Malzeme grubu I (CTI ≥ 600)</th><th>Grup II (400–600)</th><th>Grup III (175–400, tipik FR-4)</th></tr>
+<tr><td>50 V</td><td>0,6 mm</td><td>0,85 mm</td><td>1,2 mm</td></tr>
+<tr><td>125 V</td><td>0,8 mm</td><td>1,1 mm</td><td>1,5 mm</td></tr>
+<tr><td>250 V</td><td>1,25 mm</td><td>1,8 mm</td><td>2,5 mm</td></tr>
+<tr><td>400 V</td><td>2,0 mm</td><td>2,8 mm</td><td>4,0 mm</td></tr>
+<tr><td>630 V</td><td>3,2 mm</td><td>4,5 mm</td><td>6,3 mm</td></tr>
+<tr><td>1000 V</td><td>5,0 mm</td><td>7,1 mm</td><td>10 mm</td></tr>
+</table>
+<p><b>Clearance</b>, temel yalıtım, PD2, homojen olmayan alan, 2000 m'ye kadar (temsili): darbe dayanımı 1,5 kV → 0,5 mm; 2,5 kV → 1,5 mm; 4 kV → 3,0 mm; 6 kV → 5,5 mm. Takviyeli yalıtımda bir üst darbe seviyesinin değeri kullanılır.</p>
+<p><b>Şebekeye bağlı olmayan iç devreler</b> (örn. 48 V DC bara ile kontrol devresi arası, fonksiyonel yalıtım) için IPC-2221'in iletken aralığı tablosu kullanılabilir: kaplamasız dış katmanda (B2) yaklaşık 31–150 V için 0,6 mm, 151–300 V için 1,25 mm, 301–500 V için 2,5 mm.</p>
+<div class="kutu ornek"><b>Örnek: P14 PFC (230 V AC → 400 V DC)</b>
+DC bara ile kontrol toprağı aynı potansiyelde değilse 400 V çalışma gerilimi, PD2 ve FR-4 (grup III) için fonksiyonel düzeyde ≥ 4 mm creepage gerekir. Kullanıcının dokunabileceği izole çıkışla şebeke tarafı arasında ise <b>takviyeli</b> yalıtım: creepage ve clearance ≈ 2 katı (≥ 8 mm creepage, ≥ 6 mm clearance düzeyi). Bu mesafeler genellikle transformatör, optokuplör ve izole sürücü gibi “köprü” parçaların gövde boyutlarını belirler: geniş gövdeli (SOIC-16W, 8 mm creepage) izolatör seçimi bu yüzdendir.</div>
+
+<h2>6. Mesafeyi artırma yöntemleri</h2>
+<ul>
+<li><b>Yarık (slot):</b> İletkenler arasına freze ile açılan yarık creepage yolunu uzatır (yol yarığın etrafından dolaşmak zorundadır). Standartlar, belirli bir genişliğin (PD2 için ~1 mm) altındaki yarıkları yok sayar.</li>
+<li><b>Konformal kaplama (conformal coating):</b> Kirlilik derecesini fiilen düşürür (PD1'e yaklaştırır); bazı standartlarda mesafe azaltılabilir. Kaplamanın kalitesi ve kontrolü gerektirir.</li>
+<li><b>Bileşen seçimi:</b> Geniş gövdeli optokuplör/izolatör, pinleri ayrık konnektör, yüksek gerilimde 1206 yerine 2512 veya seri bağlı dirençler (direnç gövdesi boyunca da creepage gerekir).</li>
+<li><b>İç katmanlar:</b> Katı yalıtım içinde kalan (iç katmanlar arası) mesafeler için “katı yalıtım” kuralları geçerlidir ve genellikle yüzeyden çok daha kısadır; ama via ve kart kenarı yüzeye çıkar.</li>
+<li><b>Bakırsız bölge (keep-out):</b> Tüm katmanlarda izolasyon bariyeri boyunca bakır bırakmayın; KiCad'de kural alanı (rule area) ve özel kural ile DRC'ye kontrol ettirin.</li>
+</ul>
+
+<h2>7. DFM / DFA kuralları</h2>
+<table>
+<tr><th>Konu</th><th>Kural</th><th>Neden?</th></tr>
+<tr><td>Halka (annular ring)</td><td>Via/delik etrafında ≥ 0,13–0,15 mm bakır</td><td>Delme toleransında kopukluk olmasın</td></tr>
+<tr><td>Solder mask köprüsü (dam)</td><td>İnce aralıklı pad'ler arasında ≥ 0,1 mm maske</td><td>Lehim köprüsü</td></tr>
+<tr><td>Pad içi via</td><td>Kapatılmış/doldurulmuş (filled &amp; capped) değilse pad'e koymayın</td><td>Lehim via'dan akar, bağlantı zayıflar</td></tr>
+<tr><td>Termal rölyef</td><td>Büyük bakıra bağlı THT pad'lerde</td><td>Lehimlenebilirlik (ısı kaçar)</td></tr>
+<tr><td>Fiducial</td><td>Panel ve kart üzerinde 2–3 adet, maskesiz 1 mm daire</td><td>Dizgi makinesinin konumlama referansı</td></tr>
+<tr><td>Parça aralığı</td><td>Uzun parçaların gölgesinde küçük parça bırakmayın; elle lehimleme için ≥ 1 mm</td><td>Montaj, onarım, AOI</td></tr>
+<tr><td>Test noktaları</td><td>Her güç rayında, kritik sinyallerde; ICT için ≥ 1 mm pad</td><td>Üretim testi, hata ayıklama</td></tr>
+<tr><td>Kart kenarı</td><td>Bakır ≥ 0,3–0,5 mm, parçalar ≥ 3 mm (V-cut/kopartma)</td><td>Panelden ayırırken MLCC çatlaması</td></tr>
+</table>
+<div class="kutu ge"><b>Güç elektroniği bağlantısı — MLCC çatlaması</b>
+Kart bükülmesi (panel ayırma, vida sıkma, konnektör takma) MLCC'leri çatlatır; çatlak MLCC zamanla kısa devre olabilir ve giriş kondansatörü kısa devresi yangın riskidir. Büyük MLCC'leri kart kenarına ve vida deliklerine dik değil paralel yerleştirin, kenardan uzak tutun; gerekirse “soft termination” veya “flex” tipleri seçin.</div>
+
+<div class="alistirma">
+<h2>8. Alıştırmalar</h2>
+<ol>
+<li>Formül (1) ile 1 oz dış katmanda 5 A ve 10 A için ΔT = 20 °C'de gereken iz genişliğini hesaplayın; sonucu IPC-2152 tabanlı bir hesaplayıcıyla karşılaştırın.</li>
+<li>2 oz, 3 mm genişlik, 80 mm uzunluğunda bir izin 70 °C'deki direncini ve 8 A'deki gerilim düşümünü bulun.</li>
+<li>230 V AC şebekede çalışan bir cihazda faz–nötr arasında ve faz ile kullanıcının dokunabileceği SELV çıkış arasında hangi yalıtım türleri gerekir? Sebebiyle açıklayın.</li>
+<li>Bir dijital izolatörün datasheet'inde “creepage / clearance / CTI / DTI” değerlerini bulun ve bu notla ilişkilendirin.</li>
+<li>P1 kartınızda bir DFM kontrolü yapın: halka, maske köprüsü, kenar mesafeleri ve test noktaları.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur a">STANDART</span> <b>IPC-2221 (genel PCB tasarımı), IPC-2152 (akım taşıma kapasitesi)</b>. IPC-2152'nin arka planı için Mike Jouppi'nin makaleleri.</li>
+<li><span class="tur a">STANDART</span> <b>IEC 60664-1</b> (yalıtım koordinasyonu) ve ürün standartları <b>IEC 62368-1</b> (bilgi ve iletişim teknolojisi/ses-görüntü), <b>IEC 61010-1</b> (ölçüm ve laboratuvar cihazları).</li>
+<li><span class="tur a">ARAÇ</span> <b>Saturn PCB Toolkit</b> (ücretsiz): iz genişliği (IPC-2152), via akımı, empedans, creepage hesapları.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI / Analog Devices — izolasyon ve creepage/clearance</b> uygulama notları (izolatör seçimi bağlamında iyi özetler).</li>
+<li><span class="tur v">VİDEO</span> <b>Robert Feranec ve Phil's Lab</b>: yüksek gerilim kartı tasarımı ve DFM üzerine videolar.</li>
+<li><span class="tur a">BELGE</span> <b>Eurocircuits / PCBWay DFM rehberleri</b>: üretici kabiliyetleri ve sık yapılan hatalar.</li>
+</ul>
+</div>
+
+</body></html>
