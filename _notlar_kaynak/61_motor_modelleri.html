@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/06_Motor_Sürücüleri/01_Motor_Modelleri/Motor_Modelleri.pdf">
+<meta name="footer" content="Aşama 6 — Motor Sürücüleri">
+<title>Motor Modelleri</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 6 · Motor Sürücüleri · Not 1</div>
+  <h1>Motor Modelleri</h1>
+  <p class="ozet">Sürücü tasarlamadan önce yükü tanımak gerekir. Bu not; fırçalı DC motorun elektriksel ve mekanik modelini, BLDC ile PMSM farkını, d-q eksen modelini, step ve asenkron motorları özetler. Parametrelerin (R, L, K<sub>e</sub>, K<sub>t</sub>, J, kutup çifti) laboratuvarda nasıl ölçüleceğini anlatır. P9'un DC motoru ve P10/P11'in 24 V BLDC motoru için sayısal modellerle biter. Sonraki notların tüm örnekleri bu iki motoru kullanır.</p>
+  <div class="bilgi">Ön koşul: Aşama 0 Not 1–3 (Laplace, RL devreleri) · İlgili: Not 6 (FOC), Aşama 3 (kontrol) · Kullanıldığı projeler: P9, P10, P11, P12</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Fırçalı DC motor</li>
+  <li>Zaman sabitleri ve transfer fonksiyonu</li>
+  <li>Moment-hız eğrisi ve çalışma bölgeleri</li>
+  <li>BLDC ve PMSM</li>
+  <li>d-q eksen modeli</li>
+  <li>Diğer motorlar: step ve asenkron</li>
+  <li>Parametre ölçümü</li>
+  <li>Örnek motorlar: P9 ve P10/P11</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Fırçalı DC motor</h2>
+<p>Elektriksel taraf bir R–L devresi ve hızla orantılı bir gerilim kaynağıdır (zıt EMK, back-EMF). Mekanik taraf, momentin akımla orantılı olduğu bir atalet + sürtünme sistemidir:</p>
+<figure>
+<pre class="sch">
+V 0,0 0,3 "V_{a}" alt
+W 0,0 0.6,0
+R 0.6,0 2.2,0 "R_{a}"
+L 2.2,0 3.8,0 "L_{a}"
+W 3.8,0 4.5,0
+V 4.5,0 4.5,3 "E = K_{e} ω"
+W 0,3 4.5,3
+A 0.9,0.6 1.9,0.6 "i_{a}" c=blue
+T 7.2,1.1 "T_{e} = K_{t} i_{a}" s=13 c=acc a=start
+T 7.2,1.8 "J dω/dt = T_{e} − T_{L} − B ω" s=13 c=acc a=start
+</pre>
+<figcaption><b>Şekil 1.</b> Fırçalı DC motorun eşdeğer devresi ve hareket denklemi.</figcaption>
+</figure>
+<div class="eq">V<sub>a</sub> = R<sub>a</sub> i<sub>a</sub> + L<sub>a</sub> \frac{di<sub>a</sub>}{dt} + K<sub>e</sub> ω, &nbsp;&nbsp;&nbsp;&nbsp; J \frac{dω}{dt} = K<sub>t</sub> i<sub>a</sub> − B ω − T<sub>L</sub></div>
+<ul>
+<li><b>K<sub>e</sub></b> (V/(rad/s)) ve <b>K<sub>t</sub></b> (Nm/A) SI birimlerinde <b>sayısal olarak eşittir</b> (enerji korunumu: <span class="m">E i = T ω</span>). Datasheet'lerde K<sub>e</sub> çoğunlukla V/krpm verilir: <span class="m">K<sub>e</sub>[V/(rad/s)] = K<sub>e</sub>[V/krpm] / 104,7</span>.</li>
+<li>Akım ↔ moment, gerilim ↔ hız. Bu yüzden motor kontrolü “iç döngü akım (moment), dış döngü hız” şeklinde kaskad kurulur (Not 6).</li>
+<li>Duruşta (ω = 0) akımı yalnızca R<sub>a</sub> sınırlar: <span class="m">I<sub>stall</sub> = V<sub>a</sub>/R<sub>a</sub></span>. Bu, nominal akımın 5–15 katıdır; sürücünün akım sınırı bu yüzden zorunludur.</li>
+</ul>
+
+<h2>2. Zaman sabitleri ve transfer fonksiyonu</h2>
+<p>B ihmal edilip Laplace alınırsa gerilimden hıza transfer fonksiyonu:</p>
+<div class="eq">\frac{ω(s)}{V<sub>a</sub>(s)} = \frac{1/K<sub>e</sub>}{τ<sub>m</sub> τ<sub>e</sub> s<sup>2</sup> + τ<sub>m</sub> s + 1}, &nbsp;&nbsp;&nbsp; τ<sub>e</sub> = \frac{L<sub>a</sub>}{R<sub>a</sub>}, &nbsp;&nbsp; τ<sub>m</sub> = \frac{J R<sub>a</sub>}{K<sub>e</sub> K<sub>t</sub>}</div>
+<ul>
+<li><b>τ<sub>e</sub></b> (elektriksel zaman sabiti): akımın ne kadar hızlı değişebileceği. Akım döngüsünün PI ayarı doğrudan R ve L'den yapılır (Not 6).</li>
+<li><b>τ<sub>m</sub></b> (mekanik zaman sabiti): hızın ne kadar hızlı değişebileceği. Yük ataleti eklendikçe büyür.</li>
+<li>Genellikle τ<sub>m</sub> ≫ τ<sub>e</sub>'dir (≥ 5 kat). Bu ayrım, akım ve hız döngülerinin ayrı ayrı tasarlanabilmesini sağlar.</li>
+</ul>
+
+<h2>3. Moment-hız eğrisi ve çalışma bölgeleri</h2>
+<p>Sürekli halde <span class="m">ω = (V<sub>a</sub> − R<sub>a</sub> I)/K<sub>e</sub></span>, <span class="m">T = K<sub>t</sub> I</span>: sabit gerilimde hız momentle doğrusal düşer.</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[-1,1],"y":[-5000,5000],"xlabel":"moment T (Nm)","ylabel":"hız (rpm)","h":220,"w":540,"ystep":2500,
+ "curves":[
+  {"expr":"(24-0.5*x/0.055)/0.055*60/2/pi","label":"V_{a} = +24 V"},
+  {"expr":"(12-0.5*x/0.055)/0.055*60/2/pi","label":"V_{a} = +12 V","dash":"6 4"},
+  {"expr":"(-24-0.5*x/0.055)/0.055*60/2/pi","label":"V_{a} = −24 V","color":"#2e8b57"}
+ ],
+ "marks":[{"vline":0,"color":"#777"},{"hline":0,"color":"#777"},
+  {"text":"I: motor (ileri)","x":0.55,"y":4300,"a":"middle"},{"text":"II: fren / rejenerasyon","x":-0.55,"y":4300,"a":"middle","color":"#c0392b"},
+  {"text":"III: motor (geri)","x":-0.55,"y":-4300,"a":"middle"},{"text":"IV: fren (geri)","x":0.55,"y":-4300,"a":"middle","color":"#c0392b"},
+  {"text":"+24 V","x":0.75,"y":3500,"a":"middle","color":"#1f5fa8"},{"text":"+12 V","x":0.75,"y":1400,"a":"middle","color":"#c0392b"},{"text":"−24 V","x":-0.75,"y":-2400,"a":"middle","color":"#2e8b57"},{"vline":0.22,"color":"#c0392b"},{"text":"nominal 0,22 Nm","x":0.24,"y":-1500,"a":"start","color":"#c0392b"}],"legend":"none"}
+</pre>
+<figcaption><b>Şekil 2.</b> P9 motorunun (Bölüm 8) moment-hız düzlemi. Sürücü dört bölgede de çalışabilmelidir. II. ve IV. bölgelerde (moment ile hız zıt yönde) motor jeneratör gibi çalışır ve enerji DC baraya geri akar (Not 4).</figcaption>
+</figure>
+
+<h2>4. BLDC ve PMSM</h2>
+<p>Fırçalı motorda komütasyonu fırçalar ve kolektör mekanik olarak yapar. Fırçasız motorda mıknatıslar rotordadır, sargılar statordadır; komütasyonu sürücü elektronik olarak yapar. Bunun için rotor konumunu bilmesi gerekir (Not 5).</p>
+<table>
+<tr><th></th><th>BLDC (trapez)</th><th>PMSM (sinüs)</th></tr>
+<tr><td>Zıt EMK dalga şekli</td><td>Trapez (her fazda 120° düz bölge)</td><td>Sinüs</td></tr>
+<tr><td>Uygun sürüş</td><td>6 adımlı (blok) komütasyon, iki faz iletimde</td><td>Sinüs PWM / FOC, üç faz sürekli iletimde</td></tr>
+<tr><td>Konum bilgisi</td><td>3 Hall sensörü (60° çözünürlük) yeterli</td><td>Enkoder/resolver ya da gözlemci</td></tr>
+<tr><td>Moment dalgalanması</td><td>Komütasyon anlarında belirgin</td><td>Düşük</td></tr>
+<tr><td>Tipik</td><td>Fan, pompa, ucuz tahrikler</td><td>Servo, çekiş, robot, e-bisiklet</td></tr>
+</table>
+<p>Pratikte ayrım bulanıktır: “BLDC” diye satılan motorların çoğu sinüse yakın EMK'ya sahiptir ve FOC ile çok iyi sürülür (P11).</p>
+<ul>
+<li><b>Kutup çifti p:</b> elektriksel açı ve frekans mekaniğin p katıdır: <span class="m">θ<sub>e</sub> = p θ<sub>m</sub></span>, <span class="m">f<sub>e</sub> = p · rpm/60</span>. Datasheet “8 kutup” diyorsa p = 4'tür.</li>
+<li><b>Akı bağı λ<sub>pm</sub>:</b> faz başına mıknatıs akısı (tepe). Faz EMK'sının tepe değeri <span class="m">E<sub>pk</sub> = λ<sub>pm</sub> ω<sub>e</sub></span>. Datasheet'teki hat-hat RMS K<sub>e</sub>'den: <span class="m">λ<sub>pm</sub> = K<sub>e,LL,rms</sub> \sqrt{2}/(\sqrt{3} ω<sub>e</sub>)</span> (K<sub>e</sub>'nin verildiği hızdaki ω<sub>e</sub> ile).</li>
+<li><b>Y ve Δ bağlantı:</b> küçük motorların çoğu Y bağlıdır; datasheet'teki R ve L genellikle <b>hat-hat</b> (iki faz seri) değerleridir: faz değeri yarısıdır.</li>
+</ul>
+
+<h2>5. d-q eksen modeli</h2>
+<p>Üç fazlı sinüs büyüklükleri, rotorla birlikte dönen bir eksen takımına (d: mıknatıs akısı yönü, q: ona dik) dönüştürülünce DC büyüklüklere dönüşür (dönüşümler Not 6'da). PMSM bu eksenlerde iki DC motor gibi görünür:</p>
+<div class="eq">v<sub>d</sub> = R<sub>s</sub> i<sub>d</sub> + L<sub>d</sub> \frac{di<sub>d</sub>}{dt} − ω<sub>e</sub> L<sub>q</sub> i<sub>q</sub>, &nbsp;&nbsp;&nbsp; v<sub>q</sub> = R<sub>s</sub> i<sub>q</sub> + L<sub>q</sub> \frac{di<sub>q</sub>}{dt} + ω<sub>e</sub> (L<sub>d</sub> i<sub>d</sub> + λ<sub>pm</sub>)</div>
+<div class="eq">T<sub>e</sub> = \frac{3}{2} p \left[λ<sub>pm</sub> i<sub>q</sub> + (L<sub>d</sub> − L<sub>q</sub>) i<sub>d</sub> i<sub>q</sub>\right]</div>
+<ul>
+<li>Yüzey mıknatıslı motorlarda (SPM) L<sub>d</sub> ≈ L<sub>q</sub>: moment yalnızca i<sub>q</sub> ile oluşur ve <span class="m">K<sub>t</sub> = 1,5 p λ<sub>pm</sub></span> (Nm / A tepe). En verimli çalışma <b>i<sub>d</sub> = 0</b>'dır.</li>
+<li>Gömülü mıknatıslı (IPM) motorlarda L<sub>q</sub> &gt; L<sub>d</sub>: negatif i<sub>d</sub> ek relüktans momenti üretir (MTPA).</li>
+<li><b>−ω<sub>e</sub>L<sub>q</sub>i<sub>q</sub></b> ve <b>+ω<sub>e</sub>L<sub>d</sub>i<sub>d</sub></b> terimleri eksenleri birbirine bağlar (çapraz kuplaj); yüksek hızda bunlar ileri besleme ile iptal edilir (Not 6).</li>
+<li>Yüksek hızda EMK bara gerilimine yaklaşınca negatif i<sub>d</sub> ile akı zayıflatma yapılır: <span class="m">ω<sub>e</sub>(L<sub>d</sub>i<sub>d</sub> + λ<sub>pm</sub>)</span> küçültülür.</li>
+</ul>
+
+<h2>6. Diğer motorlar: step ve asenkron</h2>
+<ul>
+<li><b>Step motor:</b> çok kutuplu (tipik 50 kutup çifti → 1,8°/adım) iki fazlı bir senkron motor. Açık çevrimde adım sayarak konumlanır; sürücü her faz için akım kontrollü bir H-köprüdür (mikroadım = iki fazda sinüs/kosinüs akım). Yük momenti aşılırsa adım kaçırır.</li>
+<li><b>Asenkron (ACIM):</b> rotorda mıknatıs yoktur; rotor akımı kaymayla (slip) indüklenir. Sağlam ve ucuzdur; endüstrinin beygiridir. V/f kontrolü ya da rotor akısı yönlendirmeli FOC ile sürülür (rotor akısı tahmini gerekir).</li>
+<li>Sürücü donanımı (3 fazlı inverter, gate sürücü, ölçüm, koruma) tüm üç fazlı motorlar için aynıdır; farklar kontrol yazılımındadır.</li>
+</ul>
+
+<h2>7. Parametre ölçümü</h2>
+<table>
+<tr><th>Parametre</th><th>Yöntem</th><th>Dikkat</th></tr>
+<tr><td>R (DC motor: R<sub>a</sub>; PMSM: hat-hat)</td><td>4 telli ohmmetre ya da sabit akım (ör. nominalin %50'si) verip gerilim ölçmek; rotoru kilitleyin</td><td>Fırça temas direnci akıma bağlıdır; sıcakken R ~%30 artar</td></tr>
+<tr><td>L</td><td>LCR metre (1 kHz), ya da gerilim basamağı verip akım eğiminden <span class="m">L = V/(di/dt)</span></td><td>PMSM'de L rotor konumuyla değişebilir (L<sub>d</sub>/L<sub>q</sub>); birkaç konumda ölçün. Doymayla akımda düşer</td></tr>
+<tr><td>K<sub>e</sub> (λ<sub>pm</sub>)</td><td>Motoru başka bir motorla (ya da elle, matkapla) döndürüp açık uç gerilimini ve frekansını osiloskopla ölçmek</td><td>PMSM'de hat-hat ölçüp faza dönüştürün; p'yi elektriksel frekans/mekanik hızdan bulun</td></tr>
+<tr><td>K<sub>t</sub></td><td>K<sub>e</sub>'den hesap (SI'da eşit; PMSM'de 1,5 p λ)</td><td>Doğrulama için kilitli rotorda akım–moment ölçümü</td></tr>
+<tr><td>J ve B</td><td>Sabit hızdan serbest yavaşlama (coast-down) eğrisi, ya da bilinen akım basamağıyla ivme ölçümü: <span class="m">J = K<sub>t</sub> I / (dω/dt)</span></td><td>Yük bağlıyken de ölçün: yük ataleti çoğu zaman baskındır</td></tr>
+<tr><td>p (kutup çifti)</td><td>Bir mekanik turdaki EMK periyodu sayısı</td><td>Hall sinyallerinden de sayılabilir</td></tr>
+</table>
+
+<h2>8. Örnek motorlar: P9 ve P10/P11</h2>
+<div class="ornek kutu"><b>P9: 24 V fırçalı DC motor (temsili parametreler)</b>
+<p>R<sub>a</sub> = 0,5 Ω, L<sub>a</sub> = 0,5 mH, K<sub>e</sub> = K<sub>t</sub> = 0,055 V/(rad/s) (= 5,76 V/krpm), J = 5·10<sup>−5</sup> kg·m² (yalnızca motor), nominal akım 4 A.</p>
+<ul>
+<li>τ<sub>e</sub> = 1 ms, τ<sub>m</sub> = J R/(K<sub>e</sub>K<sub>t</sub>) = 8,3 ms (oran ≈ 8: kaskad kontrole uygun).</li>
+<li>Boşta hız <span class="m">24/0,055 = 436 rad/s ≈ 4170 rpm</span>; nominal 4 A'de moment 0,22 Nm ve hız ≈ 3820 rpm.</li>
+<li><b>Duruş akımı 24 V/0,5 Ω = 48 A</b>: 10 A'lik P9 köprüsünü yakar. Akım sınırı yazılımda değil, donanım + akım döngüsünde olmalıdır (Not 6, Not 8).</li>
+<li>Kinetik enerji (4170 rpm, yalnızca motor): <span class="m">½ J ω<sup>2</sup> = 4,8 J</span>. Bu enerji frenlemede baraya döner (Not 4).</li>
+</ul>
+</div>
+<div class="ornek kutu"><b>P10/P11: 24 V BLDC/PMSM (temsili parametreler)</b>
+<p>p = 4 (8 kutup), Y bağlı, faz direnci R<sub>s</sub> = 0,1 Ω, faz endüktansı L<sub>s</sub> = L<sub>d</sub> = L<sub>q</sub> = 0,2 mH (SPM), K<sub>e</sub> = 4 V/krpm (hat-hat RMS), nominal 3000 rpm, 10 A RMS (20 A RMS kısa süreli).</p>
+<ul>
+<li><span class="m">λ<sub>pm</sub> = 4 · \sqrt{2}/(\sqrt{3} · 418,9 rad/s) = 7,8 mWb</span> (1000 rpm'de ω<sub>e</sub> = 4 · 104,7).</li>
+<li><span class="m">K<sub>t</sub> = 1,5 · 4 · 7,8 mWb = 0,047 Nm/A<sub>tepe</sub> = 0,066 Nm/A<sub>rms</sub></span> → nominal moment ≈ 0,66 Nm.</li>
+<li>3000 rpm'de: ω<sub>e</sub> = 1257 rad/s, f<sub>e</sub> = 200 Hz, faz EMK tepe = 9,8 V. Nominal akımda (i<sub>q</sub> = 14,1 A) gereken gerilim: <span class="m">v<sub>q</sub> = 9,8 + 1,4 = 11,2 V</span>, <span class="m">v<sub>d</sub> = −ω<sub>e</sub>L<sub>q</sub>i<sub>q</sub> = −3,6 V</span> → |v| = 11,8 V tepe. 24 V barada SVPWM ile ulaşılabilecek en büyük faz gerilimi <span class="m">24/\sqrt{3} = 13,9 V</span>: <b>%15 pay var</b>. Sinüs PWM'in sınırı (12 V) neredeyse aşılıyor: SVPWM'in değeri burada görülür (Not 6).</li>
+<li>%10 hızda (300 rpm) EMK tepe değeri yalnızca ≈ 1 V: sensörsüz kontrolün düşük hızdaki zorluğu (Not 7).</li>
+</ul>
+</div>
+
+<div class="kutu uyari"><b>Sık yapılan hatalar</b>
+<ul>
+<li>Datasheet'teki hat-hat R ve L'yi faz değeri sanmak (2 kat hata) ya da K<sub>e</sub>'nin RMS/tepe, faz/hat-hat tanımını karıştırmak (√2 ve √3 katları).</li>
+<li>Kutup sayısı ile kutup çiftini karıştırmak: elektriksel açı iki kat hatalı olur, FOC çalışmaz.</li>
+<li>J'yi yalnızca motorun ataleti olarak almak; yük ataleti hız döngüsü kazancını ve frenleme enerjisini belirler.</li>
+<li>Akım sınırını “motor nominal akımı” olarak düşünüp duruş ve hızlanma anlarını unutmak.</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>9. Alıştırmalar</h2>
+<ol>
+<li>P9 motorunun 24 V basamak girişine hız ve akım yanıtını (B = 0, T<sub>L</sub> = 0) hesaplayın; akımın tepe değeri nedir? LTspice ya da Python ile simüle edin.</li>
+<li>Kendi motorunuzun R, L, K<sub>e</sub> ve p değerlerini Bölüm 7'deki yöntemlerle ölçün ve datasheet ile karşılaştırın.</li>
+<li>P10 motoru 24 V barada en fazla kaç rpm'e akı zayıflatmadan ulaşır (nominal akımda, SVPWM ile)?</li>
+<li>d-q denklemlerinden sürekli halde i<sub>d</sub> = 0 için güç dengesini yazın ve <span class="m">P = T ω<sub>m</sub></span> ile tutarlılığını gösterin.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">KİTAP</span> <b>Austin Hughes &amp; Bill Drury — <i>Electric Motors and Drives</i></b>: sezgisel ve sade; tüm motor türleri. Giriş için en iyisi.</li>
+<li><span class="tur k">KİTAP</span> <b>R. Krishnan — <i>Permanent Magnet Synchronous and Brushless DC Motor Drives</i></b>: d-q modeli ve kontrol, ileri seviye.</li>
+<li><span class="tur k">KİTAP</span> <b>Ned Mohan — <i>Electric Drives: An Integrative Approach</i></b>: kısa ve sistematik; uzay vektörleri.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI ve ST motor parametre ölçüm notları</b> (InstaSPIN motor tanımlama, ST MCSDK Motor Profiler): otomatik parametre tanımlamanın mantığı.</li>
+</ul>
+</div>
+
+</body></html>

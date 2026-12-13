@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/06_Motor_Sürücüleri/06_Komütasyon_ve_FOC/Komütasyon_ve_FOC.pdf">
+<meta name="footer" content="Aşama 6 — Motor Sürücüleri">
+<title>Komütasyon ve FOC</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 6 · Motor Sürücüleri · Not 6</div>
+  <h1>Komütasyon ve FOC</h1>
+  <p class="ozet">Fırçasız bir motoru döndürmenin iki yolu var: 6 adımlı (trapez) komütasyon ve alan yönlendirmeli kontrol (FOC). Bu not; 6 adımı, Clarke ve Park dönüşümlerini, d-q akım döngülerinin R ve L'den doğrudan ayarlanmasını, çapraz kuplaj ileri beslemesini, SVPWM'i, hız döngüsünü, akı zayıflatmayı ve FOC yazılımının kesme içindeki akışını anlatır. P11'in kazançlarıyla ve ilk çalıştırma sırasıyla biter. Aynı akım döngüsü tasarımı P9'un fırçalı DC motoruna da uygulanır.</p>
+  <div class="bilgi">Ön koşul: Not 1, 2, 5; Aşama 3 (PI, Bode, faz payı) · İlgili: Not 7 (sensörsüz) · Kullanıldığı projeler: P9, P10, P11</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>6 adımlı komütasyon</li>
+  <li>Neden FOC?</li>
+  <li>Clarke ve Park dönüşümleri</li>
+  <li>FOC blok diyagramı</li>
+  <li>Akım döngüsü tasarımı</li>
+  <li>SVPWM</li>
+  <li>Hız döngüsü</li>
+  <li>Akı zayıflatma ve MTPA</li>
+  <li>Yazılım akışı ve ilk çalıştırma</li>
+  <li>Tasarım örneği: P11 kazançları</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. 6 adımlı komütasyon</h2>
+<p>Trapez EMK'lı bir motorda her an iki faz iletimde, üçüncüsü açıktır. Akım, EMK'nın düz bölgesinde (120°) sabit tutulursa moment de sabittir. Hangi iki fazın süreceği, Hall durumuna göre bir tablodan seçilir (Not 5, Bölüm 5).</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,360],"y":[-1.3,1.9],"xlabel":"elektriksel açı θ_{e} (°)","ylabel":"normalize","h":190,"w":560,"ystep":0.5,"xstep":60,
+ "curves":[
+  {"expr":"max(-1,min(1,3*2/pi*asin(sin(x*pi/180))))","label":"e_{a}"},
+  {"expr":"max(-1,min(1,3*2/pi*asin(sin(x*pi/180-2.0944))))","label":"e_{b}","color":"#888","dash":"5 4"},
+  {"expr":"1.15 if sin(x*pi/180)>0.5 else (-1.15 if sin(x*pi/180)<-0.5 else 0)","label":"i_{a} (ideal)","color":"#c0392b"}
+ ],"marks":[{"hline":0,"color":"#999"}],"legend":"tr"}
+</pre>
+<figcaption><b>Şekil 1.</b> 6 adımlı komütasyon: a fazının akımı, EMK'sının düz bölgesinde (30°–150°) pozitif, 210°–330°'de negatif blok akımdır; arada faz açıktır (60°'lik boşluklar). Her 60°'de bir komütasyon olur.</figcaption>
+</figure>
+<ul>
+<li><b>Akım kontrolü:</b> iletimdeki iki faz seri olduğundan tek bir akım (bara akımı ya da iletimdeki fazın shunt'ı) ölçülür ve PI ile PWM duty'si ayarlanır. P10'un ilk hedefi budur.</li>
+<li><b>PWM şeması:</b> en yaygını iletimdeki üst FET'i PWM'lemek, alt FET'i sürekli açık tutmak (ya da komplementer PWM: senkron doğrultma gibi, gövde diyot kaybı yok). Not 3'teki bootstrap kısıtına dikkat.</li>
+<li><b>Moment dalgalanması:</b> komütasyon anında giden fazın akımı sönerken gelen fazınki yükselir; iki eğim eşit değilse moment çöker ya da sıçrar (özellikle yüksek hızda). Açık fazın EMK'sı sensörsüz 6 adımda konum bilgisi olarak kullanılır (Not 7).</li>
+</ul>
+
+<h2>2. Neden FOC?</h2>
+<p>6 adım basit ve hızlıdır, ama sinüs EMK'lı motorlarda moment dalgalanması yaratır ve verimi düşüktür. FOC, akım vektörünü her an rotor akısına dik (q ekseni) tutarak fırçalı DC motorun davranışını taklit eder: <b>i<sub>q</sub> momenti, i<sub>d</sub> akıyı</b> ayrı ayrı kontrol eder. Sonuç: düzgün moment, sessiz çalışma, en iyi verim, akı zayıflatma ve hassas pozisyon kontrolü.</p>
+
+<h2>3. Clarke ve Park dönüşümleri</h2>
+<div class="eq"><b>Clarke</b> (abc → αβ, genlik koruyan): &nbsp; i<sub>α</sub> = i<sub>a</sub>, &nbsp;&nbsp; i<sub>β</sub> = \frac{i<sub>a</sub> + 2 i<sub>b</sub>}{\sqrt{3}} &nbsp;&nbsp; (i<sub>a</sub> + i<sub>b</sub> + i<sub>c</sub> = 0)</div>
+<div class="eq"><b>Park</b> (αβ → dq): &nbsp; i<sub>d</sub> = i<sub>α</sub> \cos θ<sub>e</sub> + i<sub>β</sub> \sin θ<sub>e</sub>, &nbsp;&nbsp; i<sub>q</sub> = −i<sub>α</sub> \sin θ<sub>e</sub> + i<sub>β</sub> \cos θ<sub>e</sub></div>
+<div class="eq"><b>Ters Park</b>: &nbsp; v<sub>α</sub> = v<sub>d</sub> \cos θ<sub>e</sub> − v<sub>q</sub> \sin θ<sub>e</sub>, &nbsp;&nbsp; v<sub>β</sub> = v<sub>d</sub> \sin θ<sub>e</sub> + v<sub>q</sub> \cos θ<sub>e</sub></div>
+<ul>
+<li>Genlik koruyan (2/3 katsayılı) dönüşümde dq büyüklükleri faz tepe değerlerine eşittir; moment formülündeki 3/2 çarpanı buradan gelir (Not 1). Güç koruyan (√(2/3)) versiyonla karıştırmayın.</li>
+<li>Sürekli halde, doğru θ<sub>e</sub> ile, i<sub>d</sub> ve i<sub>q</sub> <b>DC</b>'dir: PI denetleyiciler sıfır sürekli hal hatasıyla izler. abc'de sinüs izleyen bir PI bunu yapamaz (faz gecikmesi).</li>
+<li>sin/cos'u her kesmede bir kez hesaplayın (ya da tablo/CORDIC); Park ve ters Park aynı değerleri kullanır.</li>
+</ul>
+
+<h2>4. FOC blok diyagramı</h2>
+<figure>
+<pre class="sch">
+A -1.2,0.5 0,0.5 "ω*"
+B 0,0 1.6,1 "PI_{ω}" c=blue
+A 1.6,0.5 2.8,0.5 "i_{q}*"
+B 2.8,0 4.4,1 "PI_{q}" c=blue
+A 1.4,2.1 2.8,2.1 "i_{d}*"
+B 2.8,1.6 4.4,2.6 "PI_{d}" c=blue
+A 4.4,0.5 5.4,0.5 "v_{q}"
+A 4.4,2.1 5.4,2.1 "v_{d}"
+B 5.4,0 7,2.6 "ters|Park"
+A 7,1.3 8,1.3 ""
+B 8,0 9.6,2.6 "SVPWM"
+A 9.6,1.3 10.6,1.3 ""
+B 10.6,0 12.4,2.6 "inverter|+ motor" c=gray
+A 11.5,2.6 11.5,3.6 "i_{a}, i_{b}"
+B 10.6,3.6 12.4,4.6 "ADC" c=gray
+A 10.6,4.1 9.6,4.1 ""
+B 8,3.6 9.6,4.6 "Clarke"
+A 8,4.1 7,4.1 "i_{αβ}"
+B 5.4,3.6 7,4.6 "Park"
+W 5.4,4.1 3.6,4.1
+A 3.6,4.1 3.6,2.6 "i_{d}, i_{q}"
+B 10.6,5.4 12.4,6.4 "enkoder /|gözlemci" c=gray
+W 10.6,5.9 0.8,5.9
+A 6.2,5.9 6.2,4.6 "θ_{e}"
+A 0.8,5.9 0.8,1 "ω"
+DOT 6.2,5.9
+</pre>
+<figcaption><b>Şekil 2.</b> Sensörlü FOC. İç döngü: i<sub>d</sub> ve i<sub>q</sub> PI'ları (geri besleme her ikisine de gider); dış döngü: hız. Aynı θ<sub>e</sub>, Park ve ters Park'ta kullanılır. Sensörsüz FOC'ta (Not 7) enkoderin yerini, v<sub>αβ</sub> ve i<sub>αβ</sub>'yı kullanan bir gözlemci alır.</figcaption>
+</figure>
+
+<h2>5. Akım döngüsü tasarımı</h2>
+<p>Ekseni ayrılmış (çapraz terimler ileri beslemeyle iptal edilmiş) bir eksenin tesisi basit bir R–L'dir: <span class="m">G(s) = 1/(L s + R)</span>. PI'ın sıfırı tesisin kutbuna konursa (kutup–sıfır sadeleştirme) açık çevrim bir integratöre dönüşür:</p>
+<div class="eq">C(s) = K<sub>p</sub> + \frac{K<sub>i</sub>}{s}, &nbsp;&nbsp; K<sub>p</sub> = ω<sub>c</sub> L, &nbsp;&nbsp; K<sub>i</sub> = ω<sub>c</sub> R &nbsp;&nbsp;⟹&nbsp;&nbsp; C(s)G(s) = \frac{ω<sub>c</sub>}{s}</div>
+<ul>
+<li><b>ω<sub>c</sub></b> doğrudan kapalı çevrim bant genişliğidir. Sınırı, dijital gecikmedir: hesaplama + PWM güncellemesi ≈ 1,5 T<sub>s</sub>. Faz kaybı <span class="m">ω<sub>c</sub> · 1,5 T<sub>s</sub></span>; tipik seçim <span class="m">f<sub>c</sub> ≈ f<sub>s</sub>/10 … f<sub>s</sub>/20</span>.</li>
+<li>Kazançlar volt/amper birimindedir. PWM'e normalize gerilim (duty) veriliyorsa V<sub>bus</sub>'a bölün ve <b>V<sub>bus</sub> değişimine göre her döngüde yeniden ölçekleyin</b> (bara gerilimi kompanzasyonu).</li>
+<li><b>Ayrık uygulama:</b> integratör <span class="m">I<sub>k</sub> = I<sub>k−1</sub> + K<sub>i</sub> T<sub>s</sub> e<sub>k</sub></span>. Bu tasarım P9'un fırçalı motoruna da aynen uygulanır (R<sub>a</sub>, L<sub>a</sub> ile).</li>
+<li><b>Çapraz kuplaj ileri beslemesi</b> (Not 1, d-q modeli): <span class="m">v<sub>d,ff</sub> = −ω<sub>e</sub> L<sub>q</sub> i<sub>q</sub></span>, <span class="m">v<sub>q,ff</sub> = +ω<sub>e</sub>(L<sub>d</sub>i<sub>d</sub> + λ<sub>pm</sub>)</span>. Özellikle yüksek hızda geçici yanıtı belirgin iyileştirir; λ<sub>pm</sub>ω<sub>e</sub> terimi EMK'yı önceden verir.</li>
+<li><b>Gerilim sınırı ve anti-windup:</b> <span class="m">\sqrt{v<sub>d</sub><sup>2</sup> + v<sub>q</sub><sup>2</sup>} ≤ V<sub>bus</sub>/\sqrt{3}</span> (SVPWM dairesi). Önce v<sub>d</sub>'ye öncelik verip v<sub>q</sub>'yu kalan bütçeye kırpın; kırpma olduğunda integratörü durdurun (koşullu integrasyon) ya da geri hesaplayın.</li>
+</ul>
+
+<h2>6. SVPWM</h2>
+<p>3 fazlı inverterin 8 anahtarlama durumu vardır: 6 aktif vektör (altıgenin köşeleri) ve 2 sıfır vektör (000, 111). SVPWM, istenen v<sub>αβ</sub> vektörünü bulunduğu sektörün iki komşu aktif vektörü ve sıfır vektörlerin zaman ağırlıklı ortalamasıyla oluşturur. Merkez hizalı PWM ile eşdeğer ve basit bir uygulaması <b>min-max ortak mod eklemedir</b>:</p>
+<div class="eq">v<sub>ofs</sub> = −\frac{\max(v<sub>a</sub>, v<sub>b</sub>, v<sub>c</sub>) + \min(v<sub>a</sub>, v<sub>b</sub>, v<sub>c</sub>)}{2}, &nbsp;&nbsp; d<sub>x</sub> = \frac{1}{2} + \frac{v<sub>x</sub> + v<sub>ofs</sub>}{V<sub>bus</sub>}</div>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,360],"y":[-0.05,1.4],"xlabel":"θ_{e} (°)","ylabel":"duty d_{a}","h":200,"w":560,"ystep":0.25,"xstep":60,
+ "curves":[
+  {"expr":"0.5+0.5*sin(x*pi/180)","label":"SPWM, en büyük genlik (V_{bus}/2)","color":"#888","dash":"5 4"},
+  {"expr":"0.5+0.57735*sin(x*pi/180)-(max(0.57735*sin(x*pi/180),0.57735*sin(x*pi/180-2.0944),0.57735*sin(x*pi/180+2.0944))+min(0.57735*sin(x*pi/180),0.57735*sin(x*pi/180-2.0944),0.57735*sin(x*pi/180+2.0944)))/2","label":"SVPWM, en büyük genlik (V_{bus}/√3)"}
+ ],"legend":"tr"}
+</pre>
+<figcaption><b>Şekil 3.</b> SVPWM'in “eyer” biçimli duty'si. Ortak mod bileşeni hat-hat gerilimlerinde görünmez; ama sayesinde faz gerilimi genliği %15,5 artar ve duty 0–1 aralığında kalır.</figcaption>
+</figure>
+<ul>
+<li>SVPWM ile en büyük doğrusal faz gerilimi <span class="m">V<sub>bus</sub>/\sqrt{3}</span>; altıgenin içinde kalmak için daireyle sınırlayın. Daha ötesi (aşırı modülasyon → 6 adım) %10 daha gerilim verir ama harmonik ekler.</li>
+<li>Sıfır vektörlerin paylaşımı (V<sub>0</sub> ve V<sub>7</sub>'yi eşit vermek) merkez hizalı PWM'de kendiliğinden olur. Alt taraf shunt'larında örnekleme V<sub>0</sub>'ın ortasındadır (Not 5).</li>
+<li>Bootstrap'lı sürücülerde “DPWM” (bir faz 60°/120° boyunca anahtarlanmaz) anahtarlama kaybını ~%33 azaltır, ama bootstrap ve akım ölçümünü zorlaştırır.</li>
+</ul>
+
+<h2>7. Hız döngüsü</h2>
+<p>Akım döngüsü hız döngüsüne göre çok hızlıysa (bir kademe), hız döngüsü tesisi bir integratördür: <span class="m">ω(s)/i<sub>q</sub>(s) = K<sub>t</sub>/(J s)</span>.</p>
+<div class="eq">K<sub>p,ω</sub> = \frac{J ω<sub>s</sub>}{K<sub>t</sub>}, &nbsp;&nbsp; K<sub>i,ω</sub> = K<sub>p,ω</sub> \frac{ω<sub>s</sub>}{4…10}</div>
+<ul>
+<li>ω<sub>s</sub> (hız bant genişliği) akım döngüsünden en az 5–10 kat düşük. Hız ölçümünün gürültüsü ve gecikmesi (Not 5, Bölüm 8) de sınırlar.</li>
+<li>PI'ın sıfırı ω<sub>s</sub>'nin altına konur; faz payı sıfırın yerine bağlıdır (sıfır ω<sub>s</sub>/5'te iken ~75°).</li>
+<li>J yükle değişir: çok farklı yüklerde kazançları ölçülen J ile ayarlayın (Not 1, J ölçümü).</li>
+<li>Çıkış i<sub>q</sub>* sınırlanır (akım sınırı = moment sınırı) ve anti-windup uygulanır. Rejeneratif yönde (negatif i<sub>q</sub>*) ayrı bir sınır ve bara gerilimine bağlı azaltma (Not 4).</li>
+</ul>
+
+<h2>8. Akı zayıflatma ve MTPA</h2>
+<ul>
+<li><b>Akı zayıflatma:</b> yüksek hızda gerekli gerilim sınırı aşınca negatif i<sub>d</sub> verilir. Pratik yöntem: gerilim vektörünün büyüklüğü sınıra (ör. %95) yaklaşınca, bir PI bu farkı negatif i<sub>d</sub>* olarak üretir. Toplam akım sınırı korunur: <span class="m">|i<sub>q</sub>| ≤ \sqrt{I<sub>max</sub><sup>2</sup> − i<sub>d</sub><sup>2</sup>}</span>.</li>
+<li>SPM motorlarda (L<sub>d</sub> küçük) akı zayıflatma sınırlıdır ve verimi düşürür; IPM motorlarda (çekiş, e-bisiklet) geniş hız aralığı sağlar.</li>
+<li><b>Tehlike:</b> akı zayıflatmayla yüksek hızdayken kontrol kaybedilirse (yazılım hatası, PWM kesilmesi) motor EMK'sı bara geriliminin üstündedir: gövde diyotları üzerinden kontrolsüz rejenerasyon ve bara aşırı gerilimi (Not 4, Not 8).</li>
+<li><b>MTPA</b> (amper başına en büyük moment): IPM'de <span class="m">i<sub>d</sub> = f(i<sub>q</sub>)</span> tablosu/formülü ile relüktans momentinden yararlanılır. SPM'de MTPA zaten i<sub>d</sub> = 0'dır.</li>
+</ul>
+
+<h2>9. Yazılım akışı ve ilk çalıştırma</h2>
+<p><b>PWM kesmesi (ör. 20 kHz, ADC tamamlandı olayında):</b></p>
+<ol>
+<li>ADC sonuçlarını oku, ofseti çıkar, akımlara çevir; V<sub>bus</sub>'ı oku.</li>
+<li>Açıyı al (enkoder/gözlemci), θ<sub>e</sub> ve hızı güncelle; sin/cos hesapla.</li>
+<li>Clarke → Park → i<sub>d</sub>, i<sub>q</sub>.</li>
+<li>(Her N kesmede bir) hız PI → i<sub>q</sub>*.</li>
+<li>d ve q PI + ileri besleme → gerilim sınırı → anti-windup.</li>
+<li>Ters Park → SVPWM → duty'leri gölge kayıtlara yaz (bir sonraki periyotta geçerli). Gecikmeyi azaltmak için açıyı <span class="m">ω<sub>e</sub> · 1,5 T<sub>s</sub></span> kadar ileri kompanze edin.</li>
+</ol>
+<p>Tüm bunlar periyodun belirli bir kısmında bitmeli: 20 kHz'te 50 µs; FPU'lu bir Cortex-M4/M7'de FOC tipik 5–15 µs sürer. Süreyi GPIO ile ölçün.</p>
+<div class="kutu not"><b>İlk çalıştırma sırası (P11)</b>
+(1) Akım sınırlı kaynak, motor boşta. (2) PWM ve ADC zamanlaması: osiloskopla doğrula; ofset kalibrasyonu. (3) Açık çevrim V/f: sabit küçük v<sub>q</sub> ve yavaşça artan θ<sub>e</sub>: motor dönmeli; faz akımları sinüs. (4) Akım döngüsü, <b>kilitli açıda</b> (θ<sub>e</sub> = 0, rotor hizalı): i<sub>d</sub> basamağı ver, yanıtı ölç (aşım yok, ~1/ω<sub>c</sub> zaman sabiti). (5) Enkoder hizalaması (Not 5) ve yön kontrolü. (6) Kapalı çevrim i<sub>q</sub> (moment modu): küçük i<sub>q</sub>* ile dönmeli ve hız yükle değişmeli. (7) Hız döngüsü. (8) Yük altında, en yüksek hızda ve frenlemede test.</div>
+
+<h2>10. Tasarım örneği: P11 kazançları</h2>
+<div class="ornek kutu"><b>P10 motoru (Not 1): R<sub>s</sub> = 0,1 Ω, L<sub>s</sub> = 0,2 mH, λ<sub>pm</sub> = 7,8 mWb, p = 4, K<sub>t</sub> = 0,047 Nm/A<sub>tepe</sub>; J (motor + yük) = 1·10<sup>−4</sup> kg·m²; f<sub>s</sub> = 20 kHz, V<sub>bus</sub> = 24 V</b>
+<ul>
+<li><b>Akım döngüsü:</b> f<sub>c</sub> = 1 kHz (f<sub>s</sub>/20) → <span class="m">K<sub>p</sub> = 2π · 1000 · 0,2 mH = 1,26 V/A</span>, <span class="m">K<sub>i</sub> = 2π · 1000 · 0,1 = 628 V/(A·s)</span>; ayrık integratör çarpanı <span class="m">K<sub>i</sub>T<sub>s</sub> = 0,031</span>. Gecikme 1,5 T<sub>s</sub> = 75 µs → faz kaybı 27°, faz payı ≈ 63°.</li>
+<li><b>Normalize:</b> duty biriminde K<sub>p</sub>, <span class="m">1,26/(24/\sqrt{3}) = 0,091</span> /A olur; V<sub>bus</sub> değiştikçe ölçeklenir.</li>
+<li><b>Hız döngüsü:</b> f<sub>ω</sub> = 50 Hz → <span class="m">K<sub>p,ω</sub> = 10<sup>−4</sup> · 314/0,047 = 0,67 A/(rad/s)</span>, sıfır ω<sub>s</sub>/5'te: <span class="m">K<sub>i,ω</sub> = 42 A/rad</span>. Akım döngüsünü birinci dereceden kabul eden hesapla faz payı ≈ 76°. Hız döngüsü her 10 akım kesmesinde bir (2 kHz) çalıştırılabilir.</li>
+<li><b>Gerilim bütçesi (3000 rpm, nominal akım):</b> |v| = 11,8 V ≤ 13,9 V (SVPWM sınırı): akı zayıflatma gerekmez; SPWM ile (12 V sınır) sınırdaydı (Not 1).</li>
+<li><b>İleri besleme:</b> 3000 rpm'de <span class="m">ω<sub>e</sub>λ<sub>pm</sub> = 9,8 V</span>: gerilim bütçesinin %70'i. İleri besleme olmadan bu gerilimi PI integratörü üretmek zorunda kalır ve hızlanmada akım hatası büyür.</li>
+</ul></div>
+
+<div class="kutu uyari"><b>Sık yapılan hatalar</b>
+<ul>
+<li>Clarke/Park ölçeklemesini (genlik/güç koruyan) karıştırmak: moment ve kazançlar yanlış çıkar.</li>
+<li>Kazançları V<sub>bus</sub> ile normalize etmeyi unutmak: pil gerilimi düştükçe döngü yavaşlar.</li>
+<li>Akım döngüsünü f<sub>s</sub>/5'in üstünde ayarlamak: gecikme yüzünden salınım.</li>
+<li>Hız döngüsünü akım döngüsü doğrulanmadan ayarlamaya çalışmak.</li>
+<li>Gerilim sınırında anti-windup olmaması: hızlanmada büyük aşım ve akım sıçraması.</li>
+<li>Faz sırası, enkoder yönü ve açı ofsetini aynı anda değiştirip deneme-yanılma yapmak: bunları tek tek, sırayla doğrulayın.</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>11. Alıştırmalar</h2>
+<ol>
+<li>P9 fırçalı motoru için akım döngüsünü (R<sub>a</sub> = 0,5 Ω, L<sub>a</sub> = 0,5 mH, f<sub>s</sub> = 20 kHz) ve hız döngüsünü tasarlayın; Python ile basamak yanıtını simüle edin.</li>
+<li>Clarke, Park ve SVPWM'i C'de yazın; bilgisayarda bir sinüs girişiyle doğrulayın (i<sub>d</sub>, i<sub>q</sub> sabit çıkmalı).</li>
+<li>Bölüm 5'teki ileri beslemeyi kapatıp açarak P11'de 0 → 3000 rpm hızlanmada i<sub>d</sub> hatasını karşılaştırın.</li>
+<li>P11'de akım döngüsü basamak yanıtını ölçün ve f<sub>c</sub>'yi yanıt süresinden hesaplayın. Teoriyle uyuşuyor mu?</li>
+<li>Kendi FOC kodunuzu ST MCSDK ya da TI MotorControl SDK ile aynı motorda karşılaştırın: verim, akım THD'si, hız yanıtı (P11 hedefi).</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">KİTAP</span> <b>R. Krishnan — <i>Permanent Magnet Synchronous and Brushless DC Motor Drives</i></b>: FOC, akım ve hız döngüsü tasarımı, akı zayıflatma.</li>
+<li><span class="tur k">KİTAP</span> <b>Lorenz Harnefors (ve diğ.) — <i>Control of Variable-Speed Drives</i></b> ders notları: ayrık zamanlı akım kontrolü ve gecikme kompanzasyonu; çok net.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>Sensorless Field Oriented Control of 3-Phase PMSM</i></b> (SPRABQ3) ve <b>Microchip AN1078</b>: adım adım FOC uygulaması.</li>
+<li><span class="tur v">VİDEO</span> <b>Texas Instruments ve Ben Katz motor kontrol anlatımları</b>; açık kaynak <b>VESC</b> ve <b>ODrive</b> FOC kodları (gerçek uygulama örnekleri).</li>
+</ul>
+</div>
+
+</body></html>

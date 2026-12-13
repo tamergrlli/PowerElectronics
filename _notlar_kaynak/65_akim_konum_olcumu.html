@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/06_Motor_Sürücüleri/05_Akım_ve_Konum_Ölçümü/Akım_ve_Konum_Ölçümü.pdf">
+<meta name="footer" content="Aşama 6 — Motor Sürücüleri">
+<title>Akım ve Konum Ölçümü</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 6 · Motor Sürücüleri · Not 5</div>
+  <h1>Akım ve Konum Ölçümü</h1>
+  <p class="ozet">Akım döngüsü ölçtüğü akımdan daha iyi olamaz; FOC da bildiği rotor açısından daha iyi olamaz. Bu not; shunt yerleşimlerini (alt taraf, tek shunt, inline) ve Hall akım sensörlerini, shunt ve yükselteç boyutlandırmasını, akımı PWM'e göre doğru anda örneklemeyi, Hall sensörlerini, enkoderi ve resolver'ı, enkoder hizalamasını ve hız hesabını anlatır. P10'un ölçüm zinciri için tam bir boyutlandırmayla biter.</p>
+  <div class="bilgi">Ön koşul: Not 2, Aşama 2 (analog yerleşim, ADC) · İlgili: Not 6 (FOC), Not 7 (sensörsüz), Not 8 (aşırı akım) · Kullanıldığı projeler: P9, P10, P11, P12</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Nerede ölçülür? Shunt yerleşimleri</li>
+  <li>Hall etkili akım sensörleri</li>
+  <li>Shunt ve yükselteç boyutlandırması</li>
+  <li>Örnekleme anı</li>
+  <li>Konum: Hall sensörleri</li>
+  <li>Konum: enkoder ve resolver</li>
+  <li>Enkoder hizalaması ve elektriksel açı</li>
+  <li>Hız hesabı</li>
+  <li>Tasarım örneği: P10 ölçüm zinciri</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Nerede ölçülür? Shunt yerleşimleri</h2>
+<table>
+<tr><th>Yerleşim</th><th>Ne ölçer?</th><th>Artı</th><th>Eksi</th></tr>
+<tr><td><b>Alt taraf, üç shunt</b> (her alt FET'in source'unda)</td><td>Faz akımını, yalnızca o fazın alt FET'i iletimdeyken</td><td>Ortak mod gerilimi ~0 V: ucuz yükselteç; en yaygın</td><td>Alt FET'in açık kalma süresi kısaysa (yüksek M) ölçülemez; iki shunt + Kirchhoff ile tamamlanır</td></tr>
+<tr><td><b>Alt taraf, iki shunt</b></td><td>İki faz; üçüncüsü <span class="m">i<sub>c</sub> = −i<sub>a</sub> − i<sub>b</sub></span></td><td>Daha ucuz</td><td>Yüksek M'de bir faz okunamıyorsa yedek yok</td></tr>
+<tr><td><b>Tek shunt</b> (bara dönüşünde)</td><td>Bara akımını; aktif vektörler sırasında iki farklı faz akımı görülür</td><td>Tek yükselteç, en ucuz</td><td>Her PWM periyodunda iki ayrı anda örnekleme; kısa vektörlerde PWM kaydırma gerekir; düşük M'de zor</td></tr>
+<tr><td><b>Inline (faz hattında)</b></td><td>Faz akımını sürekli</td><td>En doğru; PWM'den bağımsız; FOC ve koruma için ideal</td><td>Ortak mod gerilimi 0 ↔ V<sub>bus</sub> zıplar: yüksek CMRR ve PWM reddi olan özel yükselteç (ör. INA240) gerekir</td></tr>
+<tr><td><b>Üst taraf</b> (bara artı ucunda)</td><td>Toplam bara akımı</td><td>Kısa devreyi toprağa da görür</td><td>Ortak mod V<sub>bus</sub>; faz bilgisi yok</td></tr>
+</table>
+<figure>
+<pre class="sch">
+W 0,0 8,0
+NMOS 2,1 "" bd
+NMOS 2,3 "" bd
+NMOS 4.5,1 "" bd
+NMOS 4.5,3 "" bd
+NMOS 7,1 "" bd
+NMOS 7,3 "" bd
+R 2,4 2,5.4 "R_{sa}" c=acc
+R 4.5,4 4.5,5.4 "R_{sb}" c=acc
+R 7,4 7,5.4 "R_{sc}" c=acc
+W 2,5.4 7,5.4
+G 4.5,5.4
+W 2,2 2.7,2
+W 4.5,2 5.2,2
+W 7,2 7.7,2
+T 2.85,2.1 "a" s=13 c=blue a=start
+T 5.35,2.1 "b" s=13 c=blue a=start
+T 7.85,2.1 "c" s=13 c=blue a=start
+B 8.6,3.9 10.4,5.1 "yükselteç|G = 20" c=blue
+W 7.6,4.4 8.6,4.4 d
+W 7.6,4.4 7.6,4 d
+W 7.6,4 7,4 d
+A 10.4,4.5 11.2,4.5 "ADC"
+T 0,-0.35 "+V_{bus}" s=13 a=start
+</pre>
+<figcaption><b>Şekil 1.</b> Alt taraf üç shunt. Shunt'ların toprak tarafı ortak bir noktada birleşir; yükselteç girişleri her shunt'ın uçlarından ayrı (Kelvin) izlerle alınır (kesikli).</figcaption>
+</figure>
+
+<h2>2. Hall etkili akım sensörleri</h2>
+<ul>
+<li><b>Açık çevrim, çekirdeksiz ya da çekirdekli</b> (ör. Allegro ACS7xx, Melexis MLX913xx): iletken çipin içinden ya da altından geçer; galvanik izolasyon, düşük kayıp (~0,1–1 mΩ). Ofset sıcaklık kayması ve dış alanlara duyarlılık (yakındaki faz iletkenleri!) zayıf yanlarıdır.</li>
+<li><b>Kapalı çevrim (flux-gate, kompanze)</b> (LEM): yüksek doğruluk ve bant genişliği; pahalı ve büyük. Endüstriyel sürücülerde faz akımı için.</li>
+<li>Bant genişliği (tipik 100–400 kHz) ve gecikme (1–5 µs) aşırı akım korumasında önemlidir (Not 8).</li>
+<li>48 V üstü ve izolasyon istenen yerlerde (P12) shunt + izole yükselteç (ΔΣ modülatör, ör. AMC1301/AMC1306) bir alternatiftir.</li>
+</ul>
+
+<h2>3. Shunt ve yükselteç boyutlandırması</h2>
+<div class="eq">R<sub>s</sub> = \frac{V<sub>ADC,yarım</sub>}{G · I<sub>maks</sub>}, &nbsp;&nbsp;&nbsp; P<sub>shunt</sub> ≈ I<sub>rms</sub><sup>2</sup> R<sub>s</sub> · (alt FET iletim oranı), &nbsp;&nbsp;&nbsp; LSB = \frac{V<sub>ref</sub>}{2<sup>n</sup> G R<sub>s</sub>}</div>
+<ul>
+<li><b>Ölçüm aralığı:</b> I<sub>maks</sub>, tepe faz akımı + ripple + aşırı akım koruma eşiği için pay. Çift yönlü akım için ADC'nin ortası (V<sub>ref</sub>/2) sıfır akımdır.</li>
+<li><b>Gerilim/kayıp dengesi:</b> büyük R<sub>s</sub> → daha iyi sinyal/gürültü, daha çok kayıp. Tipik tam ölçek shunt gerilimi 50–150 mV.</li>
+<li><b>Shunt seçimi:</b> 4 terminalli (Kelvin) ya da Kelvin bağlantılı footprint; düşük sıcaklık katsayısı (≤ 50 ppm/°C), düşük endüktans (geniş, kısa gövde; yüksek di/dt'de L·di/dt sinyali bozar), sürekli ve darbe güç değeri.</li>
+<li><b>Yükselteç:</b> ortak moda uygun tip, ofset (ve sıcaklık kayması), bant genişliği ve <b>oturma süresi</b> (Bölüm 4), çıkış referansı (V<sub>ref</sub>/2). Sürücü entegrelerinin dahili yükselteçleri (DRV83xx) çoğu zaman yeterlidir.</li>
+<li><b>Ofset kalibrasyonu:</b> her açılışta PWM kapalıyken (ya da %50 sıfır vektörle) birkaç yüz örnek alıp ortalayın ve çıkarın.</li>
+<li><b>Filtre:</b> yükseltecin girişine küçük diferansiyel RC (ör. 10 Ω + 1 nF) gürültü sivrilerini keser; zaman sabiti oturma süresinden küçük olmalıdır.</li>
+</ul>
+
+<h2>4. Örnekleme anı</h2>
+<p>Merkez hizalı (üçgen taşıyıcılı) PWM'de, taşıyıcının tepesinde (ya da çukurunda, sayıcıya göre) tüm alt FET'ler aynı anda iletimdedir (sıfır vektör V<sub>0</sub>). <b>Bu anda faz akımları PWM ripple'ının ortalamasına eşittir</b>: tek bir örnekle temiz bir ortalama ölçüm alınır.</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,2],"y":[-0.15,1.3],"xlabel":"zaman / T_{s}","ylabel":"","h":200,"w":560,"ystep":0.5,
+ "curves":[
+  {"expr":"1-2*abs(x-floor(x)-0.5)","label":"taşıyıcı","color":"#aaa"},
+  {"expr":"0.62","label":"d_{a} = 0,62","color":"#1f5fa8","dash":"4 3"},
+  {"expr":"1.15 if 1-2*abs(x-floor(x)-0.5) > 0.62 else 1.0","label":"Q_{aL} iletimde","color":"#2e8b57"},
+  {"expr":"0.35-0.08*((x-floor(x))-0.5)/0.19 if abs((x-floor(x))-0.5)<0.19 else (0.27+0.16*((x-floor(x))-0.69)/0.62 if (x-floor(x))>0.5 else 0.27+0.16*((x-floor(x))+0.31)/0.62)","label":"faz akımı (ripple)","color":"#c0392b"}
+ ],
+ "marks":[{"vline":0.5,"color":"#c0392b"},{"vline":1.5,"color":"#c0392b"},{"text":"örnekle","x":0.52,"y":0.8,"a":"start","color":"#c0392b"},{"text":"örnekle","x":1.52,"y":0.8,"a":"start","color":"#c0392b"},{"text":"d_{a}","x":1.97,"y":0.67,"a":"end","color":"#1f5fa8"},{"text":"i_{a}","x":1.97,"y":0.45,"a":"end","color":"#c0392b"},{"text":"taşıyıcı","x":0.03,"y":0.08,"a":"start","color":"#888"},{"text":"alt FET açık","x":0.5,"y":1.22,"a":"middle","color":"#2e8b57"}],"legend":"none"}
+</pre>
+<figcaption><b>Şekil 2.</b> Taşıyıcının tepesinde (burada taşıyıcı ≥ d<sub>a</sub> iken alt FET iletimde) örnekleme. Faz akımı tam bu anda ripple'ın ortalamasından geçer; ADC tetiklemesi PWM zamanlayıcısından donanımsal olarak yapılır.</figcaption>
+</figure>
+<ul>
+<li><b>Minimum alt açık kalma süresi:</b> shunt yükseltecinin oturma süresi + ADC örnekleme süresi + anahtarlama gürültüsünün sönmesi, tipik 1–3 µs. 20 kHz'te (T<sub>s</sub> = 50 µs) bu, en büyük duty'nin ≈ %94–98 ile sınırlanması ya da o fazın atlanması (iki shunt + Kirchhoff) demektir.</li>
+<li>ADC'yi PWM zamanlayıcısının olayına bağlayın (STM32: TRGO, TI C2000: SOC) ve üç fazı eşzamanlı (çift/üçlü ADC) ya da çok kısa arayla örnekleyin.</li>
+<li>Örnekleme anında anahtarlama olmamalı: dead-time ve FET geçişleri taşıyıcının tepesinden uzakta kalır, bu da merkez hizalı PWM'in bir başka avantajıdır.</li>
+<li>Tek shunt'ta örnekleme aktif vektörler sırasında (iki ayrı anda) yapılır; vektörler çok kısaysa (sektör sınırları, düşük M) PWM kenarları kaydırılarak (phase shift) ölçüm penceresi açılır.</li>
+</ul>
+
+<h2>5. Konum: Hall sensörleri</h2>
+<p>Üç dijital Hall sensörü (stator üzerinde 120° elektriksel aralıklı) rotor mıknatısının kutbunu algılar. Her elektriksel periyotta altı farklı durum oluşur: <b>60° elektriksel çözünürlük</b>.</p>
+<table>
+<tr><th>Hall (C B A)</th><th>101</th><th>100</th><th>110</th><th>010</th><th>011</th><th>001</th></tr>
+<tr><td>Açı aralığı (örnek)</td><td>0–60°</td><td>60–120°</td><td>120–180°</td><td>180–240°</td><td>240–300°</td><td>300–360°</td></tr>
+<tr><td>6 adım: + faz / − faz</td><td>A / B</td><td>A / C</td><td>B / C</td><td>B / A</td><td>C / A</td><td>C / B</td></tr>
+</table>
+<ul>
+<li>Sıralama ve ofset motora göre değişir: tablo, motor elle (ya da açık çevrimle) döndürülüp Hall durumları ve EMK fazları birlikte ölçülerek kurulur.</li>
+<li>000 ve 111 geçersiz durumlardır: kablo kopukluğu ya da arıza.</li>
+<li>Hall çıkışları açık kolektördür: pull-up, RC filtre (gürültü) ve gerekirse Schmitt tetikleyici. Motor kablosuyla aynı demette taşındığından gürültüye açıktır.</li>
+<li>FOC için Hall: geçişler arasında açıyı hızla <b>enterpole ederek</b> (θ = θ<sub>geçiş</sub> + ω·t) yeterli sonuç alınır; düşük hızda zayıftır.</li>
+</ul>
+
+<h2>6. Konum: enkoder ve resolver</h2>
+<table>
+<tr><th>Sensör</th><th>Çıkış</th><th>Çözünürlük</th><th>Not</th></tr>
+<tr><td>Artımlı (inkremental) optik/manyetik enkoder</td><td>A/B kuadratür + Z (indeks)</td><td>PPR × 4 sayım/tur (ör. 1000 PPR → 4000)</td><td>Mutlak konumu açılışta bilmez: hizalama ya da Hall ile başlatma gerekir. MCU'nun QEI/enkoder modu sayar</td></tr>
+<tr><td>Mutlak enkoder (manyetik, ör. AS5047, MA730)</td><td>SPI/SSI/ABI</td><td>12–16 bit/tur</td><td>Açılışta açıyı bilir; motor miline mıknatıs + çip. Ucuz ve yaygın (P11 için ideal)</td></tr>
+<tr><td>Resolver</td><td>Analog sin/cos, uyartım gerektirir</td><td>RDC ile 12–16 bit</td><td>Çok sağlam (sıcaklık, titreşim): otomotiv, havacılık</td></tr>
+</table>
+<ul>
+<li>Enkoder sinyalleri uzun kabloda <b>diferansiyel</b> (RS-422) taşınmalıdır.</li>
+<li>Manyetik enkoderde mıknatıs–çip hizasızlığı, açı hatası (genellikle 1. ve 2. harmonik) üretir; çok kutuplu motorda elektriksel hata p katına çıkar.</li>
+</ul>
+
+<h2>7. Enkoder hizalaması ve elektriksel açı</h2>
+<div class="eq">θ<sub>e</sub> = p · (θ<sub>m</sub> − θ<sub>ofset</sub>) &nbsp;&nbsp; (mod 2π)</div>
+<ol>
+<li>Sabit bir d-ekseni akımı verin (ör. nominalin %30'u), elektriksel açıyı θ<sub>e</sub> = 0 tutun. Rotor, mıknatıs akısı bu vektörle hizalanana kadar döner ve durur.</li>
+<li>Durduğunda enkoder okumasını θ<sub>ofset</sub> olarak kaydedin. Doğrulamak için θ<sub>e</sub>'yi yavaşça 0 → 2π döndürüp rotorun p'de bir tur attığını ve yönün doğru olduğunu kontrol edin (yön ters ise A/B veya faz sırası).</li>
+<li>Sürtünme ve yük, hizalamayı birkaç derece kaydırabilir: hem ileri hem geri yönden yaklaşıp ortalayın.</li>
+<li>Artımlı enkoderde mutlak konum bilinmediği için bu işlem her açılışta tekrarlanır (rotor hareket eder!) ya da Hall/indeks ile kombinlenir.</li>
+</ol>
+<p>Ofset hatası Δθ, akım vektörünü yanlış yere koyar: momentin <span class="m">\cos Δθ</span> kadarı kalır ve bir kısım i<sub>d</sub> oluşur. 10° elektriksel hata %1,5 moment kaybıdır ama 30° %13'tür ve verim belirgin düşer.</p>
+
+<h2>8. Hız hesabı</h2>
+<ul>
+<li><b>M yöntemi</b> (sabit pencerede sayım farkı): <span class="m">ω = Δsayım · 2π/(N<sub>sayım</sub> · T<sub>pencere</sub>)</span>. Yüksek hızda iyi; düşük hızda nicemleme büyük.</li>
+<li><b>T yöntemi</b> (iki kenar arası süre ölçümü): düşük hızda iyi, yüksek hızda zamanlayıcı çözünürlüğü sınırlar.</li>
+<li><b>PLL / gözlemci:</b> açıyı bir PI ile takip edip hızı onun integratöründen almak: gürültüsü az, gecikme ayarlanabilir; FOC'ta en çok kullanılan yöntem (ayrıca sensörsüz gözlemcinin çıkışında da kullanılır, Not 7).</li>
+</ul>
+
+<h2>9. Tasarım örneği: P10 ölçüm zinciri</h2>
+<div class="ornek kutu"><b>P10: 20 A RMS (28 A tepe), aşırı akım eşiği 40 A, 12 bit ADC, V<sub>ref</sub> = 3,3 V, f<sub>s</sub> = 20 kHz</b>
+<ul>
+<li><b>Aralık:</b> ±40 A → ADC'nin yarısı 1,65 V. Yükselteç kazancı G = 20 ise <span class="m">R<sub>s</sub> = 1,65/(20 · 40) = 2,06 mΩ</span> → <b>2 mΩ</b>, ±80 mV tam ölçek.</li>
+<li><b>Kayıp:</b> alt shunt akımı yaklaşık yarı periyotta taşır: <span class="m">20<sup>2</sup> · 2 mΩ · 0,5 = 0,4 W</span> → 2512 ya da 2725 kılıf, 2–3 W, Kelvin.</li>
+<li><b>Çözünürlük:</b> <span class="m">3,3/(4096 · 20 · 2 mΩ) = 20 mA/LSB</span>; nominal 14 A tepe akımda ~700 LSB: yeterli. Ofset (yükselteç + ADC) kalibrasyonla ~±2 LSB'ye iner.</li>
+<li><b>Örnekleme:</b> taşıyıcı tepesinde, üç faz eşzamanlı; yükselteç oturma süresi ~1 µs + ADC 0,5 µs → en az 2 µs alt açık kalma → d<sub>maks</sub> = %96. Daha yükseğinde en büyük duty'li fazı atla, Kirchhoff ile bul.</li>
+<li><b>Konum:</b> Hall (6 adım için, P10) + manyetik mutlak enkoder (FOC için, P11), 14 bit SPI: p = 4 ile elektriksel çözünürlük <span class="m">360°·4/16384 = 0,09°</span>.</li>
+<li><b>Aşırı akım koruması:</b> aynı yükselteç çıkışından ayrı bir komparatöre (eşik 40 A ↔ 2,85 V) — Not 8.</li>
+</ul></div>
+
+<div class="kutu uyari"><b>Sık yapılan hatalar</b>
+<ul>
+<li>Shunt gerilimini, güç akımının geçtiği bakır yollardan ölçmek (Kelvin bağlantı yok): mΩ'luk shunt'ta 0,5 mΩ'luk bakır %25 hata demektir.</li>
+<li>ADC'yi yazılımla (kesmeden) başlatmak: örnekleme anı titrer, akım ripple'ı ölçüme karışır.</li>
+<li>Üç shunt'lı yapıda yüksek duty'de ölçülemeyen fazı fark etmemek: akım döngüsü yüksek hızda “sebepsiz” bozulur.</li>
+<li>Hall durum tablosunu motorun datasheet'inden kopyalayıp doğrulamamak; Hall kablolarını faz kablolarıyla aynı demette, filtresiz taşımak.</li>
+<li>Kutup çifti çarpanını unutmak; enkoder ofsetini mekanik derece ile elektriksel derece arasında karıştırmak.</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>10. Alıştırmalar</h2>
+<ol>
+<li>P9 için (±15 A, unipolar PWM) shunt ve yükselteç kazancını seçin; inline shunt ile alt taraf shunt'ı karşılaştırın.</li>
+<li>STM32 ya da C2000'de merkez hizalı PWM + ADC tetiklemesini kurun; örnekleme anını bir GPIO ile osiloskopta PWM'e göre gösterin.</li>
+<li>Motorunuzun Hall durum tablosunu, motoru elle döndürüp Hall ve EMK sinyallerini aynı anda ölçerek çıkarın.</li>
+<li>Bölüm 7'deki hizalama prosedürünü yazın; ileri ve geri yaklaşımla ofset farkını ölçün.</li>
+<li>1000 PPR enkoder, 1 ms pencere: M yöntemiyle 30 rpm'de hız çözünürlüğü nedir? T yöntemiyle (10 MHz zamanlayıcı) aynı hızda?</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>Current Sensing in Motor Drives</i></b> ve <b>INA240</b> veri sayfası (PWM reddi olan inline yükselteç).</li>
+<li><span class="tur a">UYG. NOTU</span> <b>ST — <i>Current Sensing in Motor Control Applications</i></b> (MCSDK: tek shunt / üç shunt / ICS örnekleme ayrıntıları).</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Infineon / Allegro — Hall akım sensörü yerleşim notları</b>: dış alan ve komşu iletken etkileri.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>ams OSRAM AS5047 / MPS MA730</b> uygulama notları: manyetik enkoder mıknatıs hizalaması.</li>
+</ul>
+</div>
+
+</body></html>

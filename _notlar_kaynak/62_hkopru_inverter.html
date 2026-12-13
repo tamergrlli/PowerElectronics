@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/06_Motor_Sürücüleri/02_H-Köprü_ve_3_Faz_İnverter/H-Köprü_ve_3_Faz_İnverter.pdf">
+<meta name="footer" content="Aşama 6 — Motor Sürücüleri">
+<title>H-Köprü ve 3 Fazlı İnverter</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 6 · Motor Sürücüleri · Not 2</div>
+  <h1>H-Köprü ve 3 Fazlı İnverter</h1>
+  <p class="ozet">Motor sürücünün güç katı, Aşama 1'deki yarım köprünün iki ya da üç kopyasıdır. Bu not; H-köprünün PWM modlarını (bipolar, unipolar) ve akım ripple'ını, 3 fazlı inverterde sinüs PWM'i, MOSFET kayıp hesabını, paralel MOSFET'lerde akım paylaşımını ve yüksek akım yerleşimini anlatır. P9 (10 A H-köprü), P10 (20 A, 24 V) ve P12 (2 kW, 48 V) için kayıp bütçeleriyle biter.</p>
+  <div class="bilgi">Ön koşul: Not 1, Aşama 1 (buck, yarım köprü, anahtarlama kayıpları), Aşama 2 (PCB yerleşimi) · İlgili: Not 3 (gate sürücü), Not 4 (DC bara), Not 6 (SVPWM) · Kullanıldığı projeler: P9, P10, P12</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>H-köprü ve dört bölge</li>
+  <li>Bipolar ve unipolar PWM</li>
+  <li>Akım ripple'ı ve PWM frekansı seçimi</li>
+  <li>Fren ve serbest dolaşım modları</li>
+  <li>3 fazlı inverter ve sinüs PWM</li>
+  <li>MOSFET kayıpları</li>
+  <li>Paralel MOSFET'ler</li>
+  <li>Yerleşim</li>
+  <li>Tasarım örnekleri: P9, P10, P12</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. H-köprü ve dört bölge</h2>
+<p>İki yarım köprü (bacak) motorun iki ucunu ayrı ayrı +V<sub>bus</sub>'a ya da toprağa bağlar. Motor gerilimi <span class="m">v<sub>AB</sub> = v<sub>A</sub> − v<sub>B</sub></span> hem pozitif hem negatif olabilir; akım iki yönde de akabilir. Bu yüzden H-köprü moment-hız düzleminin dört bölgesinde de çalışır (Not 1, Şekil 2).</p>
+<figure>
+<pre class="sch">
+V 0,0 0,4 "V_{bus}" alt
+W 0,0 9,0
+W 0,4 9,4
+NMOS 2,1 "Q1" bd
+NMOS 2,3 "Q2" bd
+NMOS 7,1 "Q3" bd
+NMOS 7,3 "Q4" bd
+DOT 2,2
+DOT 7,2
+DOT 2,0
+DOT 7,0
+DOT 2,4
+DOT 7,4
+W 2,2 2.6,2
+L 2.6,2 4.2,2 "L_{a}"
+V 4.4,2 5.8,2 "E" alt
+W 4.2,2 4.4,2
+W 5.8,2 7,2
+T 2.25,1.75 "A" s=13 c=blue
+T 7.25,1.75 "B" s=13 c=blue
+A 3,2.55 4,2.55 "i_{a}" c=blue
+C 9,0 9,4 "C_{bus}"
+G 4.5,4
+</pre>
+<figcaption><b>Şekil 1.</b> H-köprü. Q1–Q2 A bacağını, Q3–Q4 B bacağını oluşturur. Bir bacağın üst ve alt FET'i asla aynı anda iletimde olamaz (dead-time, Not 3). Gövde diyotları, iki FET de kesimdeyken akıma yol verir.</figcaption>
+</figure>
+
+<h2>2. Bipolar ve unipolar PWM</h2>
+<table>
+<tr><th></th><th>Bipolar</th><th>Unipolar</th><th>Tek bacak PWM + yön (sign-magnitude)</th></tr>
+<tr><td>Nasıl?</td><td>Q1+Q4 ile Q2+Q3 çapraz çiftler birbirinin tersi anahtarlanır</td><td>İki bacak ayrı referanslarla (d ve 1−d) PWM'lenir, taşıyıcılar aynı</td><td>Bir bacak sabit (yön), diğeri PWM</td></tr>
+<tr><td>v<sub>AB</sub> seviyeleri</td><td>+V ve −V</td><td>+V, 0 (ya da 0, −V)</td><td>+V, 0</td></tr>
+<tr><td>Ortalama gerilim</td><td><span class="m">(2D − 1) V</span></td><td><span class="m">(2D − 1) V</span></td><td><span class="m">± D V</span></td></tr>
+<tr><td>Motorun gördüğü ripple frekansı</td><td>f<sub>s</sub></td><td>2 f<sub>s</sub></td><td>f<sub>s</sub></td></tr>
+<tr><td>Akım ripple'ı (en kötü)</td><td><span class="m">V/(2 L f<sub>s</sub>)</span></td><td><span class="m">V/(8 L f<sub>s</sub>)</span></td><td><span class="m">V/(4 L f<sub>s</sub>)</span></td></tr>
+<tr><td>Artı / eksi</td><td>Sıfır hız civarında doğrusal ve basit; ripple ve kayıp büyük</td><td>En düşük ripple, en az EMI; iki PWM kanalı gerekir</td><td>Basit, ucuz sürücüler; sıfır hızda yön değişiminde süreksizlik</td></tr>
+</table>
+
+<h2>3. Akım ripple'ı ve PWM frekansı seçimi</h2>
+<p>Motorun endüktansı PWM akım ripple'ını belirler. P9 motoru (L<sub>a</sub> = 0,5 mH, 24 V, f<sub>s</sub> = 20 kHz) için ortalama gerilim oranı <span class="m">m = 2D − 1</span>'e göre tepeden tepeye ripple:</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,1],"y":[0,1.4],"xlabel":"|m| = |2D − 1|  (ortalama gerilim / V_{bus})","ylabel":"Δi_{a,pp} (A)","h":190,"w":540,"ystep":0.2,
+ "curves":[
+  {"expr":"24*(1-x*x)/(2*0.5e-3*20e3)","label":"bipolar"},
+  {"expr":"24*x*(1-x)/(2*0.5e-3*20e3)","label":"unipolar","color":"#c0392b","dash":"6 4"}
+ ],"legend":"tr"}
+</pre>
+<figcaption><b>Şekil 2.</b> P9 motorunda akım ripple'ı. Unipolar PWM, en kötü noktada 4 kat daha az ripple verir (1,2 A yerine 0,3 A).</figcaption>
+</figure>
+<ul>
+<li><b>Frekans alt sınırı:</b> duyulabilir gürültü (f<sub>s</sub> ≥ 16–20 kHz) ve ripple'ın yarattığı bakır/demir kayıpları.</li>
+<li><b>Üst sınır:</b> anahtarlama kayıpları ve dead-time'ın gerilim hatası (Bölüm 6, Not 3). Düşük endüktanslı motorlarda (drone, &lt; 50 µH) 40–100 kHz gerekebilir.</li>
+<li>Ripple RMS'i motorda ek ısı, bara kondansatöründe ek ripple akımı (Not 4) ve akım ölçümünde gürültü (Not 5) demektir.</li>
+</ul>
+
+<h2>4. Fren ve serbest dolaşım modları</h2>
+<ul>
+<li><b>Coast (serbest):</b> dört FET kesimde. Akım gövde diyotlarından baraya döner ve hızla söner; sonra motor serbestçe yavaşlar. EMK bara geriliminin altındaysa akım akmaz.</li>
+<li><b>Kısa devre freni (slow decay):</b> iki alt (ya da iki üst) FET iletimde. Motor kendi EMK'sıyla kendi direnci üzerinden kısa devre edilir; enerji motorda ısıya dönüşür, bara etkilenmez. Akım <span class="m">E/R<sub>a</sub></span> olabilir: yüksek hızda büyüktür.</li>
+<li><b>Rejeneratif fren (fast decay):</b> v<sub>AB</sub>, EMK'nın altına çekilir: akım yön değiştirir ve enerji baraya akar. Bara gerilimi yükselir: bunu soğuran bir kaynak, kondansatör ya da fren chopper'ı olmalıdır (Not 4).</li>
+<li>Akım kontrollü bir sürücüde bu modlar ayrı ayrı seçilmez: akım döngüsü negatif moment istediğinde PWM bunu kendiliğinden yapar. Önemli olan bara geriliminin izlenmesidir.</li>
+</ul>
+
+<h2>5. 3 fazlı inverter ve sinüs PWM</h2>
+<p>3 fazlı inverter, üç yarım köprüdür. Her bacağın çıkışı ayrı bir duty ile ayarlanır; motorun gördüğü faz gerilimleri bacak gerilimlerinin farklarından oluşur.</p>
+<figure>
+<pre class="sch">
+V 0,0 0,4 "V_{bus}" alt
+W 0,0 10,0
+W 0,4 10,4
+NMOS 2,1 "Q_{aH}" bd
+NMOS 2,3 "Q_{aL}" bd
+NMOS 5,1 "Q_{bH}" bd
+NMOS 5,3 "Q_{bL}" bd
+NMOS 8,1 "Q_{cH}" bd
+NMOS 8,3 "Q_{cL}" bd
+DOT 2,2
+DOT 5,2
+DOT 8,2
+W 2,2 2.9,2
+W 5,2 5.9,2
+W 8,2 8.9,2
+T 3.05,2.1 "a" s=13 c=blue a=start
+T 6.05,2.1 "b" s=13 c=blue a=start
+T 9.05,2.1 "c" s=13 c=blue a=start
+C 10,0 10,4 "C_{bus}"
+G 5,4
+</pre>
+<figcaption><b>Şekil 3.</b> 3 fazlı inverter. a, b ve c çıkışları motorun üç ucuna gider. Altı FET'in her biri için bir gate sürücü kanalı gerekir (Not 3).</figcaption>
+</figure>
+<p><b>Sinüs PWM (SPWM):</b> her bacağın referansı 120° kaydırılmış bir sinüstür ve ortak bir üçgen taşıyıcıyla karşılaştırılır:</p>
+<div class="eq">d<sub>a</sub> = \frac{1}{2}\left(1 + M \sin θ\right), &nbsp;&nbsp; d<sub>b</sub> = \frac{1}{2}\left(1 + M \sin(θ − 120°)\right), &nbsp;&nbsp; v<sub>a,tepe</sub> = M \frac{V<sub>bus</sub>}{2}</div>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,1],"y":[-1.1,1.1],"xlabel":"θ / 2π (bir elektriksel periyot)","ylabel":"normalize","h":170,"w":560,"ystep":0.5,
+ "curves":[
+  {"expr":"4*abs(x*15-floor(x*15)-0.5)-1","label":"taşıyıcı (f_{s} = 15 f_{e})","color":"#aaa"},
+  {"expr":"0.8*sin(2*pi*x)","label":"ref. a"},
+  {"expr":"0.8*sin(2*pi*x-2.0944)","label":"ref. b","color":"#c0392b"},
+  {"expr":"0.8*sin(2*pi*x+2.0944)","label":"ref. c","color":"#2e8b57"}
+ ],"legend":"none"}
+</pre>
+<pre class="plot">
+{"type":"xy","x":[0,1],"y":[-0.1,1.1],"xlabel":"θ / 2π","ylabel":"v_{aN} / V_{bus}","h":110,"w":560,"ystep":0.5,
+ "curves":[
+  {"expr":"1 if 0.8*sin(2*pi*x) > 4*abs(x*15-floor(x*15)-0.5)-1 else 0","label":"v_{aN}"},
+  {"expr":"0.5+0.4*sin(2*pi*x)","label":"ortalama","color":"#c0392b","dash":"6 4"}
+ ],"legend":"none"}
+</pre>
+<figcaption><b>Şekil 4.</b> Sinüs PWM, M = 0,8. Üstte üç referans ve taşıyıcı; altta a bacağının çıkışı ve ortalaması. Gerçekte f<sub>s</sub>/f<sub>e</sub> çok daha büyüktür (20 kHz / 200 Hz = 100).</figcaption>
+</figure>
+<ul>
+<li>SPWM'de M ≤ 1 iken en büyük faz gerilimi tepe değeri <span class="m">V<sub>bus</sub>/2</span>'dir. Ortak moda üçüncü harmonik eklemek ya da SVPWM (Not 6) bunu <span class="m">V<sub>bus</sub>/\sqrt{3}</span>'e, yani %15,5 yukarı çıkarır.</li>
+<li>Y bağlı motorda nötr noktası, bacak gerilimlerinin ortalamasında kalır; ortak mod bileşen motora akım sürmez ama yataklara ve kablolara kapasitif kaçak akım olarak gider (EMI, yatak akımları).</li>
+<li>6 adımlı (blok) komütasyonda ise herhangi bir anda yalnız iki bacak PWM'lenir, üçüncüsü açıktır (Not 6).</li>
+</ul>
+
+<h2>6. MOSFET kayıpları</h2>
+<p>Sinüs akımlı bir inverter bacağında her FET, kabaca periyodun yarısında akım taşır. Basit tahminler:</p>
+<div class="eq">P<sub>iletim, FET</sub> ≈ \frac{I<sub>rms</sub><sup>2</sup>}{2} R<sub>DS(on),sıcak</sub>, &nbsp;&nbsp;&nbsp; P<sub>anahtarlama, bacak</sub> ≈ f<sub>s</sub> V<sub>bus</sub> \frac{t<sub>r</sub> + t<sub>f</sub>}{2} · \frac{2\sqrt{2}}{π} I<sub>rms</sub> + f<sub>s</sub> Q<sub>rr</sub> V<sub>bus</sub></div>
+<ul>
+<li>R<sub>DS(on)</sub> sıcakta (T<sub>j</sub> = 100–125 °C) 25 °C değerinin 1,5–1,8 katıdır. Datasheet'teki normalize eğriyi kullanın.</li>
+<li>Düşük gerilimli (≤ 100 V) motor sürücülerde iletim kaybı genellikle baskındır; anahtarlama hızını EMI ve gerilim aşımı sınırlar, kayıp değil.</li>
+<li><b>Gövde diyodu:</b> dead-time boyunca akım diyottan geçer (<span class="m">V<sub>F</sub> · I · 2 t<sub>dt</sub> f<sub>s</sub></span>) ve diyotun ters toparlanma yükü (Q<sub>rr</sub>), karşı FET açılırken ek kayıp ve gerilim sıçraması yaratır.</li>
+<li>Termal tasarım: FET başına kaybı <span class="m">R<sub>th,j-c</sub> + R<sub>th,c-s</sub> + R<sub>th,s-a</sub></span> zinciriyle birleştirin; soğutucu tüm FET'leri paylaşır (Aşama 2 Not 4).</li>
+</ul>
+
+<h2>7. Paralel MOSFET'ler</h2>
+<p>Akım tek bir FET'in kapasitesini aşınca birkaç FET paralel bağlanır. İki ayrı paylaşım problemi vardır:</p>
+<table>
+<tr><th>Paylaşım</th><th>Ne belirler?</th><th>Önlem</th></tr>
+<tr><td><b>Statik</b> (iletimde)</td><td>R<sub>DS(on)</sub> farkı ve güç yolu direnç farkı. R<sub>DS(on)</sub> pozitif sıcaklık katsayılıdır: daha çok akım taşıyan ısınır ve direnci artar: <b>kendiliğinden dengelenir</b></td><td>Simetrik bakır yolu; aynı soğutucu, aynı termal yol</td></tr>
+<tr><td><b>Dinamik</b> (anahtarlamada)</td><td>V<sub>th</sub> farkı, gate yolu farkı ve özellikle <b>ortak source endüktansı</b> farkı: önce açılan FET, geçişte tüm akımı taşır. Bu dengelenme kendiliğinden olmaz</td><td>Her FET'e ayrı gate direnci (2–10 Ω); simetrik gate ve source yolu; Kelvin source; aynı üretim partisinden FET'ler</td></tr>
+<tr><td><b>Salınım</b></td><td>Paralel FET'lerin gate'leri arasında LC rezonansı</td><td>Ayrı gate dirençleri (asla tek ortak direnç), gerekirse gate'te ferrit</td></tr>
+</table>
+<div class="kutu not"><b>Pratik kurallar:</b> Paralel FET sayısı arttıkça anahtarlama yavaşlar (toplam Q<sub>g</sub> artar): gate sürücünün tepe akımını buna göre seçin (Not 3). İki–dört FET'ten fazlası gerekiyorsa daha büyük bir FET ya da güç modülü düşünün. Paralel FET'leri tek bir “yıldız” noktasında değil, her biri yük ve bara ile aynı mesafede olacak şekilde dizin.</div>
+
+<h2>8. Yerleşim</h2>
+<ul>
+<li><b>Komütasyon döngüsü:</b> her bacak için C<sub>bus</sub>(seramik) → üst FET → alt FET → C<sub>bus</sub> döngüsü mümkün olduğunca küçük olmalı. Her bacağın yanına kendi seramik kondansatörleri (Aşama 2 Not 1, sıcak döngü).</li>
+<li><b>Simetri:</b> üç faz aynı yerleşimi kopyalar; aynı uzunlukta güç yolları, aynı gate yolu uzunlukları. Bu, fazlar arası akım ölçüm ofsetini ve kayıp farkını azaltır.</li>
+<li><b>Yüksek akım yolları:</b> 2–4 oz bakır, birden çok katmanda paralel pour ve her pad'de bol via; gerekirse bakır bara (bus bar) lehimlenir. Örnek: 20 A için 2 oz dış katmanda en az ~8–10 mm genişlik (10 °C artış) (Aşama 2 Not 3).</li>
+<li><b>Shunt ve gate sürücü:</b> shunt'lar alt FET'lerin source'una yakın ve Kelvin bağlantılı (Not 5). Gate sürücü FET'lere yakın; gate–source döngüsü küçük.</li>
+<li><b>Güç ve sinyal bölgeleri ayrı:</b> MCU ve analog ölçüm, güç katının yüksek dv/dt düğümlerinden uzak (Aşama 2 Not 2).</li>
+</ul>
+
+<h2>9. Tasarım örnekleri</h2>
+<div class="ornek kutu"><b>P9: 24 V, 10 A H-köprü (unipolar, 20 kHz)</b>
+<ul>
+<li>FET: 40–60 V, ~5 mΩ (sıcakta 7,5 mΩ), D2PAK ya da 5×6 mm. Unipolar modda her an iki FET iletimde: <span class="m">P<sub>iletim</sub> = 10<sup>2</sup> · 2 · 7,5 mΩ = 1,5 W</span> toplam.</li>
+<li>Ripple (Şekil 2): en kötü 0,3 A tepeden tepeye; P9 için 20 kHz yeterli.</li>
+<li>Duruş akımı 48 A'dir (Not 1): FET'ler kısa süreli darbeyi kaldırır ama akım sınırı donanımsal olmalı (Not 8).</li>
+</ul></div>
+<div class="ornek kutu"><b>P10: 24 V, 20 A RMS 3 fazlı inverter (20 kHz)</b>
+<ul>
+<li>FET: 40 V, ~3 mΩ (sıcakta ~4,5 mΩ), 5×6 mm. FET başına iletim kaybı <span class="m">20<sup>2</sup>/2 · 4,5 mΩ = 0,9 W</span>; altı FET'te 5,4 W.</li>
+<li>Anahtarlama (t<sub>r</sub> + t<sub>f</sub> ≈ 40 ns): bacak başına <span class="m">20k · 24 · 20 ns · 18 A ≈ 0,17 W</span>. Kaybın %90'ı iletimden geliyor: daha düşük R<sub>DS(on)</sub> daha çok kazandırır.</li>
+<li>Toplam ~6 W: 2 oz kart ve küçük bir soğutucu ile 15 A sürekli rahat; 20 A'de termal ölçüm şart (P10 başarı ölçütü).</li>
+<li>Faz akım ripple'ı (L<sub>s</sub> = 0,2 mH): <span class="m">≈ V<sub>bus</sub>/(8 L f<sub>s</sub>) = 0,75 A</span> tepeden tepeye mertebesinde.</li>
+</ul></div>
+<div class="ornek kutu"><b>P12: 48 V, 2 kW inverter (20 kHz), faz akımı ≈ 50 A RMS</b>
+<ul>
+<li>FET: 100 V (48 V bara + rejenerasyon + aşım payı), 2,5 mΩ (sıcakta 4 mΩ), anahtar başına <b>3 paralel</b>: etkin 1,33 mΩ.</li>
+<li>İletim: anahtar başına <span class="m">50<sup>2</sup>/2 · 1,33 mΩ = 1,67 W</span> (FET başına 0,56 W); altı anahtarda 10 W.</li>
+<li>Anahtarlama (t<sub>r</sub> + t<sub>f</sub> ≈ 60 ns, paralel FET'ler yavaş): bacak başına <span class="m">20k · 48 · 30 ns · 45 A ≈ 1,3 W</span>; üç bacakta 3,9 W.</li>
+<li>Toplam ~14 W (+ Q<sub>rr</sub> ve dead-time diyot kaybı): verim ~%99,3, ama bu ısı 18 FET'e dağılmalı. Her FET'in soğutucuya termal yolu aynı olmalı (paylaşım).</li>
+<li>Yüksek akımda bara ve kart bakırı da kayıptır: 0,2 mΩ'luk bir yol 50 A'de 0,5 W demektir. 3–4 oz bakır ya da bus bar (P12).</li>
+</ul></div>
+
+<div class="kutu uyari"><b>Sık yapılan hatalar</b>
+<ul>
+<li>Kayıp hesabında 25 °C R<sub>DS(on)</sub> kullanmak.</li>
+<li>Paralel FET'lere tek ortak gate direnci koymak: salınım ve eşit olmayan anahtarlama.</li>
+<li>Bacak başına yerel seramik kondansatör koymamak; yalnızca uzaktaki elektrolitik kondansatöre güvenmek: büyük gerilim aşımı (Not 4).</li>
+<li>Fazları asimetrik yerleştirmek: bir fazın akım ölçümü sürekli farklı çıkar.</li>
+<li>Rejeneratif frenlemede bara geriliminin yükseleceğini unutmak.</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>10. Alıştırmalar</h2>
+<ol>
+<li>Bipolar ve unipolar ripple formüllerini bir PWM periyodu üzerinden türetin; Şekil 2'yi Python'da yeniden çizin.</li>
+<li>P9'u LTspice'ta (motor = R + L + EMK kaynağı) bipolar ve unipolar PWM ile simüle edin; akım ripple'ını ve bara kondansatörü akımını karşılaştırın.</li>
+<li>P10 için seçtiğiniz gerçek bir FET'in datasheet'inden R<sub>DS(on)</sub>(T), Q<sub>g</sub>, Q<sub>rr</sub> değerlerini alıp kayıp bütçesini yeniden yapın; soğutucu termal direncini hesaplayın.</li>
+<li>P12'de anahtar başına 2 ve 4 paralel FET'i iletim + anahtarlama kaybı açısından karşılaştırın. Optimum nerede?</li>
+<li>SPWM'de ortak moda <span class="m">(1/6) M \sin 3θ</span> eklediğinizde en büyük M'nin 1,155'e çıktığını sayısal olarak gösterin.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">KİTAP</span> <b>Mohan, Undeland, Robbins — <i>Power Electronics</i></b>, Bölüm 7–8: H-köprü PWM modları, 3 fazlı inverter, harmonikler.</li>
+<li><span class="tur k">KİTAP</span> <b>Holmes &amp; Lipo — <i>Pulse Width Modulation for Power Converters</i></b>: PWM yöntemlerinin kapsamlı referansı.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Infineon — <i>MOSFET Power Losses Calculation Using the Datasheet Parameters</i></b> ve <b>paralel MOSFET</b> uygulama notları.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>Brushless-DC Motor Driver Considerations and Selection Guide</i></b> ve <b>DRV83xx</b> referans tasarımları (yerleşim örnekleri).</li>
+<li><span class="tur d">REF. TASARIM</span> <b>TI TIDA-00909 / Infineon EVAL motor sürücü kartları</b>: 48 V, yüksek akım yerleşimi için gerçek örnekler.</li>
+</ul>
+</div>
+
+</body></html>

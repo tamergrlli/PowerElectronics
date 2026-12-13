@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/06_Motor_Sürücüleri/07_Sensörsüz_Kontrol/Sensörsüz_Kontrol.pdf">
+<meta name="footer" content="Aşama 6 — Motor Sürücüleri">
+<title>Sensörsüz Kontrol</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 6 · Motor Sürücüleri · Not 7</div>
+  <h1>Sensörsüz Kontrol</h1>
+  <p class="ozet">Rotor açısını sensör olmadan, motorun kendi gerilim ve akımlarından tahmin etmek; fan, pompa, drone ve kompresörlerde maliyet ve güvenilirlik kazancı demektir. Bu not; 6 adımda zıt EMK sıfır geçişi algılamayı, FOC için akı gözlemcisini, kayan mod gözlemcisini ve PLL ile açı/hız çıkarmayı, parametre hatalarının etkisini, açık çevrim (I/f) kalkışı ve kapalı çevrime geçişi, sıfır hızda yüksek frekans enjeksiyonunu anlatır. P11'in sensörsüz modu için sayısal bir hata analiziyle biter.</p>
+  <div class="bilgi">Ön koşul: Not 1, 5, 6 · Kullanıldığı projeler: P10 (EMK ölçüm devresi), P11</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Temel fikir ve sınırı</li>
+  <li>6 adımda zıt EMK sıfır geçişi</li>
+  <li>Akı gözlemcisi</li>
+  <li>Kayan mod gözlemcisi</li>
+  <li>PLL ile açı ve hız</li>
+  <li>Parametre hataları ve düşük hız</li>
+  <li>Kalkış: hizalama, I/f ve geçiş</li>
+  <li>Sıfır hız: yüksek frekans enjeksiyonu</li>
+  <li>Tasarım örneği: P11 sensörsüz mod</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Temel fikir ve sınırı</h2>
+<p>Rotor açısı, zıt EMK vektörünün yönünde saklıdır: <span class="m">e<sub>α</sub> = −λ<sub>pm</sub>ω<sub>e</sub> \sin θ<sub>e</sub></span>, <span class="m">e<sub>β</sub> = λ<sub>pm</sub>ω<sub>e</sub> \cos θ<sub>e</sub></span>. EMK, uygulanan gerilimden direnç ve endüktans düşümleri çıkarılarak bulunur:</p>
+<div class="eq">\vec{e}<sub>αβ</sub> = \vec{v}<sub>αβ</sub> − R<sub>s</sub> \vec{i}<sub>αβ</sub> − L<sub>s</sub> \frac{d\vec{i}<sub>αβ</sub>}{dt}</div>
+<p>Sorun: EMK hızla orantılıdır. Sıfır hızda yoktur; düşük hızda gerilim ölçüm hataları, R<sub>s</sub> belirsizliği ve dead-time hatası (Not 3) EMK'dan büyük olur. <b>EMK tabanlı tüm yöntemler nominal hızın tipik %5–10'unun altında çalışmaz</b>; o bölge için açık çevrim kalkış ya da (çıkıntılı kutuplu motorlarda) sinyal enjeksiyonu gerekir.</p>
+
+<h2>2. 6 adımda zıt EMK sıfır geçişi</h2>
+<p>6 adımda her an bir faz açıktır (Not 6, Şekil 1); o fazın terminal gerilimi doğrudan EMK'sını gösterir. EMK sıfırdan geçtiğinde (terminal gerilimi nötr noktasına, yaklaşık V<sub>bus</sub>/2'ye eşitlendiğinde) rotor bir sonraki komütasyondan 30° öncesindedir.</p>
+<ul>
+<li><b>Algılama:</b> üç faz gerilimi bölücülerle ölçülür; sanal nötr (üç dirençli yıldız) ya da V<sub>bus</sub>/2 ile karşılaştırılır (komparatör ya da ADC). P10'daki faz gerilimi ölçüm kanalları bunun içindir.</li>
+<li><b>Zamanlama:</b> sıfır geçişi + 30° gecikme (son 60°'lik adım süresinin yarısı) → komütasyon. Hız, ardışık sıfır geçişleri arasındaki süreden.</li>
+<li><b>PWM gürültüsü:</b> açık fazın gerilimi PWM ile zıplar; ölçüm PWM'in açık (ON) bölgesinin ortasında örneklenir ya da filtrelenir (filtre faz gecikmesi kompanze edilmeli).</li>
+<li><b>Komütasyon sonrası demagnetizasyon:</b> komütasyondan hemen sonra, giden fazın akımı diyottan sönerken terminal gerilimi rayda kalır: bu süre boyunca sıfır geçişi aranmamalıdır (maskeleme).</li>
+</ul>
+
+<h2>3. Akı gözlemcisi</h2>
+<p>EMK'yı türev almadan kullanmanın yolu, onun integrali olan akıyı kestirmektir:</p>
+<div class="eq">\hat{\vec{ψ}}<sub>αβ</sub> = ∫(\vec{v}<sub>αβ</sub> − R<sub>s</sub>\vec{i}<sub>αβ</sub>) dt, &nbsp;&nbsp; \hat{\vec{λ}}<sub>pm</sub> = \hat{\vec{ψ}}<sub>αβ</sub> − L<sub>s</sub>\vec{i}<sub>αβ</sub>, &nbsp;&nbsp; \hat{θ}<sub>e</sub> = \operatorname{atan2}(\hat{λ}<sub>β</sub>, \hat{λ}<sub>α</sub>)</div>
+<ul>
+<li>Saf integratör ofset ve hatalarla sürüklenir (drift). İki yaygın çözüm: (a) integratörü düşük frekanslı bir yüksek geçirgen/“sızıntılı” integratörle değiştirmek ve faz/genlik hatasını kompanze etmek; (b) <b>doğrusal olmayan akı gözlemcisi</b> (Ortega ve diğ., 2010): kestirilen akının genliğini bilinen λ<sub>pm</sub>'ye zorlayan bir düzeltme terimi: <span class="m">\dot{\hat{ψ}} = v − R i + γ\, η\, (λ<sub>pm</sub><sup>2</sup> − |η|<sup>2</sup>)</span>, <span class="m">η = \hat{ψ} − L i</span>. Basit, kararlı ve düşük hıza kadar iyi çalışır (VESC ve birçok açık kaynak sürücünün kullandığı yöntem).</li>
+<li>Gözlemciye giren gerilim, ölçülen değil, <b>komut edilen</b> gerilim olduğunda dead-time hatası doğrudan akıya girer: dead-time kompanzasyonu (ya da faz gerilimi ölçümü) düşük hızda önemlidir.</li>
+</ul>
+
+<h2>4. Kayan mod gözlemcisi</h2>
+<p>Motorun αβ akım modeli paralel çalıştırılır; kestirilen akım ile ölçülen arasındaki hatanın işareti (ya da doymalı bir fonksiyonu) büyük bir kazançla modele geri verilir. Bu “anahtarlamalı” düzeltme sinyali, ortalamada EMK'ya eşittir:</p>
+<div class="eq">L<sub>s</sub>\frac{d\hat{i}<sub>αβ</sub>}{dt} = v<sub>αβ</sub> − R<sub>s</sub>\hat{i}<sub>αβ</sub> − z<sub>αβ</sub>, &nbsp;&nbsp; z<sub>αβ</sub> = K \operatorname{sat}(\hat{i}<sub>αβ</sub> − i<sub>αβ</sub>), &nbsp;&nbsp; \hat{e}<sub>αβ</sub> = \operatorname{AGF}\{z<sub>αβ</sub>\}</div>
+<ul>
+<li>K, en büyük EMK'dan büyük seçilir (kayma koşulu). z gürültülüdür: alçak geçiren filtre (AGF) gerekir ve bu filtre hıza bağlı bir faz gecikmesi getirir: <span class="m">Δθ = \arctan(ω<sub>e</sub>/ω<sub>AGF</sub>)</span>; kompanze edilmeli ya da filtre kesimi hızla birlikte kaydırılmalı.</li>
+<li>Microchip AN1078 ve birçok üretici kütüphanesi bu yöntemi kullanır. Parametre hatalarına karşı nispeten dayanıklıdır, ama ayarı akı gözlemcisinden zahmetlidir.</li>
+</ul>
+
+<h2>5. PLL ile açı ve hız</h2>
+<p>atan2 ile bulunan açı gürültülüdür ve hızı türevle almak gürültüyü büyütür. Bunun yerine bir <b>açı takip PLL'i</b> kullanılır: kestirilen açı ile gözlemci açısı arasındaki hata (ya da EMK vektöründen <span class="m">ε = −ê<sub>α</sub>\cos\hat{θ} − ê<sub>β</sub>\sin\hat{θ}</span>, normalize) bir PI'a girer; PI çıkışı hız, onun integrali açıdır.</p>
+<ul>
+<li>PLL bant genişliği: hız döngüsünden hızlı, gürültüden yavaş (tipik 50–200 Hz). Kritik sönüm için <span class="m">K<sub>p</sub> = 2ζω<sub>n</sub></span>, <span class="m">K<sub>i</sub> = ω<sub>n</sub><sup>2</sup></span> (normalize hata ile).</li>
+<li>Hızlanma sırasında PLL'in sabit hal açı hatası sıfırdır (tip 2 sistem) ama ivme büyükse geçici hata oluşur.</li>
+</ul>
+
+<h2>6. Parametre hataları ve düşük hız</h2>
+<p>Gözlemciye giren gerilim hataları (ΔR<sub>s</sub>·i, dead-time, FET düşümü, ölçüm ofseti), EMK'nın yanında ne kadar büyük olduklarıyla önemlidir. Anahtar büyüklük <b>göreli hata</b>dır:</p>
+<div class="eq">ε = \frac{ΔV}{λ<sub>pm</sub> ω<sub>e</sub>}, &nbsp;&nbsp; ΔV = ΔR<sub>s</sub> I + V<sub>dt</sub> + … &nbsp;&nbsp;&nbsp; en kötü açı hatası ≈ \arctan ε</div>
+<ul>
+<li><b>R<sub>s</sub> ve dead-time hataları</b> temel bileşende akım vektörü yönündedir. i<sub>d</sub> = 0'da akım EMK ile aynı eksende (q) olduğundan bu hatalar önce kestirilen EMK'nın/akının <b>genliğini</b> bozar. Ama genlik kısıtlı gözlemcilerde, i<sub>d</sub> ≠ 0 olduğunda (akı zayıflatma, geçici durum, zaten var olan açı hatası) ve dead-time'ın harmoniklerinde dik bileşen oluşur: açı hatası ~arctan ε mertebesindedir. ε → 1'e yaklaşınca kestirilen EMK kaybolur ya da yön değiştirir: <b>gözlemci kilidi kaybeder</b>.</li>
+<li><b>Ölçüm ofsetleri</b> (αβ'da sabit gerilim/akım hatası) dq'da ω<sub>e</sub> frekansında dönen bir hata olur: açıda aynı frekansta, genliği ~ε olan dalgalanma.</li>
+<li><b>L<sub>s</sub> hatası</b> ise q yönünde (akıya dik) bir akı hatası verir: <span class="m">Δθ ≈ ΔL · I<sub>q</sub>/λ<sub>pm</sub></span>, hızdan bağımsız, yükle orantılı. Doyma ile L yüksek akımda düşer.</li>
+</ul>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,3000],"y":[0,60],"xlabel":"hız (rpm)","ylabel":"arctan ε (°)","h":190,"w":540,"ystep":10,
+ "curves":[
+  {"expr":"atan(0.03*14.1/(0.0078*4*x*pi/30))*180/pi","label":"ΔR = %30 (0,03 Ω), I = 14,1 A"},
+  {"expr":"atan(0.01*14.1/(0.0078*4*x*pi/30))*180/pi","label":"ΔR = %10","color":"#c0392b","dash":"6 4"},
+  {"expr":"atan(0.24/(0.0078*4*x*pi/30))*180/pi","label":"dead-time hatası 0,24 V","color":"#2e8b57","dash":"2 3"}
+ ],"marks":[{"vline":300,"color":"#999"},{"text":"%10 hız","x":320,"y":55,"a":"start"}],"legend":"tr"}
+</pre>
+<figcaption><b>Şekil 1.</b> P11 motorunda (Not 1) R<sub>s</sub> ve dead-time hatalarının göreli büyüklüğü, açı cinsinden (en kötü durum). R<sub>s</sub> soğuk ile sıcak arasında %30–40 değişir. Hata düşük hızda hızla büyür: %10 hızda (300 rpm) %30 R hatası için ε ≈ 0,43 (~23°), 3000 rpm'de ε ≈ 0,04 (~2,5°).</figcaption>
+</figure>
+<ul>
+<li>R<sub>s</sub>'yi açılışta ölçün (Not 1 yöntemi) ve sıcaklıkla güncelleyin (sargı sıcaklığı tahmini ya da çevrimiçi kestirim).</li>
+<li>L<sub>s</sub> hatası yüksek akımda ve hızda önemlidir (doyma ile L düşer).</li>
+<li>Gerilim hatasının ana kaynağı düşük hızda dead-time ve FET düşümleridir: faz gerilimlerini doğrudan ölçmek ya da dead-time kompanzasyonu bu bölgeyi genişletir.</li>
+</ul>
+
+<h2>7. Kalkış: hizalama, I/f ve geçiş</h2>
+<ol>
+<li><b>Hizalama (opsiyonel):</b> sabit açıda akım verilir, rotor bilinen bir konuma oturur (Not 5'teki enkoder hizalaması gibi). Yük ataletine göre 100–500 ms.</li>
+<li><b>I/f (akım-frekans) rampası:</b> akım döngüsü kapalı, açı ise gözlemciden değil bir rampa üretecinden gelir: <span class="m">θ<sub>ref</sub> = ∫ω<sub>ref</sub>dt</span>, ω<sub>ref</sub> sabit ivmeyle artar. Akım genliği, yük momentini ve ivme momentini karşılayacak kadar seçilir (tipik nominalin %30–70'i). Rotor açısı rampanın gerisinde kalarak momenti kendiliğinden ayarlar (senkron motorun doğal kararlılığı). V/f (gerilim-frekans) rampası daha basittir ama akım kontrolsüzdür.</li>
+<li><b>Geçiş:</b> gözlemci yeterli hızda (tipik %5–15) yakınsadığında, rampa açısı ile gözlemci açısı arasındaki fark izlenir. Fark küçük ve kararlıysa, ya doğrudan geçilir ya da açı farkı birkaç yüz ms'de sıfıra kaydırılır (yumuşak geçiş). Aynı anda i<sub>q</sub>* hız PI'ının çıkışına devredilir: PI integratörü o anki akımla başlatılır (bumpless transfer).</li>
+<li><b>Hata algılama:</b> gözlemci ile beklenen hız uyuşmuyorsa ya da akı genliği beklenenden çok farklıysa (rotor kilitli, adım kaçırma) dur ve yeniden dene.</li>
+</ol>
+
+<h2>8. Sıfır hız: yüksek frekans enjeksiyonu</h2>
+<ul>
+<li>IPM motorlarda L<sub>d</sub> ≠ L<sub>q</sub> (çıkıntı/saliency): rotor konumuna göre endüktans değişir. Kestirilen d eksenine yüksek frekanslı (0,5–2 kHz) küçük bir gerilim enjekte edilip q eksenindeki yanıt akımından açı hatası bulunur. Sıfır hızda ve tam momentte çalışır.</li>
+<li>Kuzey/güney belirsizliği vardır (endüktans 180° periyotludur): ilk anda bir darbe testiyle (doyma etkisi) kutup yönü bulunur.</li>
+<li>Akustik gürültü ve ek kayıp getirir; SPM motorlarda çıkıntı çok küçük olduğundan genellikle işe yaramaz (doyma kaynaklı küçük çıkıntı ile sınırlı başarı).</li>
+</ul>
+
+<h2>9. Tasarım örneği: P11 sensörsüz mod</h2>
+<div class="ornek kutu"><b>P10 motoru: λ<sub>pm</sub> = 7,8 mWb, p = 4, R<sub>s</sub> = 0,1 Ω (soğuk), L<sub>s</sub> = 0,2 mH; J = 10<sup>−4</sup> kg·m²; hedef: nominal hızın %10–100'ü (300–3000 rpm)</b>
+<ul>
+<li><b>EMK bütçesi:</b> 300 rpm'de EMK tepe = <span class="m">7,8 mWb · 4 · 31,4 = 0,98 V</span>; nominal akımda R<sub>s</sub> düşümü 1,4 V, dead-time hatası 0,24 V. Yani %10 hızda <b>EMK, hatalarla aynı mertebede</b>: ε ≈ 0,4–0,7: gözlemci kilit kaybının sınırında, açı hataları 20°'leri bulabilir. L<sub>s</sub>'deki %20 hata ise her hızda ~4° (ΔL·I<sub>q</sub>/λ = 0,04 mH · 14,1 A / 7,8 mWb) ekler. %10'un altına inmek için R<sub>s</sub> kestirimi ve dead-time kompanzasyonu şart.</li>
+<li><b>Gözlemci:</b> doğrusal olmayan akı gözlemcisi, γ ayarı deneyle (kestirilen akı genliğinin λ<sub>pm</sub> etrafında birkaç ms'de oturması). PLL ω<sub>n</sub> = 2π·100 rad/s, ζ = 0,7.</li>
+<li><b>I/f kalkış:</b> akım 7 A tepe (nominalin %50'si) → en büyük moment ≈ 0,047 · 7 = 0,33 Nm. Yarısını ivmeye ayırırsak <span class="m">α = 0,165/10<sup>−4</sup> = 1650 rad/s²</span> (mekanik); 300 rpm'e (31,4 rad/s) 19 ms'de çıkılabilir. Yük bilinmediği için güvenli seçim: <b>0,3–0,5 s rampa</b>, 450 rpm'de geçiş.</li>
+<li><b>Geçiş kriteri:</b> son 50 ms'de |θ<sub>rampa</sub> − θ<sub>gözlemci</sub>| &lt; 30° ve değişimi küçük; sonra 100 ms'lik açı kaydırma ile geçiş.</li>
+<li><b>Doğrulama:</b> P11'de enkoder takılıyken sensörsüz çalıştırıp enkoder açısıyla gözlemci açısını aynı anda kaydedin; açı hatasını hıza ve yüke göre ölçün. Bu, sensörsüz kontrol ayarının en öğretici yoludur.</li>
+</ul></div>
+
+<div class="kutu uyari"><b>Sık yapılan hatalar</b>
+<ul>
+<li>Sensörsüz modu enkoderli FOC çalışmadan denemek: hangi hatanın nereden geldiği anlaşılmaz.</li>
+<li>Gözlemciye ölçülen yerine komut edilen gerilimi verip dead-time'ı unutmak.</li>
+<li>R<sub>s</sub>'yi datasheet'ten (25 °C) alıp sıcak motorda düşük hız sorunlarına şaşırmak.</li>
+<li>I/f rampasını yük ataletini düşünmeden hızlı yapmak: rotor senkronizasyonu kaybeder, akım sınırda titrer.</li>
+<li>Geçişte hız PI integratörünü sıfırdan başlatmak: moment sıçraması.</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>10. Alıştırmalar</h2>
+<ol>
+<li>P11 motorunun αβ modelini Python'da kurun; akı gözlemcisini (saf integratör ve doğrusal olmayan) uygulayın ve sabit hızda açı hatasını karşılaştırın.</li>
+<li>Aynı simülasyonda R<sub>s</sub>'yi %30 hatalı verin; Şekil 1'deki eğriyi simülasyonla doğrulayın.</li>
+<li>6 adımlı sensörsüz sürüşü P10'da uygulayın: açık faz gerilimini osiloskopla izleyin, sıfır geçişini ve demagnetizasyon bölgesini gösterin.</li>
+<li>I/f kalkışını farklı akım ve rampa sürelerinde deneyin; başarısız kalkışın akım ve hız işaretlerini kaydedin.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">MAKALE</span> <b>R. Ortega, L. Praly ve diğ. — <i>Estimation of Rotor Position and Speed of Permanent Magnet Synchronous Motors With Guaranteed Stability</i></b> (IEEE TCST, 2011): doğrusal olmayan akı gözlemcisi.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Microchip AN1078 — <i>Sensorless FOC of a PMSM</i></b>: kayan mod gözlemcisi, adım adım.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — InstaSPIN-FOC (FAST gözlemci) ve SPRABQ3</b>; <b>ST MCSDK</b> “STO + PLL” ve “STO + CORDIC” belgeleri.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Microchip AN1160 / ST AN1946</b>: 6 adımda zıt EMK sıfır geçişi algılama.</li>
+<li><span class="tur d">KOD</span> <b>VESC</b> (Benjamin Vedder) açık kaynak kodu: akı gözlemcisi, HFI ve kalkış mantığının gerçek bir uygulaması.</li>
+</ul>
+</div>
+
+</body></html>

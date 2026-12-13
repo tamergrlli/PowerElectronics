@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/06_Motor_Sürücüleri/08_Koruma/Koruma.pdf">
+<meta name="footer" content="Aşama 6 — Motor Sürücüleri">
+<title>Koruma</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 6 · Motor Sürücüleri · Not 8</div>
+  <h1>Koruma</h1>
+  <p class="ozet">Bir motor sürücüsü, yazılım bir şeyi fark edemeden mikrosaniyeler içinde kendini yok edebilir. Bu not; arıza türlerini ve hangi hızda yanıt gerektiklerini, aşırı akım komparatörüyle donanımsal PWM kesmeyi, desatürasyon/V<sub>DS</sub> izlemeyi ve yumuşak kapamayı, aşırı/düşük gerilim, aşırı sıcaklık ve I²t korumalarını, arıza anında güç katını hangi durumda bırakmak gerektiğini (serbest bırakma mı, aktif kısa devre mi) ve kısa devre testini anlatır. P10 ve P12 için koruma zinciri boyutlandırmalarıyla biter.</p>
+  <div class="bilgi">Ön koşul: Not 2–5 · İlgili: Aşama 1 (SOA), Aşama 2 (termal) · Kullanıldığı projeler: P5, P9, P10, P12</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Arıza türleri ve yanıt hızları</li>
+  <li>Kısa devrede akım ne kadar hızlı yükselir?</li>
+  <li>Donanımsal aşırı akım: komparatör → PWM kesme</li>
+  <li>V<sub>DS</sub> izleme / desatürasyon ve yumuşak kapama</li>
+  <li>Gerilim korumaları: UVLO ve aşırı gerilim</li>
+  <li>Termal koruma ve I²t</li>
+  <li>Arıza anında ne yapılır? Serbest bırakma ve aktif kısa devre</li>
+  <li>Kısa devre testi</li>
+  <li>Tasarım örnekleri: P10 ve P12</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Arıza türleri ve yanıt hızları</h2>
+<table>
+<tr><th>Arıza</th><th>Gereken yanıt</th><th>Kim yapar?</th></tr>
+<tr><td>Bacakta çapraz iletim, çıkışta kısa devre (faz–faz, faz–toprak, faz–bara)</td><td><b>&lt; 1–3 µs</b></td><td>Donanım: komparatör/desat → gate sürücü ve PWM “break” girişi</td></tr>
+<tr><td>Aşırı akım (motor kilitlenmesi, akım döngüsü kararsızlığı)</td><td>~1–50 µs</td><td>Donanım komparatörü + yazılım akım sınırı</td></tr>
+<tr><td>Bara aşırı gerilimi (rejenerasyon)</td><td>~10 µs–1 ms</td><td>Komparatör → PWM kes / fren chopper'ı (Not 4)</td></tr>
+<tr><td>Düşük gerilim (UVLO: gate besleme ya da bara)</td><td>µs–ms</td><td>Gate sürücünün dahili UVLO'su; MCU ADC izlemesi</td></tr>
+<tr><td>Aşırı sıcaklık (FET, motor)</td><td>100 ms – s</td><td>Yazılım (NTC), sürücü entegresinin dahili sensörü</td></tr>
+<tr><td>Yazılım donması, iletişim kaybı</td><td>ms</td><td>Watchdog → PWM kes; PWM çıkışlarının güvenli varsayılan durumu</td></tr>
+<tr><td>Sensör arızası (Hall 000/111, enkoder kopuk)</td><td>ms</td><td>Yazılım: tutarlılık kontrolleri</td></tr>
+</table>
+<p>Kural: <b>mikrosaniye ölçeğindeki korumalar yazılıma bırakılmaz.</b> 20 kHz'lik bir kontrol kesmesi 50 µs'de bir çalışır; o sürede kısa devre akımı yüzlerce amperi geçer.</p>
+
+<h2>2. Kısa devrede akım ne kadar hızlı yükselir?</h2>
+<p>Motor endüktansı devre dışı kaldığında (faz–faz kısa devre motor terminalinde, ya da çıkış kablosu toprağa değdiğinde) akımı yalnızca kablo ve kart endüktansı sınırlar:</p>
+<div class="eq">\frac{di}{dt} ≈ \frac{V<sub>bus</sub>}{L<sub>kaçak</sub>}, &nbsp;&nbsp; 24 V / 200 nH = 120 A/µs, &nbsp;&nbsp; 48 V / 100 nH = 480 A/µs</div>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,3],"y":[0,500],"xlabel":"kısa devreden sonra zaman (µs)","ylabel":"akım (A)","h":200,"w":560,"ystep":100,
+ "curves":[
+  {"expr":"20+120*x if x<0.87 else max(0,124.4-1200*(x-0.87))","label":"donanım komparatörü (0,87 µs)"},
+  {"expr":"20+120*x if x<2.2 else max(0,284-1200*(x-2.2))","label":"Hall sensörlü, yavaş (2,2 µs)","color":"#d35400","dash":"6 4"},
+  {"expr":"20+120*x","label":"yazılım (≥ 50 µs: sınırsız)","color":"#c0392b","dash":"2 3"}
+ ],"marks":[{"hline":40,"color":"#999"},{"text":"eşik 40 A","x":2.9,"y":52,"a":"end"}],"legend":"tl"}
+</pre>
+<figcaption><b>Şekil 1.</b> P10'da çıkış kısa devresi (24 V, L<sub>kaçak</sub> ≈ 200 nH, başlangıç akımı 20 A). Donanım koruması akımı ~125 A'de keser; 50 µs'lik yazılım yanıtında akım teorik olarak binlerce ampere çıkar (pratikte devre direnciyle ~1–2 kA ve FET'in sonu).</figcaption>
+</figure>
+<p>Algılama eşiğini aşmak birkaç yüz ns sürer; asıl gecikme <b>filtre + komparatör + mantık + gate sürücü kapama</b> zincirindedir. Her halka için ns bütçesi yapın.</p>
+
+<h2>3. Donanımsal aşırı akım: komparatör → PWM kesme</h2>
+<figure>
+<pre class="sch">
+B 0,0 1.8,1.2 "shunt|yükselteci" c=blue
+A 1.8,0.6 2.6,0.6 ""
+R 2.6,0.6 4.2,0.6 "R_{f}"
+C 4.2,0.6 4.2,2 "C_{f}" alt
+DOT 4.2,0.6
+W 4.2,0.6 5,0.6
+G 4.2,2
+B 5,0 7,1.6 "kompa-|ratör" c=blue
+A 6,2.4 6,1.6 ""
+T 6,2.75 "V_{eşik} (DAC)" s=12
+A 7,0.8 8.4,0.8 "FAULT"
+B 8.4,0 10.6,1.6 "MCU PWM|BREAK girişi" c=green
+W 7.8,0.8 7.8,2.6 d
+A 7.8,2.6 8.4,2.6 ""
+B 8.4,2 10.6,3.2 "gate sürücü|EN / nFAULT" c=green
+</pre>
+<figcaption><b>Şekil 2.</b> Donanımsal aşırı akım koruması. Komparatör çıkışı, MCU'nun zamanlayıcısının “break” girişine (tüm PWM çıkışlarını donanımla güvenli duruma çeker, yazılım çalışmasa bile) ve isteğe bağlı olarak doğrudan gate sürücünün etkinleştirme girişine gider.</figcaption>
+</figure>
+<ul>
+<li><b>Ölçüm noktası:</b> alt taraf shunt'ları yalnız alt FET iletimdeyken akım görür; üst FET üzerinden toprağa kısa devreyi (faz–toprak) görmezler! Kapsam için ya bara dönüş shunt'ı (tek shunt) ya da inline/Hall sensörü ya da V<sub>DS</sub> izleme (Bölüm 4) eklenir. Hangi arızayı hangi sensörün gördüğünü bir tabloda çıkarın.</li>
+<li><b>Filtre:</b> anahtarlama anındaki sivriler (Q<sub>rr</sub>, kapasitif şarj) yanlış tetikleme yapar. RC (≈ 100–300 ns) ya da zamanlayıcının dijital filtresi/boşluk (blanking) penceresi; ama her ns, kısa devre akımına eklenir (Bölüm 2).</li>
+<li><b>MCU desteği:</b> STM32 (TIMx BKIN, dahili komparatör ve DAC), TI C2000 (Trip Zone, CMPSS), Infineon XMC: hepsi komparatör → PWM kesmeyi yazılımsız yapar. Break sonrası PWM'in tekrar açılması yazılım onayı gerektirsin (mandallı arıza).</li>
+<li>Gate sürücülerin çoğunda (DRV83xx) her FET için V<sub>DS</sub> aşırı akım koruması ve nFAULT çıkışı dahilidir.</li>
+<li><b>Döngü-döngü akım sınırı:</b> eşik aşılınca yalnız o PWM periyodu kesilir (peak current limit); motor kilitlendiğinde bile sürücü çalışmaya devam eder. Tam kapatma (latch) ile birlikte iki kademeli kullanılabilir.</li>
+</ul>
+
+<h2>4. V<sub>DS</sub> izleme / desatürasyon ve yumuşak kapama</h2>
+<p>İletimdeki bir FET'in V<sub>DS</sub>'si normalde <span class="m">I · R<sub>DS(on)</sub></span>'dur. Kısa devrede akım büyüyünce V<sub>DS</sub> de büyür. Gate sürücü, FET açıkken (açılıştan sonra bir boşluk süresi geçince) V<sub>DS</sub>'yi bir eşikle karşılaştırır. IGBT'de bu, transistörün doyumdan çıkmasıyla belirgindir (“desat”, eşik ~7–9 V). MOSFET'te doyum yoktur, eşik düşük (0,1–2 V) ve R<sub>DS(on)</sub> sıcaklıkla değiştiği için hassasiyeti zayıftır:</p>
+<div class="eq">I<sub>açma</sub> = \frac{V<sub>DS,eşik</sub>}{R<sub>DS(on)</sub>(T)} &nbsp;&nbsp;⟹&nbsp;&nbsp; soğukta büyük, sıcakta küçük akımda açar (1,5–1,8 kat fark)</div>
+<ul>
+<li>Avantajı: her FET'i ayrı ayrı korur, shunt'ın görmediği yolları (üst FET'ten toprağa) görür.</li>
+<li>Boşluk süresi (blanking, 1–4 µs) açılıştaki geçici V<sub>DS</sub>'yi maskeler: bu sürenin tamamında FET kısa devre akımını taşıyabilmelidir.</li>
+<li><b>Yumuşak kapama:</b> kısa devre akımı normalin 5–10 katıyken FET normal hızda kapatılırsa <span class="m">L<sub>kaçak</sub> · di/dt</span> aşımı FET'i çığ kırılmasına sokar. Arıza anında sürücü, gate'i yüksek dirençli ayrı bir yoldan (ya da düşük akımla) yavaş boşaltır. Ör. 300 A'i 5 nH'lik döngüde 50 ns'de kesmek 30 V aşım, 500 ns'de kesmek 3 V demektir.</li>
+<li>İzole gate sürücülerin desat'lı modelleri (ör. UCC21750, 1EDI sınıfı) DESAT pini, ayarlanabilir boşluk ve yumuşak kapamayı birlikte sunar (P12).</li>
+</ul>
+
+<h2>5. Gerilim korumaları: UVLO ve aşırı gerilim</h2>
+<ul>
+<li><b>Gate besleme UVLO'su:</b> düşük V<sub>GS</sub> ile açılan FET doğrusal bölgede kalır ve büyük kayıpla yanar. Sürücü entegresinin UVLO eşiği, FET'in R<sub>DS(on)</sub>'unun tanımlandığı V<sub>GS</sub>'ye uygun olmalı (ör. 10 V'ta tanımlı FET için ≥ 8 V UVLO). Bootstrap beslemesinin de ayrı UVLO'su vardır.</li>
+<li><b>Bara düşük gerilim:</b> pil boşalırken akımı sınırlamak ya da durmak; ayrıca gate sürücü beslemesi baradan geliyorsa onun çökmesi.</li>
+<li><b>Bara aşırı gerilim:</b> rejenerasyon (Not 4). Komparatör → PWM kes: <b>ama yüksek hızda PWM kesmek rejenerasyonu durdurmaz</b>, EMK gövde diyotlarıyla baraya akar (Bölüm 7). Bu yüzden fren chopper'ı ve/veya aktif kısa devre ile birlikte düşünülmeli. Ayrıca TVS diyot, kısa süreli sıçramalar için (enerjisi sınırlı!).</li>
+<li><b>Ters polarite ve ani gerilim:</b> giriş koruması (Not 4, Bölüm 7); otomotivde yük atma (load dump) testleri.</li>
+</ul>
+
+<h2>6. Termal koruma ve I²t</h2>
+<ul>
+<li><b>FET sıcaklığı:</b> soğutucuya ya da FET'lerin yanına NTC; ölçülen sıcaklık ile jonksiyon arasındaki fark (R<sub>th</sub> × kayıp) hesaba katılmalı. Akım sınırını sıcaklıkla azaltın (derating), sonra durun.</li>
+<li><b>Motor sargısı:</b> sargı NTC'si ya da termal model. R<sub>s</sub>'nin çevrimiçi kestirimi sargı sıcaklığını da verir.</li>
+<li><b>I²t koruması:</b> kısa süreli aşırı yükü (hızlanma) izin verip uzun süreliyi engelleyen bir termal modeldir: <span class="m">\dot{θ} = (I<sup>2</sup>/I<sub>nom</sub><sup>2</sup> − θ)/τ<sub>th</sub></span>; θ &gt; 1 ise akım sınırı I<sub>nom</sub>'a çekilir. τ<sub>th</sub> motorun (dakikalar) ve FET/soğutucunun (saniyeler) termal zaman sabitlerine göre ayrı ayrı.</li>
+<li><b>Kilitli rotor (stall) algılama:</b> akım yüksek, hız sıfır, belirli süre → dur. Motor ve FET'lerin tek bir fazı sürekli taşıdığı durumdur: o FET'in kaybı ortalamanın ~2 katıdır.</li>
+</ul>
+
+<h2>7. Arıza anında ne yapılır? Serbest bırakma ve aktif kısa devre</h2>
+<table>
+<tr><th>Güvenli durum</th><th>Ne olur?</th><th>Ne zaman uygun?</th></tr>
+<tr><td><b>Serbest bırakma</b> (tüm FET'ler kapalı)</td><td>Akım diyotlardan söner. EMK &lt; V<sub>bus</sub> ise motor serbestçe döner. EMK &gt; V<sub>bus</sub> ise (yüksek hız, akı zayıflatma) diyot köprüsü kontrolsüz doğrultucu olur: <b>rejenerasyon ve fren momenti</b>, bara aşırı gerilimi</td><td>Düşük hız; aşırı akım ve kısa devre arızaları (bir FET'e güvenilemez)</td></tr>
+<tr><td><b>Aktif kısa devre (ASC)</b> (üç alt ya da üç üst FET açık)</td><td>Motor terminalleri kısa devre edilir; akım <span class="m">≈ λ<sub>pm</sub>/L<sub>s</sub></span> (kısa devre akımı) civarında oturur, baraya enerji gitmez; fren momenti yüksek hızda küçüktür</td><td>Yüksek hızda bara aşırı gerilimi, akı zayıflatmada kontrol kaybı (EV çekiş inverterlerinde standart)</td></tr>
+</table>
+<ul>
+<li>Seçim arıza türüne ve hıza bağlıdır; ASC'ye geçişteki geçici akım tepesi ve ASC akımının FET'ler için sürekli taşınabilirliği kontrol edilmeli.</li>
+<li>Bir FET kısa devre olmuşsa (tipik arıza modu) ASC aynı bacağın diğer FET'ini açarsa çapraz iletim: ASC'yi hangi taraf FET'leriyle yapacağınızı arıza bilgisine göre seçin.</li>
+</ul>
+
+<h2>8. Kısa devre testi</h2>
+<div class="kutu not"><b>Kontrollü kısa devre testi (P10 başarı ölçütü)</b>
+(1) <b>Akım sınırlı kaynak</b> (ör. 24 V, 5–10 A sınır) ve bara kondansatörleri: test enerjisi kondansatörlerdeki enerjiyle sınırlıdır. (2) Önce düşük gerilimde (5–10 V) ve düşük eşikle. (3) Faz çıkışını kısa kalın bir kabloyla toprağa ya da başka bir faza bağlayıp tek bir PWM darbesi (ya da kısa bir burst) ver. (4) Akımı Rogowski ya da akım probu, V<sub>DS</sub>'yi diferansiyel probla, FAULT sinyalini aynı anda kaydet. (5) Ölçülen: algılama gecikmesi, tepe akım, kapama aşımı. (6) Gerilimi ve kaynak sınırını adım adım yükselt. Her adımdan sonra FET'lerin R<sub>DS(on)</sub> ve kaçak akımını kontrol et. Koruma gözlüğü!</div>
+
+<h2>9. Tasarım örnekleri</h2>
+<div class="ornek kutu"><b>P10: 24 V, 20 A RMS; koruma zinciri</b>
+<ul>
+<li><b>Aşırı akım:</b> üç alt shunt yükselteci (Not 5) → MCU dahili komparatörleri, eşik 40 A (2,85 V); RC filtre 100 ns. Zincir: filtre 0,1 + komparatör 0,1 + break mantığı 0,05 + sürücü kapama gecikmesi 0,3 + kapama 0,15 ≈ <b>0,7–0,9 µs</b> → Şekil 1'de ~125 A tepe. 40 V'luk, 5×6 mm FET'lerin darbe akımı (I<sub>DM</sub> ≈ 400 A) bunu kaldırır.</li>
+<li><b>Kapsanmayan yol:</b> üst FET → faz → toprak kısa devresini alt shunt'lar görmez: sürücü entegresinin V<sub>DS</sub> koruması (eşik 0,5 V → sıcakta ~110 A, soğukta ~170 A) bu yolu kapsar.</li>
+<li><b>Aşırı gerilim:</b> bara bölücüsü → komparatör, eşik 32 V: PWM kes + fren chopper'ı (P9'daki gibi) ya da düşük hızda serbest bırakma.</li>
+<li><b>UVLO:</b> sürücü entegresinin V<sub>GS</sub> UVLO'su; bara &lt; 18 V → dur.</li>
+<li><b>Termal:</b> FET'lerin yanında NTC; 90 °C'de akım derating, 110 °C'de dur. I²t: 20 A'e 10 s izin, sürekli 15 A.</li>
+<li><b>Watchdog:</b> bağımsız watchdog, PWM pinlerinin varsayılan (reset) durumu pull-down ile “kapalı”.</li>
+</ul></div>
+<div class="ornek kutu"><b>P12: 48 V, 2 kW; desat ve yumuşak kapama</b>
+<ul>
+<li>Anahtar başına 3 paralel FET, R<sub>DS(on)</sub> 2,5 mΩ (25 °C) → etkin 0,83 mΩ soğuk, 1,33 mΩ sıcak.</li>
+<li><b>V<sub>DS</sub>/desat eşiği:</b> 0,25 V → soğukta 300 A, sıcakta 190 A (nominal tepe 70 A). Boşluk süresi 1 µs. Daha hassas koruma için ek olarak faz başına Hall akım sensörü + komparatör (eşik 150 A).</li>
+<li><b>Kısa devre enerjisi:</b> 300 A, 48 V, 2 µs (boşluk + yanıt) → <span class="m">E ≈ 48 · 300 · 2 µs ≈ 29 mJ</span> anahtar başına, FET başına ~10 mJ. FET'in tek darbe SOA eğrisinde (2 µs çizgisi) ve geçici termal empedansında kontrol edin.</li>
+<li><b>Yumuşak kapama:</b> normal kapama ~30 ns; arızada 500 ns – 1 µs. 5 nH döngüde 300 A: aşım 3 V'tan az (normal hızda 50 V olurdu → 48 V bara ile 100 V'u aşar).</li>
+<li><b>Aşırı gerilim:</b> 58 V chopper, 62 V PWM kes; yüksek hızda (EMK &gt; 50 V) arızada ASC.</li>
+</ul></div>
+
+<div class="kutu uyari"><b>Sık yapılan hatalar</b>
+<ul>
+<li>Aşırı akım korumasını yalnızca yazılımda yapmak.</li>
+<li>Alt shunt'ların göremediği kısa devre yollarını fark etmemek.</li>
+<li>Filtreyi gürültü bitene kadar büyütmek: koruma, FET'i kurtaramayacak kadar yavaşlar.</li>
+<li>Arızada FET'leri tam hızda kapatıp aşımla ikinci bir arıza yaratmak.</li>
+<li>Arıza sonrası PWM'in otomatik yeniden başlaması: kısa devre sürüyorsa her denemede FET biraz daha yorulur. Arızayı mandallayın, nedenini kaydedin.</li>
+<li>Kısa devre testini akım sınırsız bir pil ile ilk denemede yapmak.</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>10. Alıştırmalar</h2>
+<ol>
+<li>Kendi P10 kartınız için arıza tablosu yapın: her kısa devre yolu (faz–toprak, faz–bara, faz–faz, bacak çapraz iletimi) için onu hangi sensörün gördüğünü ve yanıt süresini yazın.</li>
+<li>Koruma zincirinizin ns bütçesini çıkarın; ölçerek (osiloskopla FAULT ve gate) doğrulayın.</li>
+<li>LTspice'ta yarım köprüde kısa devre ve yumuşak kapama simüle edin: normal ve yumuşak kapamada V<sub>DS</sub> aşımını karşılaştırın.</li>
+<li>P11 motoru için ASC akımını (<span class="m">λ<sub>pm</sub>/L<sub>s</sub></span>) hesaplayın; FET'ler bunu sürekli taşıyabilir mi?</li>
+<li>Bir I²t modelini yazılımda gerçekleyin ve 20 A / 15 A yük profilinde davranışını gösterin.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>Understanding IDRIVE and TDRIVE / VDS Monitoring in Smart Gate Drivers</i></b> (DRV83xx ailesi).</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>Understanding the Short Circuit Protection for Silicon Carbide MOSFETs</i></b> ve UCC217xx desat notları (MOSFET'e de uygulanabilir ilkeler).</li>
+<li><span class="tur a">UYG. NOTU</span> <b>ST — <i>STM32 Timer Break Feature</i></b> (AN4776) ve <b>TI C2000 Trip Zone</b> belgeleri: donanımsal PWM kesme.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Infineon — <i>Short Circuit Protection of MOSFETs/IGBTs</i></b> ve EiceDRIVER uygulama notları.</li>
+<li><span class="tur k">MAKALE</span> <b>EV çekiş inverterlerinde aktif kısa devre (ASC) ve güvenli durum</b> üzerine IEEE makaleleri (ör. Welchko, Jahns): yüksek hızda arıza davranışı.</li>
+</ul>
+</div>
+
+</body></html>

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/06_Motor_Sürücüleri/04_DC_Bara_ve_Rejenerasyon/DC_Bara_ve_Rejenerasyon.pdf">
+<meta name="footer" content="Aşama 6 — Motor Sürücüleri">
+<title>DC Bara ve Rejenerasyon</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 6 · Motor Sürücüleri · Not 4</div>
+  <h1>DC Bara ve Rejenerasyon</h1>
+  <p class="ozet">İnverterin girişindeki kondansatör bankası, kaynağın sağlayamadığı darbeli akımı karşılar ve frenlemede geri gelen enerjiyi tutar. Bu not; bara kondansatörünün ripple akımı hesabını, elektrolitik, polimer, film ve seramik kondansatörlerin birlikte kullanımını, düşük endüktanslı bara tasarımını, rejeneratif enerjiyi, fren chopper'ını ve ters polarite korumasının rejenerasyonla çatışmasını anlatır. P9'un fren hesabı ve P12'nin kondansatör bankasıyla biter.</p>
+  <div class="bilgi">Ön koşul: Not 1–2, Aşama 1 (giriş kondansatörü) · İlgili: Not 8 (aşırı gerilim koruması), Aşama 2 (PCB, termal) · Kullanıldığı projeler: P9, P10, P12</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Bara kondansatörünün görevleri</li>
+  <li>Ripple akımı</li>
+  <li>Kondansatör türleri ve karma banka</li>
+  <li>Bara endüktansı ve gerilim aşımı</li>
+  <li>Rejeneratif enerji</li>
+  <li>Fren chopper'ı</li>
+  <li>Kaynak tarafı: ters polarite, ön şarj, kablo</li>
+  <li>Tasarım örnekleri: P9 freni ve P12 bankası</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Bara kondansatörünün görevleri</h2>
+<ul>
+<li><b>Yüksek frekans:</b> inverterin çektiği PWM darbeli akımı yerel olarak sağlamak; besleme kablosunun endüktansını gizlemek.</li>
+<li><b>Gerilim kararlılığı:</b> bara geriliminin PWM periyodundaki dalgalanmasını küçük tutmak (akım döngüsü kazancı V<sub>bus</sub> ile orantılıdır).</li>
+<li><b>Enerji tamponu:</b> frenlemede geri gelen enerjiyi kısa süre tutmak; kaynaktaki kısa kesintilerde yükü beslemek.</li>
+<li><b>Gerilim aşımını sınırlamak:</b> anahtarlama anındaki L·di/dt sıçramalarını (seramikler, Bölüm 4).</li>
+</ul>
+
+<h2>2. Ripple akımı</h2>
+<p>İnverterin bara tarafından çektiği akım, PWM periyodu içinde 0 ile faz akımlarının toplamı arasında zıplar. Ortalamasını kaynak (pil, güç kaynağı) verir; <b>AC bileşenini kondansatör taşır</b>. Sinüs PWM'li 3 fazlı inverter için (Kolar, f<sub>s</sub> ≫ f<sub>e</sub>, ripple'sız faz akımı):</p>
+<div class="eq">I<sub>C,rms</sub> = I<sub>faz,rms</sub> \sqrt{2M \left[\frac{\sqrt{3}}{4π} + \cos<sup>2</sup>φ \left(\frac{\sqrt{3}}{π} − \frac{9M}{16}\right)\right]}</div>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,1.15],"y":[0,0.7],"xlabel":"modülasyon indeksi M","ylabel":"I_{C,rms} / I_{faz,rms}","h":190,"w":540,"ystep":0.1,
+ "curves":[
+  {"expr":"sqrt(2*x*(sqrt(3)/(4*pi)+1*(sqrt(3)/pi-9*x/16)))","label":"cos φ = 1"},
+  {"expr":"sqrt(2*x*(sqrt(3)/(4*pi)+0.64*(sqrt(3)/pi-9*x/16)))","label":"cos φ = 0,8","color":"#c0392b","dash":"6 4"},
+  {"expr":"sqrt(2*x*(sqrt(3)/(4*pi)+0*(sqrt(3)/pi-9*x/16)))","label":"cos φ = 0","color":"#2e8b57","dash":"2 3"}
+ ],"marks":[{"vline":0.61,"color":"#999"},{"text":"en kötü ≈ 0,65","x":0.63,"y":0.05,"a":"start"}],"legend":"br"}
+</pre>
+<figcaption><b>Şekil 1.</b> Bara kondansatörü RMS akımı, faz akımına oranla. Kaba kural: <b>I<sub>C,rms</sub> ≈ 0,55–0,65 · I<sub>faz,rms</sub></b>. Bu sonuç PWM frekansından bağımsızdır; frekans yalnızca gerilim dalgalanmasını etkiler.</figcaption>
+</figure>
+<ul>
+<li>H-köprü (P9) için en kötü durum D = 0,5'te bipolar modda <span class="m">I<sub>C,rms</sub> ≈ I<sub>a</sub></span>, unipolar modda ≈ <span class="m">I<sub>a</sub>/2</span> mertebesindedir.</li>
+<li><b>Gerilim dalgalanması</b>, bir PWM periyodundaki yük değişiminden: <span class="m">ΔV<sub>pp</sub> ≈ ΔQ/C</span>, ΔQ kabaca <span class="m">I<sub>faz,tepe</sub>/(4 f<sub>s</sub>)</span> mertebesinde; artı ESR · tepe akım. Tipik hedef: V<sub>bus</sub>'ın %1–2'si.</li>
+<li>Kaynak kablosu uzunsa, kablo endüktansı ile bara kondansatörü bir rezonans oluşturur: düşük ESR'li (yalnız seramik) bankada bu rezonans sönümsüz kalabilir. Bir miktar elektrolitik (ESR'si sönüm sağlar) faydalıdır (Aşama 2 Not 6, giriş filtresi sönümü).</li>
+</ul>
+
+<h2>3. Kondansatör türleri ve karma banka</h2>
+<table>
+<tr><th>Tür</th><th>Artı</th><th>Eksi</th><th>Rolü</th></tr>
+<tr><td>Alüminyum elektrolitik</td><td>Ucuz µF/V; ESR sönüm sağlar</td><td>Ripple akımı sınırlı (~1–3 A/adet), sıcakla ömür (her 10 °C'de yarıya), yüksek ESL</td><td>Toplu kapasite, düşük frekans tampon</td></tr>
+<tr><td>Hibrit polimer / polimer Al</td><td>Düşük ESR, yüksek ripple akımı (3–6 A/adet)</td><td>Daha pahalı, gerilim sınırlı (≤ 100 V)</td><td>48 V motor sürücülerde ana banka</td></tr>
+<tr><td>Film (PP)</td><td>Çok yüksek ripple akımı, uzun ömür, kendini onarır</td><td>Hacimli, düşük gerilimde pahalı µF</td><td>Yüksek gerilimli (≥ 300 V) inverterler</td></tr>
+<tr><td>Seramik (X7R, 100 V)</td><td>Çok düşük ESR/ESL, yüksek frekans</td><td>DC bias'ta kapasite kaybı, küçük µF, mekanik çatlama</td><td>Her bacağın yanında komütasyon döngüsü</td></tr>
+</table>
+<div class="kutu not"><b>Ripple akımı paylaşımı:</b> Paralel farklı türlerde akım, empedansa göre paylaşılır: PWM frekansında ve harmoniklerinde seramikler (ESL küçük) yüksek frekans bileşenini, elektrolitikler kalanını alır. Paylaşımı LTspice'ta, her kondansatörün C–ESR–ESL modeliyle ve bara bakırının endüktansıyla simüle edin. Elektrolitiklerin kendi ripple akım değerlerinin <b>sıcaklık ve frekans çarpanlarıyla</b> düzeltilmiş halini kullanın.</div>
+
+<h2>4. Bara endüktansı ve gerilim aşımı</h2>
+<p>Anahtarlama anında akım, kondansatörden FET'lere giden yolun endüktansı üzerinden aniden değişir. Aşım:</p>
+<div class="eq">ΔV = L<sub>döngü</sub> \frac{di}{dt}, &nbsp;&nbsp;&nbsp; ör. 20 nH · \frac{50 A}{30 ns} ≈ 33 V</div>
+<p>48 V barada 33 V'luk bir aşım 100 V'luk FET'i bile sınıra yaklaştırır. Çözüm, döngü endüktansını küçültmektir:</p>
+<ul>
+<li><b>Laminasyonlu (sandviç) bara:</b> artı ve eksi iletkenler birbirinin üstünde, ince yalıtımla: <span class="m">L ≈ µ<sub>0</sub> h l / w</span>. h = 0,2 mm, l = 100 mm, w = 50 mm için ≈ 0,5 nH. PCB'de bu, bitişik iki katmanda +V<sub>bus</sub> ve GND düzlemleri demektir.</li>
+<li>Seramikleri her bacağın FET'lerine birkaç mm mesafede, artı ve eksi uçları FET'lerin drain ve source bağlantılarına en kısa yoldan.</li>
+<li>Elektrolitikleri bacaklara eşit mesafede dizin (simetri: hepsi eşit ripple alsın).</li>
+<li>Ölçüm: FET'in V<sub>DS</sub>'sini drain ve source pinlerinde, kısa toprak yaylı probla ölçün; aşım ve salınım frekansından L<sub>döngü</sub>'yü hesaplayın (<span class="m">f = 1/(2π\sqrt{LC<sub>oss</sub>})</span>).</li>
+</ul>
+
+<h2>5. Rejeneratif enerji</h2>
+<p>Motor yavaşlatılırken ya da aşağı inen bir yükü tutarken (II. ve IV. bölge, Not 1), mekanik enerji elektrik enerjisine dönüşüp baraya akar. Kaynak bu enerjiyi alamıyorsa, enerji bara kondansatörüne dolar:</p>
+<div class="eq">\frac{1}{2} C (V<sub>son</sub><sup>2</sup> − V<sub>bus</sub><sup>2</sup>) = E<sub>rej</sub> &nbsp;&nbsp;⟹&nbsp;&nbsp; V<sub>son</sub> = \sqrt{V<sub>bus</sub><sup>2</sup> + \frac{2 E<sub>rej</sub>}{C}}</div>
+<table>
+<tr><th>Kaynak</th><th>Rejenerasyonu alır mı?</th></tr>
+<tr><td>Laboratuvar güç kaynağı</td><td>Hayır (çoğu tek yönlü); çıkış kondansatörü biraz alır, sonra gerilim yükselir. Bazıları aşırı gerilim korumasına girer</td></tr>
+<tr><td>Pil (Li-ion, kurşun-asit)</td><td>Evet, şarj akımı sınırına ve dolu olmamasına bağlı olarak. BMS şarjı kesmişse (pil dolu, soğuk) hayır</td></tr>
+<tr><td>Şebeke doğrultuculu sürücü</td><td>Hayır (diyot köprü): fren direnci şart, ya da aktif ön uç (AFE)</td></tr>
+<tr><td>Seri diyotlu (ters polarite korumalı) giriş</td><td><b>Hayır</b>: diyot geri akışı bloklar (Bölüm 7)</td></tr>
+</table>
+<p>Kayıplar enerjinin bir kısmını tüketir (motor ve sürücü direnci, sürtünme), ama hesapta bunları ihmal etmek güvenli taraftır.</p>
+
+<h2>6. Fren chopper'ı</h2>
+<figure>
+<pre class="sch">
+W 0,0 6,0
+W 0,4 6,4
+C 1,0 1,4 "C_{bus}"
+DOT 1,0
+DOT 1,4
+R 3.5,0 3.5,2 "R_{fren}"
+NMOS 3.5,3 "Q_{fren}" bd
+DOT 3.5,0
+DOT 3.5,4
+D 5,2 5,0 ""
+W 3.5,2 5,2
+DOT 3.5,2
+B 6,0.6 7.6,3.4 "inverter|+ motor" c=gray
+T 0,-0.35 "+V_{bus}" s=13 a=start
+B -1.6,1.6 0.4,2.6 "kaynak" c=gray
+W -0.6,1.6 -0.6,0
+W -0.6,0 0,0
+W -0.6,2.6 -0.6,4
+W -0.6,4 0,4
+G 2.2,4
+B 1.6,2.6 2.5,3.4 "komp." c=blue
+W 2.5,3 2.5,3
+</pre>
+<figcaption><b>Şekil 2.</b> Fren chopper'ı: bara gerilimi bir eşiği aşınca Q<sub>fren</sub> R<sub>fren</sub>'i baraya bağlar ve fazla enerji ısıya dönüşür. Histerezisli bir komparatör (ya da MCU'dan PWM) kullanılır. R<sub>fren</sub>'e paralel diyot, direncin endüktansındaki enerjiye yol verir.</figcaption>
+</figure>
+<ul>
+<li><b>Eşik:</b> kaynağın en yüksek normal geriliminin üstünde, FET ve kondansatör sınırlarının altında. Ör. 48 V pil (tam dolu 54,6 V) için açma 58 V, kapama 56 V.</li>
+<li><b>Direnç değeri:</b> eşikte en büyük rejeneratif gücü çekebilmeli: <span class="m">R<sub>fren</sub> ≤ V<sub>eşik</sub><sup>2</sup>/P<sub>rej,max</sub></span>.</li>
+<li><b>Direnç gücü:</b> tepe güç değil, <b>ortalama</b> fren gücü (görev döngüsüne bağlı) ve kısa süreli enerji (darbe enerjisi değeri, J). Fren dirençleri genellikle kısa süreli aşırı yük için değerlendirilir; datasheet'teki darbe eğrisine bakın.</li>
+<li>Akım kontrollü sürücüde alternatif: yazılımla <b>rejenerasyon akımını sınırlamak</b> (negatif i<sub>q</sub> sınırı, V<sub>bus</sub> yükseldikçe azaltılır) ya da <b>enerjiyi motorda yakmak</b> (i<sub>d</sub> enjeksiyonu). Bunlar chopper'ı tamamlar, ama yazılım çökerse donanım koruması (Not 8: aşırı gerilimde PWM kesme) gerekir. Dikkat: PWM'i kesmek yüksek hızda rejenerasyonu durdurmaz: EMK &gt; V<sub>bus</sub> ise gövde diyotları doğrultucu gibi çalışır (kontrolsüz rejenerasyon).</li>
+</ul>
+
+<h2>7. Kaynak tarafı: ters polarite, ön şarj, kablo</h2>
+<ul>
+<li><b>Ters polarite koruması:</b> seri diyot rejenerasyonu bloklar ve sürekli kayıp yaratır. Bunun yerine <b>ideal diyot / ters bağlı P- ya da N-kanallı MOSFET</b>: doğru polaritede FET iletimdedir ve akım iki yönde de akar (rejenerasyon pile gider). Ama “ideal diyot denetleyicisi” geri akımı keser: rejenerasyon gerekiyorsa geri akışı engellemeyen bir yapı seçin.</li>
+<li><b>Ön şarj (inrush):</b> büyük banka (mF) bir pile doğrudan bağlanınca yüzlerce amperlik ark ve konnektör hasarı. Çözüm: ön şarj direnci + by-pass rölesi/FET, ya da eFuse/hot-swap denetleyicisi.</li>
+<li><b>Kablo:</b> uzun besleme kablosu endüktansı (≈ 1 µH/m çift kablo için mertebesinde ~0,5–1 µH/m) bara ile rezonans ve ani yük değişiminde gerilim çökmesi yaratır. Banka, kablo endüktansıyla birlikte sönümlü olmalıdır.</li>
+</ul>
+
+<h2>8. Tasarım örnekleri</h2>
+<div class="ornek kutu"><b>P9: 24 V laboratuvar kaynağıyla fren hesabı</b>
+<p>Motor (Not 1): J = 5·10<sup>−5</sup> kg·m², boşta 436 rad/s, enerji 4,8 J. Bara: 1000 µF. Kaynak rejenerasyonu almıyor.</p>
+<ul>
+<li>Yalnız motor: <span class="m">V<sub>son</sub> = \sqrt{24<sup>2</sup> + 2 · 4,8/0,001} = 100 V</span>. 40–60 V'luk FET'ler ve 35 V'luk kondansatörler için <b>yıkıcı</b>.</li>
+<li>Yük ataleti motorunkinin 10 katıysa 48 J ve teorik olarak 310 V.</li>
+<li><b>Çözüm 1:</b> fren chopper'ı. Eşik 30 V (açma) / 28 V (kapama). En büyük fren gücü (10 A akım sınırında, ~24 V EMK): 240 W → <span class="m">R<sub>fren</sub> ≤ 30<sup>2</sup>/240 = 3,75 Ω</span>; 3,3 Ω seçilir. Durma süresi kısa olduğundan (enerji 48 J), 3,3 Ω'luk 25–50 W'lık alüminyum gövdeli direnç fazlasıyla yeterli (darbe eğrisine bakın).</li>
+<li><b>Çözüm 2 (yazılım):</b> yavaşlama rampasını, rejeneratif güç kayıplardan küçük kalacak kadar uzun tutmak ve V<sub>bus</sub> 28 V'u aşınca frenleme akımını azaltmak. Ama donanım aşırı gerilim kesmesi yine şart.</li>
+</ul></div>
+<div class="ornek kutu"><b>P12: 48 V, 2 kW kondansatör bankası</b>
+<p>Faz akımı ≈ 48,5 A RMS (M = 0,9, cos φ = 0,9), f<sub>s</sub> = 20 kHz, pil beslemeli.</p>
+<ul>
+<li><b>Ripple akımı:</b> Şekil 1'den oran 0,56 → <span class="m">I<sub>C,rms</sub> ≈ 27 A</span> (ideal anahtarlı bir simülasyon da 27,2 A verdi).</li>
+<li><b>Banka (temsili):</b> 8 × 470 µF / 63 V hibrit polimer (her biri ~3,5 A, 105 °C, 100 kHz) → 28 A, 3,8 mF; artı her bacağa 6 × 4,7 µF / 100 V X7R (DC bias'ta ~2 µF kalır). Elektrolitik kullanılsaydı ~10–12 adet gerekirdi.</li>
+<li><b>Gerilim dalgalanması:</b> simülasyonda PWM periyodu başına yük ≈ 660 µC → 3,8 mF ile ≈ 0,18 V tepeden tepeye (+ ESR katkısı).</li>
+<li><b>Fren:</b> pil dolu ya da BMS kontaktörü açık iken rejenerasyon yere gidemez: 58 V eşikli chopper ve 2 kW rejeneratif güç için <span class="m">R ≤ 58<sup>2</sup>/2000 = 1,7 Ω</span>. Ayrıca bara aşırı gerilimde (≥ 62 V) PWM'i keser ve FET'ler 100 V'luktur.</li>
+<li><b>Bara:</b> 4 oz bakırda iki bitişik katman ya da laminasyonlu bus bar; bara–FET döngüsü ≤ 5 nH hedef.</li>
+</ul></div>
+
+<div class="kutu uyari"><b>Sık yapılan hatalar</b>
+<ul>
+<li>Bara kondansatörünü kapasiteye göre seçip ripple akım değerine bakmamak (elektrolitikler ısınır, kurur, patlar).</li>
+<li>Seri diyotlu ters polarite koruması + fren chopper'ı olmayan sürücü: ilk sert frende bara gerilimi uçar.</li>
+<li>Laboratuvar kaynağıyla test ederken rejenerasyonu unutmak (kaynak da zarar görebilir).</li>
+<li>Seramikleri FET'lerden uzağa koymak; bara endüktansını hiç hesaplamamak.</li>
+<li>Ön şarj devresi olmadan büyük bir bankayı pile bağlamak.</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>9. Alıştırmalar</h2>
+<ol>
+<li>Kolar formülünü Python'da, ideal anahtarlı bir 3 faz inverter simülasyonuyla doğrulayın (P12 için 27 A).</li>
+<li>P10 (20 A RMS, 24 V) için kondansatör bankasını boyutlandırın; elektrolitik ve polimer seçeneklerini maliyet ve hacim açısından karşılaştırın.</li>
+<li>P9 için histerezisli bir fren chopper'ı devresi (komparatör + FET + direnç) tasarlayın ve LTspice'ta motor frenlemesiyle simüle edin.</li>
+<li>Kartınızda bara–FET döngü endüktansını, V<sub>DS</sub> salınım frekansından ölçün.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">MAKALE</span> <b>J. W. Kolar &amp; S. D. Round — <i>Analytical Calculation of the RMS Current Stress on the DC-Link Capacitor of Voltage-PWM Converter Systems</i></b> (IEE Proc., 2006): ripple akımı formülünün kaynağı.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TDK / Kemet / Nichicon — DC-link kondansatör seçim kılavuzları</b>: ripple akımı çarpanları ve ömür hesabı.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>Brake Resistor and Overvoltage Protection in Motor Drives</i></b> türü notlar ve motor sürücü referans tasarımları.</li>
+<li><span class="tur k">KİTAP</span> <b>Hughes &amp; Drury</b>: rejeneratif frenleme ve sürücü dört bölge çalışma bölümü.</li>
+</ul>
+</div>
+
+</body></html>

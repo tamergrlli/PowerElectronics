@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/06_Motor_Sürücüleri/03_Gate_Sürücüler/Gate_Sürücüler.pdf">
+<meta name="footer" content="Aşama 6 — Motor Sürücüleri">
+<title>Gate Sürücüler</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 6 · Motor Sürücüleri · Not 3</div>
+  <h1>Gate Sürücüler</h1>
+  <p class="ozet">Üst taraf FET'in source'u anahtarlama düğümüyle birlikte 0 V ile V<sub>bus</sub> arasında zıplar; onu sürmek için ya kayan bir besleme (bootstrap) ya da izolasyon gerekir. Bu not; bootstrap devresini ve sınırlarını, gate direnci seçimini, izole sürücüleri ve CMTI'yi, negatif kapama gerilimini ve Miller clamp'i, dead-time seçimini ve dead-time'ın gerilim hatasını anlatır. P10'un 3 fazlı bootstrap'lı sürücüsü ve P12'nin izole sürücüsü için boyutlandırmalarla biter.</p>
+  <div class="bilgi">Ön koşul: Not 2, Aşama 1 (MOSFET anahtarlama, gate yükü) · İlgili: Not 8 (desat, yumuşak kapama) · Kullanıldığı projeler: P9, P10, P12</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Gate sürücünün görevi</li>
+  <li>Bootstrap</li>
+  <li>Bootstrap'ın sınırları</li>
+  <li>Gate direnci ve sürücü akımı</li>
+  <li>Parazitik açılma, negatif kapama ve Miller clamp</li>
+  <li>İzole gate sürücüler</li>
+  <li>Dead-time</li>
+  <li>Tasarım örnekleri: P10 ve P12</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Gate sürücünün görevi</h2>
+<ul>
+<li>MCU'nun 3,3 V'luk PWM'ini 10–15 V'luk, amper seviyesinde tepe akımlı bir gate sinyaline çevirmek (Q<sub>g</sub>'yi hızla doldurup boşaltmak).</li>
+<li>Üst FET için gate sinyalini anahtarlama düğümüne (V<sub>S</sub>, “HS”) göre üretmek: seviye kaydırma.</li>
+<li>Koruma: UVLO (düşük gate gerilimi FET'i doğrusal bölgede bırakıp yakar), çapraz iletim kilidi, dead-time, bazılarında aşırı akım/desat (Not 8).</li>
+<li>Motor sürücü entegreleri (ör. TI DRV83xx, Infineon 6EDL7141, ST STDRIVE) bunlara akım yükselteçleri, ayarlanabilir gate akımı (“akıllı gate sürücü”) ve SPI ile hata raporlama ekler.</li>
+</ul>
+
+<h2>2. Bootstrap</h2>
+<figure>
+<pre class="sch">
+V 0,0 0,4 "V_{DD} = 12 V" alt
+W 0,0 1,0
+D 1,0 3,0 "D_{boot}"
+DOT 3,0
+C 3,0 3,2 "C_{boot}" alt
+W 3,0 4.3,0
+W 4.3,0 4.3,0.5
+B 3.8,0.5 4.8,1.5 "HO|sürücü" c=blue
+W 4.8,1 5,1
+W 4.3,1.5 4.3,2
+W 3,2 6,2
+DOT 4.3,2
+DOT 6,2
+NMOS 6,1 "Q_{H}" bd
+NMOS 6,3 "Q_{L}" bd
+W 6,0 6,-0.4
+T 6.15,-0.5 "V_{bus}" s=13 a=start
+B 3.8,2.6 4.8,3.6 "LO|sürücü" c=blue
+W 4.8,3 5,3
+W 6,2 7.4,2
+T 7.5,2.1 "faza (HS)" s=13 a=start
+W 0,4 6,4
+W 4.3,3.6 4.3,4
+G 2,4
+T 3.1,-0.25 "HB" s=12 c=blue a=start
+T 3.1,2.4 "HS" s=12 c=blue a=start
+</pre>
+<figcaption><b>Şekil 1.</b> Bootstrap devresi. Q<sub>L</sub> iletimdeyken HS ≈ 0 V olur ve C<sub>boot</sub>, D<sub>boot</sub> üzerinden V<sub>DD</sub>'ye şarj olur. Q<sub>H</sub> açılınca HS, V<sub>bus</sub>'a çıkar; C<sub>boot</sub> HS ile birlikte yükselir ve üst sürücüyü besler (HB = HS + ~11 V). D<sub>boot</sub> bu sırada V<sub>bus</sub>'ı bloklar.</figcaption>
+</figure>
+<p><b>C<sub>boot</sub> boyutlandırması:</b> üst FET açıkken kondansatörden çekilen toplam yük:</p>
+<div class="eq">Q<sub>top</sub> = Q<sub>g</sub> + I<sub>HB,q</sub> · t<sub>on,max</sub> + I<sub>kaçak</sub> · t<sub>on,max</sub>, &nbsp;&nbsp;&nbsp; C<sub>boot</sub> ≥ \frac{Q<sub>top</sub>}{ΔV<sub>boot</sub>}</div>
+<ul>
+<li>ΔV<sub>boot</sub> genellikle 0,5–1 V seçilir; pratikte C<sub>boot</sub> ≥ 10·Q<sub>g</sub>/V<sub>DD</sub> ve 0,1–1 µF seramik (X7R, gerilim değeri ≥ 25 V, DC bias kaybına dikkat).</li>
+<li>C<sub>boot</sub>'u gereğinden çok büyütmeyin: ilk açılışta (ve her şarjda) D<sub>boot</sub> ve V<sub>DD</sub> büyük bir tepe akım verir; V<sub>DD</sub> dekuplajı C<sub>boot</sub>'un en az ~10 katı olmalı.</li>
+<li><b>D<sub>boot</sub>:</b> hızlı (ultra-fast ya da Schottky), ters gerilimi ≥ V<sub>bus</sub> + aşım. Birçok sürücüde dahili. Seri küçük bir direnç (1–10 Ω) şarj tepe akımını sınırlar.</li>
+</ul>
+
+<h2>3. Bootstrap'ın sınırları</h2>
+<table>
+<tr><th>Sınır</th><th>Neden?</th><th>Çözüm</th></tr>
+<tr><td><b>%100 duty yok</b></td><td>C<sub>boot</sub> yalnızca alt FET (ya da diyot) iletimdeyken şarj olur. Üst FET uzun süre açık kalırsa C<sub>boot</sub> boşalır, UVLO tetiklenir</td><td>Duty'yi %95–98 ile sınırlayın; ya da sürücünün dahili şarj pompası (trickle charge) ya da ayrı izole besleme</td></tr>
+<tr><td><b>İlk açılış</b></td><td>C<sub>boot</sub> boş: önce alt FET birkaç µs açılıp C<sub>boot</sub> şarj edilmelidir</td><td>Yazılımda “ön şarj” adımı: PWM başlamadan önce tüm alt FET'leri kısa süre açın</td></tr>
+<tr><td><b>Negatif HS sıçraması</b></td><td>Üst FET kapanınca akım alt diyota geçerken, kaçak endüktans HS'yi topraktan birkaç–onlarca volt aşağı çeker. Sürücünün HS pini bunu tolere etmeyebilir; C<sub>boot</sub> aşırı şarj olabilir</td><td>Küçük komütasyon döngüsü (Not 2); HS'ye seri küçük direnç; datasheet'teki “negatif V<sub>S</sub> SOA”ya bakın</td></tr>
+<tr><td><b>Düşük hız / 6 adım</b></td><td>6 adımlı komütasyonda bir faz 120° boyunca üst FET'i açık tutabilir (PWM'i yalnız alt FET'e uygularsanız)</td><td>PWM'i üst FET'e uygulayın ya da komplementer PWM kullanın</td></tr>
+<tr><td><b>Yüksek gerilim / güç</b></td><td>Kaçak akım, dv/dt, toprak sıçraması büyür</td><td>İzole sürücü (Bölüm 6)</td></tr>
+</table>
+
+<h2>4. Gate direnci ve sürücü akımı</h2>
+<p>Gate direnci R<sub>G</sub>, anahtarlama hızını, dolayısıyla anahtarlama kaybını, gerilim aşımını, dv/dt'yi ve EMI'yi ayarlayan düğmedir.</p>
+<div class="eq">I<sub>G,tepe</sub> ≈ \frac{V<sub>DD</sub> − V<sub>plateau</sub>}{R<sub>G,ext</sub> + R<sub>G,int</sub> + R<sub>sürücü</sub>}, &nbsp;&nbsp;&nbsp; t<sub>geçiş</sub> ≈ \frac{Q<sub>gd</sub>}{I<sub>G</sub>}, &nbsp;&nbsp;&nbsp; P<sub>sürücü</sub> = Q<sub>g</sub> V<sub>DD</sub> f<sub>s</sub></div>
+<ul>
+<li>Ayrı açma/kapama dirençleri: R<sub>on</sub> ile seri diyot paralel R<sub>off</sub>; ya da sürücünün ayrı OUTH/OUTL pinleri. Kapamayı daha hızlı yapmak (küçük R<sub>off</sub>) hem dead-time ihtiyacını hem de parazitik açılma riskini azaltır.</li>
+<li>Motor sürücülerde dv/dt genellikle bilinçli olarak sınırlanır (tipik 2–10 V/ns): motor kablosu ve sargı yalıtımı, yatak akımları ve EMI yüzünden. Düşük gerilimde kayıp zaten iletim ağırlıklıdır (Not 2).</li>
+<li>Gate–source döngüsü (sürücü çıkışı → R<sub>G</sub> → gate → source → sürücü dönüşü) küçük olmalı; source dönüşü FET'in source pininden (Kelvin) alınmalı, güç akımının geçtiği bakırdan değil.</li>
+<li>Gate–source arasına 10–100 kΩ'luk bir direnç, sürücü beslenmemişken gate'in yüzmesini önler.</li>
+</ul>
+
+<h2>5. Parazitik açılma, negatif kapama ve Miller clamp</h2>
+<p>Bir FET kapalıyken, karşı FET açılıp anahtarlama düğümünü hızla değiştirince, C<sub>gd</sub> üzerinden kapalı FET'in gate'ine bir akım enjekte edilir:</p>
+<div class="eq">ΔV<sub>GS</sub> ≈ \frac{dv}{dt} · C<sub>gd</sub> · R<sub>G,off,toplam</sub> &nbsp;&nbsp; (kısa süreli üst sınır: &nbsp;V<sub>DS</sub> \frac{C<sub>gd</sub>}{C<sub>gd</sub> + C<sub>gs</sub>})</div>
+<p>Bu V<sub>th</sub>'yi (sıcakta 1,5–2 V'a kadar düşebilir) aşarsa kapalı FET kısa süre açılır: <b>çapraz iletim</b>, ek kayıp, ve en kötü durumda arıza. Önlemler:</p>
+<ul>
+<li>Küçük R<sub>off</sub> ve düşük endüktanslı gate döngüsü.</li>
+<li><b>Miller clamp:</b> sürücünün ayrı bir pini, FET kapalıyken gate'i çok düşük empedansla source'a bağlar.</li>
+<li><b>Negatif kapama gerilimi</b> (ör. +15/−5 V): SiC ve IGBT'de yaygın; düşük gerilimli Si MOSFET'lerde genellikle gerekmez. Bootstrap ile zor, izole beslemeyle kolaydır.</li>
+<li>Yüksek C<sub>gs</sub>/C<sub>gd</sub> oranlı ve yüksek V<sub>th</sub>'li FET seçimi; gerekirse gate–source arası küçük ek kondansatör (anahtarlamayı yavaşlatır).</li>
+</ul>
+
+<h2>6. İzole gate sürücüler</h2>
+<p>Yüksek güçte (P12) ya da güvenlik izolasyonu gerektiğinde, kontrol tarafı ile güç tarafı arasında galvanik izolasyon kullanılır: optokuplör, kapasitif ya da manyetik (trafo tabanlı) izolatörler.</p>
+<table>
+<tr><th>Parametre</th><th>Anlamı</th><th>Tipik</th></tr>
+<tr><td><b>CMTI</b> (ortak mod geçici bağışıklık)</td><td>İzolasyon bariyerinin iki tarafı arasındaki dv/dt'ye, çıkış hatası olmadan dayanma. Anahtarlama düğümü dv/dt'sinden büyük olmalı</td><td>Si motor sürücü 5–20 V/ns; izolatör ≥ 100 V/ns (kapasitif sürücüler 100–200 V/ns)</td></tr>
+<tr><td>Yayılım gecikmesi ve uyumsuzluğu</td><td>Kanallar arası gecikme farkı, dead-time'a eklenmelidir</td><td>20–100 ns, uyumsuzluk 5–25 ns</td></tr>
+<tr><td>İzolasyon sınıfı</td><td>Fonksiyonel, temel, güçlendirilmiş; çalışma ve test gerilimi; creepage</td><td>Düşük gerilimde fonksiyonel yeterli; şebeke bağlı ise güçlendirilmiş</td></tr>
+<tr><td>Çıkış akımı</td><td>Paralel FET'lerde toplam Q<sub>g</sub> büyük</td><td>2–10 A tepe</td></tr>
+</table>
+<ul>
+<li><b>Besleme:</b> her üst FET için ayrı izole besleme (küçük izole DC-DC modül ya da push-pull trafo sürücüsü, ör. SN6505 — Aşama 4 Not 2) ya da bootstrap + izole sinyal (bazı izole sürücüler bootstrap'ı destekler).</li>
+<li>İzolasyon bariyerinin üstünde/altında yer düzlemi bırakmayın: bariyer kapasitesi ve creepage bozulur.</li>
+<li>Düşük gerilimli motor sürücülerde (24–48 V) izolasyonun asıl kazancı güvenlik değil, <b>toprak sıçramasına bağışıklık</b>tır: yüksek di/dt'de kontrol toprağı ile güç toprağı arasındaki birkaç voltluk fark, bootstrap'lı sürücünün girişini yanıltabilir.</li>
+</ul>
+
+<h2>7. Dead-time</h2>
+<p>Bir bacakta bir FET kapanıp diğeri açılmadan önce ikisinin de kapalı olduğu süre. Çok kısa olursa çapraz iletim, çok uzun olursa diyot iletim kaybı ve gerilim hatası.</p>
+<div class="eq">t<sub>dt</sub> ≥ t<sub>d(off),max</sub> + t<sub>f,max</sub> − t<sub>d(on),min</sub> + Δt<sub>yayılım</sub> + pay</div>
+<p><b>Dead-time'ın gerilim hatası:</b> dead-time boyunca bacak çıkışını FET değil, akımın yönü (hangi diyotun iletimde olduğu) belirler. Sonuç, akımın işaretine bağlı ortalama bir gerilim hatasıdır:</p>
+<div class="eq">ΔV ≈ V<sub>bus</sub> · t<sub>dt</sub> · f<sub>s</sub> · \operatorname{sign}(i)</div>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,1],"y":[-1.2,1.2],"xlabel":"θ / 2π","ylabel":"normalize","h":170,"w":560,"ystep":0.5,
+ "curves":[
+  {"expr":"sin(2*pi*x)","label":"istenen v_{a}"},
+  {"expr":"sin(2*pi*x) - (0.25 if sin(2*pi*x-0.5)>0 else -0.25)","label":"gerçek v_{a} (abartılı t_{dt})","color":"#c0392b","dash":"6 4"},
+  {"expr":"0.6*sin(2*pi*x-0.5)","label":"faz akımı i_{a}","color":"#2e8b57"}
+ ],"marks":[{"hline":0,"color":"#999"}],"legend":"tr"}
+</pre>
+<figcaption><b>Şekil 2.</b> Dead-time hatası, akımın her sıfır geçişinde işaret değiştiren bir kare dalgadır. Faz akımında 5. ve 7. harmonik bozulma ve sıfır geçişinde “kırpılma” olarak görülür; düşük hızda (küçük gerilim) belirgindir. FOC'ta akım döngüsü bunun çoğunu düzeltir; ayrıca yazılımda dead-time kompanzasyonu yapılabilir.</figcaption>
+</figure>
+
+<h2>8. Tasarım örnekleri</h2>
+<div class="ornek kutu"><b>P10: 3 fazlı bootstrap'lı sürücü (24 V, 20 kHz)</b>
+<p>FET: Q<sub>g</sub> ≈ 60 nC (10 V'ta), Q<sub>gd</sub> ≈ 12 nC. Sürücü: entegre 3 fazlı, ayarlanabilir gate akımı (ör. DRV8323 sınıfı), V<sub>GS</sub> ≈ 10–11 V.</p>
+<ul>
+<li><b>C<sub>boot</sub>:</b> en uzun açık kalma t<sub>on,max</sub> ≈ 50 µs (%98 duty, 20 kHz), I<sub>HB</sub> ≈ 100 µA → <span class="m">Q<sub>top</sub> = 60 nC + 5 nC = 65 nC</span>; ΔV = 0,5 V için ≥ 130 nF. Seçim: <b>1 µF / 25 V X7R</b> (DC bias sonrası ~0,6 µF; ΔV ≈ 0,1 V). Birçok entegrede bu kondansatör ve şarj pompası dahili olabilir: datasheet'e göre.</li>
+<li><b>Gate akımı:</b> hedef dv/dt ≈ 2 V/ns, yani 24 V için ~12 ns'lik geçiş: <span class="m">I<sub>G</sub> = Q<sub>gd</sub>/t = 12 nC/12 ns ≈ 1 A</span>. Açma ~0,5–1 A, kapama ~1–2 A seçilir (kapama daha hızlı).</li>
+<li><b>Sürücü gücü:</b> <span class="m">6 · 60 nC · 11 V · 20 kHz = 79 mW</span>.</li>
+<li><b>Dead-time:</b> ~200–500 ns. 500 ns'de hata <span class="m">24 · 500 ns · 20 kHz = 0,24 V</span> (bara geriliminin %1'i): düşük hızda (EMK ≈ 1 V, Not 1) bu tam da sorun olan büyüklüktür. Ölçerek en kısa güvenli değeri bulun.</li>
+<li>Başlangıçta ön şarj: PWM'den önce üç alt FET 10–20 µs açık.</li>
+</ul></div>
+<div class="ornek kutu"><b>P12: izole gate sürücü (48 V, 3 paralel FET/anahtar)</b>
+<p>Toplam Q<sub>g</sub> = 3 × 120 nC = 360 nC, Q<sub>gd</sub> = 3 × 25 nC = 75 nC; V<sub>DD</sub> = 12 V, plateau ≈ 5 V.</p>
+<ul>
+<li><b>Sürücü:</b> iki kanallı izole sürücü (ör. UCC21520 / Si823x / ADuM4221 sınıfı), 4 A kaynak / 6 A çekme, CMTI ≥ 100 V/ns. Bacak başına bir sürücü.</li>
+<li><b>Gate dirençleri:</b> FET başına ayrı R<sub>G</sub> (Not 2): her FET'e 4,7 Ω açma, 2,2 Ω kapama (diyotla). Üç FET paralelken etkin açma direnci ~1,6 Ω + sürücü + iç dirençler ≈ 3 Ω: <span class="m">I<sub>G</sub> ≈ (12 − 5)/3 ≈ 2,3 A</span>, Miller geçişi ≈ 75 nC/2,3 A ≈ 33 ns → 48 V'ta ~1,5 V/ns.</li>
+<li><b>Sürücü gücü:</b> <span class="m">360 nC · 12 V · 20 kHz = 86 mW</span> kanal başına; izole beslemesi (1 W'lık 12 V izole modül ya da SN6505 + trafo) bunu rahatça karşılar.</li>
+<li><b>Dead-time:</b> paralel FET'lerin yavaş kapanması + izolatör gecikme uyumsuzluğu (~25 ns) ile ~300 ns. Hata: <span class="m">48 · 300 ns · 20 kHz = 0,29 V</span>.</li>
+<li>Desat algılamalı sürücü tercih edilebilir (Not 8); yoksa shunt + komparatör ile donanım aşırı akım koruması.</li>
+</ul></div>
+
+<div class="kutu uyari"><b>Sık yapılan hatalar</b>
+<ul>
+<li>Üst FET'i %100 duty'de tutmaya çalışmak (bootstrap boşalır, FET doğrusal bölgeye düşer ve yanar).</li>
+<li>Paralel FET'lerde gate sürücü akımını tek bir FET'e göre seçmek.</li>
+<li>Gate dönüşünü güç bakırından almak: source endüktansı gate sinyaline geri besleme yapar, salınım ve yavaş anahtarlama.</li>
+<li>Datasheet'teki tipik gecikmelerle dead-time ayarlamak; sıcaklık ve parça değişimini hesaba katmamak.</li>
+<li>Sürücünün HS pinindeki negatif sıçramayı ölçmemek (diferansiyel probla).</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>9. Alıştırmalar</h2>
+<ol>
+<li>P10 için seçtiğiniz gerçek FET ve sürücüyle C<sub>boot</sub> ve gate dirençlerini yeniden hesaplayın.</li>
+<li>LTspice'ta bir yarım köprüyü dead-time 50 ns, 200 ns ve 1 µs ile simüle edin; diyot iletim kaybını ve çıkış gerilim hatasını karşılaştırın.</li>
+<li>C<sub>gd</sub> = 50 pF, C<sub>gs</sub> = 3 nF, R<sub>G,off</sub> = 3 Ω, dv/dt = 5 V/ns için parazitik V<sub>GS</sub> artışını tahmin edin. V<sub>th</sub> = 2 V ise tehlike var mı?</li>
+<li>Bir yarım köprüde HS düğümünü ve alt FET'in V<sub>GS</sub>'sini osiloskopla ölçün (kısa toprak yaylı prob). Üst FET açılırken alt V<sub>GS</sub>'de ne görüyorsunuz?</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur a">UYG. NOTU</span> <b>TI (Laszlo Balogh) — <i>Fundamentals of MOSFET and IGBT Gate Driver Circuits</i></b> (SLUA618): gate sürücü konusunun temel kaynağı.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Infineon / IR — AN-978 <i>HV Floating MOS-Gate Driver ICs</i></b>: bootstrap tasarımı ve negatif V<sub>S</sub>.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>Understanding Smart Gate Drive</i></b> (DRV83xx): ayarlanabilir gate akımı ve dv/dt kontrolü.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Analog Devices / TI izole gate sürücü notları</b>: CMTI, izolasyon sınıfları, izole besleme seçenekleri.</li>
+</ul>
+</div>
+
+</body></html>
