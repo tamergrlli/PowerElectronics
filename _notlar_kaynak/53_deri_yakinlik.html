@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/05_Manyetik_Tasarım/03_Deri_ve_Yakınlık_Etkisi/Deri_ve_Yakınlık_Etkisi.pdf">
+<meta name="footer" content="Aşama 5 — Manyetik Tasarım">
+<title>Deri ve Yakınlık Etkisi</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 5 · Manyetik Tasarım · Not 3</div>
+  <h1>Deri ve Yakınlık Etkisi</h1>
+  <p class="ozet">Yüksek frekansta bakırın direnci DC değerinin birkaç, hatta onlarca katına çıkabilir. Bu not; deri derinliğini, yakınlık etkisini ve Dowell eğrilerini, darbeli akımlarda harmonik bazında kayıp hesabını, litz teli, folyoyu ve planar sargıları anlatır. P6 flyback sekonderi için beş sargı seçeneğini sayısal olarak karşılaştırarak biter.</p>
+  <div class="bilgi">Ön koşul: Not 1–2 · İlgili: Aşama 4 (izole dönüştürücüler), Aşama 2 Not 3 (PCB stackup, bakır kalınlığı) · Kullanıldığı projeler: P6, P7, P8, PSFB, P13 (yüksek frekans)</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Deri etkisi</li>
+  <li>Yakınlık etkisi</li>
+  <li>Dowell eğrileri</li>
+  <li>Darbeli akımlar: harmonik yöntemi</li>
+  <li>Folyo, litz ve paralel tel</li>
+  <li>Planar manyetikler</li>
+  <li>Hava aralığı yakınındaki kayıplar</li>
+  <li>Tasarım örneği: P6 sekonder sargısı</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Deri etkisi</h2>
+<p>İletkenden AC akım geçtiğinde, akımın kendi manyetik alanı iletkenin içinde girdap akımları indükler. Bu akımlar merkezdeki akımı bastırır, yüzeydekini güçlendirir: akım yüzeyde toplanır. Akım yoğunluğu yüzeyden içeri doğru üstel olarak azalır; <span class="m">1/e</span>'ye düştüğü derinliğe <b>deri derinliği</b> denir:</p>
+<div class="eq">δ = \sqrt{\frac{ρ}{π f µ<sub>0</sub>}} &nbsp;&nbsp;⟹&nbsp;&nbsp; bakır, 20 °C: δ ≈ \frac{66}{\sqrt{f}} mm, &nbsp;&nbsp; 100 °C: δ ≈ \frac{76}{\sqrt{f}} mm</div>
+<table>
+<tr><th>f</th><th>50 Hz</th><th>10 kHz</th><th>50 kHz</th><th>100 kHz</th><th>200 kHz</th><th>500 kHz</th><th>1 MHz</th><th>2 MHz</th></tr>
+<tr><td>δ (20 °C)</td><td>9,3 mm</td><td>0,66 mm</td><td>0,30 mm</td><td>0,21 mm</td><td>0,15 mm</td><td>0,093 mm</td><td>0,066 mm</td><td>0,047 mm</td></tr>
+<tr><td>δ (100 °C)</td><td>10,7 mm</td><td>0,76 mm</td><td>0,34 mm</td><td>0,24 mm</td><td>0,17 mm</td><td>0,11 mm</td><td>0,076 mm</td><td>0,054 mm</td></tr>
+</table>
+<p>Tek başına (başka iletkenlerden uzak) yuvarlak bir tel için kaba kural: <b>çap ≤ 2δ ise deri etkisi ihmal edilebilir</b>. 200 kHz'te bu 0,3–0,35 mm demektir. Kalın tel kullanmak AC'de işe yaramaz: akım yalnızca dış kabuktan geçer. Ama sargılarda asıl sorun deri etkisi değil, bir sonraki bölümdeki yakınlık etkisidir.</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[1000,10000000],"y":[10,3000],"logx":true,"logy":true,"xlabel":"frekans f (Hz)","ylabel":"δ (µm)","h":190,"w":540,
+ "curves":[{"expr":"66000/sqrt(x)","label":"bakır, 20 °C"},{"expr":"76000/sqrt(x)","label":"bakır, 100 °C","color":"#c0392b","dash":"6 4"}],
+ "marks":[{"hline":70,"color":"#999"},{"text":"2 oz PCB bakırı = 70 µm","x":1200,"y":58,"a":"start"},{"hline":35,"color":"#bbb"},{"text":"1 oz = 35 µm","x":1200,"y":29,"a":"start"}],"legend":"tr"}
+</pre>
+<figcaption><b>Şekil 1.</b> Deri derinliği frekansın kareköküyle azalır. 1 MHz'te bile 2 oz PCB bakırı deri derinliğinden ince kalır: planar sargıların yüksek frekanstaki avantajlarından biri.</figcaption>
+</figure>
+
+<h2>2. Yakınlık etkisi</h2>
+<p>Bir sargıda iletkenler yalnız değildir: her katman, komşu katmanların yarattığı AC manyetik alanın içindedir. Bu dış alan da iletkende girdap akımları indükler. Trafoda kaç katman üst üste sarılmışsa, dıştaki katmanların gördüğü alan o kadar büyüktür (Not 2, Şekil 2'deki MMF dağılımı):</p>
+<ul>
+<li>Sandviçsiz bir sargıda m'inci katman, kendi akımının m katı büyüklüğünde bir alanın içindedir. Bu katmanın bir yüzeyinde (m−1)·I, diğerinde m·I akar; yüzeylerde dolaşan akımlar net akımdan çok büyük olabilir.</li>
+<li>Kayıp katman sayısıyla yaklaşık <b>m²</b> oranında artar. Bu yüzden “daha kalın tel, daha çok katman” sargıyı iyileştirmez, kötüleştirebilir.</li>
+<li><b>Sandviç sarım</b> MMF tepesini yarıya indirerek her yarıdaki etkin katman sayısını yarıya indirir: yakınlık kaybı ~4 kat düşer.</li>
+</ul>
+
+<h2>3. Dowell eğrileri</h2>
+<p>Dowell (1966), katmanları sonsuz genişlikte folyolar olarak modelleyip sinüzoidal akımda bir sargının AC/DC direnç oranını çıkarmıştır. Normalleştirilmiş kalınlık <span class="m">Δ = h/δ</span> ve katman sayısı m ile:</p>
+<div class="eq">F<sub>R</sub> = \frac{R<sub>AC</sub>}{R<sub>DC</sub>} = Δ \left[\frac{\sinh 2Δ + \sin 2Δ}{\cosh 2Δ − \cos 2Δ} + \frac{2(m<sup>2</sup> − 1)}{3} · \frac{\sinh Δ − \sin Δ}{\cosh Δ + \cos Δ}\right]</div>
+<p>İlk terim deri etkisi, ikinci terim yakınlık etkisidir. Yuvarlak tel için eşdeğer folyo kalınlığı <span class="m">h = 0,886 d \sqrt{η}</span> alınır (η: katman doluluk oranı, tipik olarak 0,7–0,9).</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0.1,10],"y":[1,1000],"logx":true,"logy":true,"xlabel":"Δ = h / δ","ylabel":"F_{R} = R_{AC} / R_{DC}","h":240,"w":560,
+ "curves":[
+  {"expr":"x*((sinh(2*x)+sin(2*x))/(cosh(2*x)-cos(2*x))+2*(1-1)/3*(sinh(x)-sin(x))/(cosh(x)+cos(x)))","label":"m = 1"},
+  {"expr":"x*((sinh(2*x)+sin(2*x))/(cosh(2*x)-cos(2*x))+2*(4-1)/3*(sinh(x)-sin(x))/(cosh(x)+cos(x)))","label":"m = 2","color":"#c0392b"},
+  {"expr":"x*((sinh(2*x)+sin(2*x))/(cosh(2*x)-cos(2*x))+2*(9-1)/3*(sinh(x)-sin(x))/(cosh(x)+cos(x)))","label":"m = 3","color":"#2e8b57"},
+  {"expr":"x*((sinh(2*x)+sin(2*x))/(cosh(2*x)-cos(2*x))+2*(25-1)/3*(sinh(x)-sin(x))/(cosh(x)+cos(x)))","label":"m = 5","color":"#8e44ad"},
+  {"expr":"x*((sinh(2*x)+sin(2*x))/(cosh(2*x)-cos(2*x))+2*(100-1)/3*(sinh(x)-sin(x))/(cosh(x)+cos(x)))","label":"m = 10","color":"#d35400"}
+ ],"legend":"tl"}
+</pre>
+<figcaption><b>Şekil 2.</b> Dowell eğrileri. Δ &lt; 0,5'te F<sub>R</sub> ≈ 1; Δ ≈ 1 civarında katman sayısı arttıkça F<sub>R</sub> hızla büyür. m = 10 ve Δ = 1'de R<sub>AC</sub> ≈ 12 R<sub>DC</sub>.</figcaption>
+</figure>
+<table>
+<tr><th>Katman sayısı m</th><th>1</th><th>2</th><th>3</th><th>5</th><th>8</th></tr>
+<tr><td>Sinüs akımda en iyi Δ (sabit pencere yüksekliği için)</td><td>1,57</td><td>0,96</td><td>0,77</td><td>0,59</td><td>0,47</td></tr>
+<tr><td>Bu noktada F<sub>R</sub></td><td>1,44</td><td>1,35</td><td>1,34</td><td>1,33</td><td>1,33</td></tr>
+</table>
+<p>Pencere yüksekliği sabitken iletkeni inceltmek R<sub>DC</sub>'yi artırır ama R<sub>AC</sub>'yi düşürür; toplam direnci en küçük yapan bir optimum kalınlık vardır ve bu noktada <b>F<sub>R</sub> ≈ 4/3</b>'tür. Kural: <b>çok katmanlı sargıda iletken kalınlığı δ'dan belirgin şekilde ince olmalı</b>.</p>
+
+<h2>4. Darbeli akımlar: harmonik yöntemi</h2>
+<p>Dönüştürücü akımları sinüs değildir: DC bileşen, temel ve çok sayıda harmonik içerir. Her harmonik farklı bir δ görür. Kayıp, Fourier bileşenleri üzerinden toplanır:</p>
+<div class="eq">P<sub>Cu</sub> = R<sub>DC</sub> \left[ I<sub>DC</sub><sup>2</sup> + Σ<sub>n=1</sub><sup>∞</sup> I<sub>n</sub><sup>2</sup> F<sub>R</sub>(Δ<sub>n</sub>, m) \right], &nbsp;&nbsp;&nbsp; Δ<sub>n</sub> = h / δ(n f<sub>s</sub>) = Δ<sub>1</sub> \sqrt{n}</div>
+<ul>
+<li>I<sub>n</sub>, n'inci harmoniğin RMS değeridir (hesap tablosunda ya da Python'da FFT ile kolayca bulunur). Genellikle ilk 20–40 harmonik yeterlidir.</li>
+<li>Keskin kenarlı akımlar (flyback, forward sekonderi) yüksek harmonikçe zengindir: sinüs akımlı LLC'ye göre aynı RMS'de daha fazla AC kaybı verir.</li>
+<li>DC ağırlıklı indüktör akımında (Not 1, örnek 1) AC bileşen küçük olduğundan kalın iletken sorun değildir.</li>
+<li>Pratik kısayol: harmonik toplamı yerine “etkin frekans” ya da iki-bileşenli (DC + AC RMS'yi f<sub>s</sub>'de) hesap kaba tahmin verir; son kararı harmonik toplamıyla verin.</li>
+</ul>
+
+<h2>5. Folyo, litz ve paralel tel</h2>
+<table>
+<tr><th>İletken</th><th>Artı</th><th>Eksi</th><th>Nerede?</th></tr>
+<tr><td>Tek yuvarlak tel</td><td>Ucuz, kolay</td><td>Kalın telde F<sub>R</sub> çok büyür</td><td>Az akım, düşük frekans, d ≤ 2δ</td></tr>
+<tr><td>Paralel ince teller (multifilar)</td><td>Ucuz, d ≤ 2δ sağlanır</td><td>Teller aynı katmanlarda değilse akımı eşit paylaşmaz; katman sayısı artar</td><td>Flyback primer/sekonder</td></tr>
+<tr><td>Litz tel</td><td>Teller bükülü ve yer değiştirmeli (transpozisyon): her tel her konumu eşit sürede dolaşır; deri ve yakınlık etkisi bastırılır</td><td>Pahalı, doluluk oranı düşük (~%50–60 bakır), uç hazırlığı zor; çok fazla ince tel R<sub>DC</sub>'yi artırır</td><td>LLC trafosu, rezonans indüktörü, 50–500 kHz, yüksek AC akım</td></tr>
+<tr><td>Bakır folyo</td><td>Pencereyi çok iyi doldurur, düşük R<sub>DC</sub>, iyi soğuma</td><td>Çok katmanlıda yakınlık kaybı; kenarlarda akım yığılması; aralık yakınında kayıp</td><td>Az turlu, yüksek akımlı sekonderler, DC indüktörler</td></tr>
+<tr><td>PCB / planar</td><td>Tekrarlanabilir, ince bakır (35–105 µm), kolay interleaving</td><td>Az tur, büyük C<sub>ps</sub>, kart maliyeti</td><td>Yüksek akımlı DC-DC (P8, PSFB), 200 kHz – 2 MHz</td></tr>
+</table>
+<div class="kutu not"><b>Litz seçim kuralları</b>
+(1) Tek tel çapı ≤ δ (çoğu zaman ≈ δ/2). 100 kHz için 0,1 mm (AWG 38), 200–500 kHz için 0,05–0,071 mm (AWG 44–41). (2) Tel sayısı, toplam kesit J ile seçilecek şekilde. (3) Çok ince tel ve çok tel sayısı “demet seviyesinde” yakınlık etkisini ve maliyeti artırır; Sullivan'ın yöntemleri en iyi tel çapını verir. (4) Litz'in çıplak bakır doluluk oranı düşüktür: pencere hesabını demetin dış çapıyla yapın.</div>
+
+<h2>6. Planar manyetikler</h2>
+<p>Planar trafoda sargılar PCB katmanları (ya da preslenmiş bakır levhalar) ve çekirdek alçak profilli E/ER/PLT parçalarıdır.</p>
+<ul>
+<li><b>Bakır kalınlığı:</b> 200 kHz'te δ (100 °C) = 0,17 mm. 2 oz (70 µm) bakır için Δ = 0,41 → m = 2'de F<sub>R</sub> ≈ 1,01, m = 4'te 1,05. 3 oz (105 µm) ile m = 4'te 1,26. Kalın bakır her zaman daha iyi değildir.</li>
+<li><b>Interleaving</b> doğaldır: katman sırası P–S–P–S… seçilerek MMF her katta sıfırlanabilir; F<sub>R</sub> ve kaçak endüktans çok küçük olur.</li>
+<li><b>Tekrarlanabilirlik:</b> kaçak endüktans ve kapasite her kartta aynıdır. LLC'de L<sub>r</sub>'yi planar trafoya gömmek bu yüzden mümkündür (ama bilinçli bir boşluk/yerleşim gerekir).</li>
+<li><b>Sakıncalar:</b> geniş üst üste katmanlar büyük sargılar arası kapasite demektir (Not 2, Bölüm 7); tur sayısı sınırlıdır (yüksek gerilimli primerler için zor); katmanlar arası via'lar ve terminasyonlar dirence eklenir.</li>
+<li><b>P8 örneği:</b> N<sub>p</sub> = 4, N<sub>s</sub> = 2 + 2; 8–10 katmanlı, 2 oz kart; katman sırası S–P–S–P–P–S–P–S gibi; her sekonder yarısı ayrı katmanlarda paralel. SR'ler sekonder pinlerinin hemen yanında (Aşama 4, Not 5).</li>
+</ul>
+
+<h2>7. Hava aralığı yakınındaki kayıplar</h2>
+<p>Aralıktan saçaklanan akı, aralığın hemen yanındaki iletkenlere dik olarak çarpar. Bu alan, iletkenin <b>geniş yüzünde</b> girdap akımı indükler: özellikle folyo ve planar sargılarda aralık hizasında yerel ısınma (sıcak nokta) oluşur.</p>
+<ul>
+<li>Sargıyı aralıktan uzak tutun: aralığın birkaç katı (tipik olarak 2–4 l<sub>g</sub>) mesafe ya da aralık hizasında bobinde boşluk.</li>
+<li>Aralığı birden çok küçük aralığa bölün (dağıtılmış aralık) ya da toz çekirdek kullanın.</li>
+<li>Planar indüktörde aralık hizasındaki katmanlarda bakırı kesin (“aralık penceresi”).</li>
+<li>Termal kamerayla bakın: saçaklanma kaybı genellikle aralık hizasında dar bir sıcak bant olarak görünür.</li>
+</ul>
+
+<h2>8. Tasarım örneği: P6 sekonder sargısı</h2>
+<div class="ornek kutu"><b>P6 flyback sekonderi: 10 tur, f<sub>s</sub> = 200 kHz, 18 V girişte tam yük. Akım: 0 (D = 0,455 boyunca), sonra 5,8 A'den 3,35 A'e doğrusal azalan; I<sub>DC</sub> = 2,5 A, I<sub>rms</sub> = 3,42 A. MLT = 46 mm, bobin genişliği ≈ 14 mm, 100 °C</b>
+<p><b>1. Harmonikler:</b> FFT ile I<sub>1</sub> = 2,08 A, I<sub>2</sub> = 0,38 A, I<sub>3</sub> = 0,64 A, I<sub>4</sub> = 0,30 A, I<sub>5</sub> = 0,32 A … (40 harmonik toplandı). DC kısmının payı: <span class="m">2,5<sup>2</sup>/3,42<sup>2</sup> = %53</span>; kalanı AC.</p>
+<p><b>2. Seçeneklerin karşılaştırması</b> (her biri Dowell + harmonik toplamıyla; sandviçsiz yerleşim, yalnızca sonuncusu sandviçli):</p>
+<table>
+<tr><th>Seçenek</th><th>R<sub>DC</sub></th><th>Etkin F<sub>R</sub></th><th>Kayıp</th></tr>
+<tr><td>1 × 1,0 mm yuvarlak tel (2 katman)</td><td>13,2 mΩ</td><td>8,8</td><td><b>1,37 W</b></td></tr>
+<tr><td>10 × 0,3 mm paralel (≈ 2 katman)</td><td>15,1 mΩ</td><td>2,3</td><td>0,41 W</td></tr>
+<tr><td>0,2 mm folyo (10 katman)</td><td>3,7 mΩ</td><td>24,5</td><td>1,07 W</td></tr>
+<tr><td>0,1 mm folyo (10 katman)</td><td>7,4 mΩ</td><td>5,6</td><td>0,49 W</td></tr>
+<tr><td>0,05 mm folyo (10 katman)</td><td>14,9 mΩ</td><td>1,6</td><td>0,27 W</td></tr>
+<tr><td>Litz, 0,69 mm² bakır (ince teller)</td><td>≈ 15,8 mΩ</td><td>≈ 1,05</td><td>≈ 0,19 W</td></tr>
+<tr><td>0,1 mm folyo, <b>P/2 – S – P/2 sandviç</b> (her yarıda etkin m = 5)</td><td>7,4 mΩ</td><td>≈ 2,2</td><td><b>0,19 W</b></td></tr>
+</table>
+<p><b>3. Yorum:</b></p>
+<ul>
+<li>En kalın iletkenler (1 mm tel, 0,2 mm folyo) en düşük R<sub>DC</sub>'ye ama en yüksek kayba sahip. R<sub>DC</sub>'ye bakarak sargı seçmek yanıltıcıdır.</li>
+<li>Folyoyu inceltmek kaybı düşürür ama bir noktadan sonra R<sub>DC</sub> baskın olur (0,05 mm'de neredeyse sınırda).</li>
+<li>Aynı 0,1 mm folyo, sandviç sarımla 0,49 W'tan 0,19 W'a iner: <b>sarım sırası, iletken seçimi kadar önemlidir</b>. Aynı sandviç kaçak endüktansı da düşürür (Not 2).</li>
+<li>Seçim: sandviç yapı + 0,1 mm folyo sekonder (ucuz, pencereyi iyi doldurur, kolay sarılır) ya da litz (pahalı, aynı kayıp).</li>
+</ul>
+</div>
+
+<div class="kutu uyari"><b>Sık yapılan hatalar</b>
+<ul>
+<li>“Akım büyük, kalın tel kullanayım” yaklaşımı. Yüksek frekansta çok katmanlı kalın iletken kaybı katlar.</li>
+<li>Bakır kaybını I<sub>rms</sub><sup>2</sup>R<sub>DC</sub> ile hesaplayıp ölçülen sıcaklığa şaşırmak.</li>
+<li>Paralel telleri farklı katmanlara dağıtmak: dıştaki teller daha büyük alan görür, akım paylaşımı bozulur ve dolaşan akımlar oluşur.</li>
+<li>Litz'i çok ince tel sayısıyla “daha iyi” sanmak; tel çapı δ'nın çok altına inince R<sub>DC</sub> ve maliyet artar, kazanç olmaz.</li>
+<li>Folyonun kenarını aralığın hizasına getirmek: saçaklanma kaybı tek başına sargının en sıcak noktasını yaratır.</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>9. Alıştırmalar</h2>
+<ol>
+<li>Dowell formülünü Python'da yazın; bu nottaki tabloyu (en iyi Δ ve F<sub>R</sub>) yeniden üretin.</li>
+<li>P6 primeri (12 tur, I<sub>p,rms</sub> = 2,84 A, trapez akım) için harmonik kayıp hesabını 8 × 0,3 mm paralel tel ile yapın. Sandviç sarım primeri iki yarıya böldüğünde kayıp ne olur?</li>
+<li>P8 LLC sekonderinin her yarısı yarım sinüs akım taşır (13,1 A RMS). DC ve harmonik bileşenlerini bulup 2 oz planar katman (m = 2) için F<sub>R</sub>'yi hesaplayın.</li>
+<li>Aynı sargıyı 500 kHz ve 1 MHz'te düşünün: 2 oz bakır hâlâ uygun mu? Hangi bakır kalınlığını seçerdiniz?</li>
+<li>Bir indüktörü önce aralık hizasına gelen folyoyla, sonra aralıktan uzaklaştırılmış folyoyla sarın; aynı akımda termal kamerayla sıcaklık farkını ölçün.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">MAKALE</span> <b>P. L. Dowell — <i>Effects of Eddy Currents in Transformer Windings</i></b> (Proc. IEE, 1966): F<sub>R</sub> eğrilerinin kaynağı.</li>
+<li><span class="tur k">MAKALE</span> <b>Charles R. Sullivan</b> (Dartmouth) — litz tel optimizasyonu ve sargı kayıpları üzerine makaleler ve ders notları.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI (Unitrode) — Lloyd Dixon, <i>Eddy Current Losses in Transformer Windings and Circuit Wiring</i></b> (Magnetics Design Handbook içinde): sezgisel ve pratik.</li>
+<li><span class="tur k">KİTAP</span> <b>Erickson &amp; Maksimović</b>, Bölüm 13: yakınlık etkisi, Dowell ve harmonik yöntemi; örneklerle.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Würth Elektronik / Payton Planar uygulama notları</b>: planar trafo yapısı ve tasarım kuralları.</li>
+<li><span class="tur a">ARAÇ</span> <b>FEMM</b> (ücretsiz 2B sonlu elemanlar): sargı içindeki alanı ve aralık saçaklanmasını görmek için çok öğretici.</li>
+</ul>
+</div>
+
+</body></html>

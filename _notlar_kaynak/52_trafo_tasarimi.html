@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/05_Manyetik_Tasarım/02_Trafo_Tasarımı/Trafo_Tasarımı.pdf">
+<meta name="footer" content="Aşama 5 — Manyetik Tasarım">
+<title>Trafo Tasarımı</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 5 · Manyetik Tasarım · Not 2</div>
+  <h1>Trafo Tasarımı</h1>
+  <p class="ozet">Anahtarlamalı güç kaynağı trafosunun çekirdek seçiminden test aşamasına kadar tasarımı: gerçek trafo modeli, alan çarpımıyla çekirdek seçimi, tur sayısı, pencere paylaşımı ve izolasyon, sarım sırası ve kaçak endüktans, sargılar arası kapasite ve ekran sargısı, LCR metreyle ölçüm. P6 flyback trafosunun tam sarım föyüyle biter.</p>
+  <div class="bilgi">Ön koşul: Not 1, Aşama 4 Not 1–3 · İlgili: Not 3 (deri ve yakınlık etkisi), Konu 09 (izolasyon) · Kullanıldığı projeler: P6, P7, P8</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Gerçek trafo modeli</li>
+  <li>Trafo ve bağlaşık indüktör</li>
+  <li>Çekirdek seçimi</li>
+  <li>Tur sayısı</li>
+  <li>Pencere paylaşımı ve izolasyon</li>
+  <li>Sarım sırası ve kaçak endüktans</li>
+  <li>Sargılar arası kapasite ve ekran sargısı</li>
+  <li>Ölçüm ve test</li>
+  <li>Tasarım örneği: P6 trafosu</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Gerçek trafo modeli</h2>
+<figure>
+<pre class="sch">
+PORT 0,0 "1"
+PORT 0,3 "1'"
+R 0,0 1.5,0 "R_{p}"
+L 1.5,0 3,0 "L_{lk,p}" c=acc
+W 3,0 4.5,0
+L 3.6,0 3.6,3 "L_{m}" alt c=blue
+R 4.5,0 4.5,1.3 "R_{c}" c=gray
+W 4.5,1.3 4.5,1.7 c=gray
+W 4.5,1.7 4.5,3 c=gray
+DOT 3.6,0
+DOT 3.6,3
+DOT 4.5,0
+DOT 4.5,3
+W 4.5,0 5.6,0
+L 5.6,0 5.6,3
+W 0,3 5.6,3
+W 6.02,0.4 6.02,2.6
+W 6.18,0.4 6.18,2.6
+L 6.6,3 6.6,0
+T 6.1,-0.45 "ideal N_{p} : N_{s}" s=11
+DOT 5.38,0.35
+DOT 6.82,0.35
+L 6.6,0 8.1,0 "L_{lk,s}" c=acc
+R 8.1,0 9.6,0 "R_{s}"
+PORT 9.6,0 "2"
+W 6.6,3 9.6,3
+PORT 9.6,3 "2'"
+C 2.2,3.9 7.4,3.9 "C_{ps} (sargılar arası)" alt c=gray d
+W 2.2,3 2.2,3.9 c=gray d
+W 7.4,3 7.4,3.9 c=gray d
+</pre>
+<figcaption><b>Şekil 1.</b> Anahtarlamalı güç kaynağı trafosunun eşdeğer devresi: sargı dirençleri (R<sub>p</sub>, R<sub>s</sub>; frekansla artar, Not 3), kaçak endüktanslar (kırmızı), mıknatıslanma endüktansı L<sub>m</sub> (mavi), çekirdek kaybı R<sub>c</sub> ve sargılar arası kapasite C<sub>ps</sub>. Her sargının kendi parazitik kapasitesi de vardır (gösterilmedi).</figcaption>
+</figure>
+<table>
+<tr><th>Eleman</th><th>Etkisi</th><th>Tasarımda istenen</th></tr>
+<tr><td>L<sub>m</sub></td><td>Mıknatıslanma akımı (forward, köprü, LLC), enerji deposu (flyback)</td><td>Forward/köprü: büyük (aralıksız). Flyback/LLC: hesaplanan değer (aralıkla ayarlanır)</td></tr>
+<tr><td>L<sub>lk</sub></td><td>Gerilim sivrisi, clamp kaybı, duty kaybı; ama LLC/PSFB'de ZVS için yararlı</td><td>Çoğu zaman küçük; LLC/PSFB'de kontrollü bir değer</td></tr>
+<tr><td>R<sub>p</sub>, R<sub>s</sub></td><td>Bakır kaybı</td><td>Küçük, AC değeri dahil</td></tr>
+<tr><td>C<sub>ps</sub></td><td>Ortak mod gürültüsünü sekondere taşır (EMI), dv/dt akımı</td><td>Küçük ya da ekranla yönlendirilmiş</td></tr>
+<tr><td>Sargı kapasitesi</td><td>Kendi rezonansı, açılışta akım sivrisi</td><td>Küçük; rezonans f<sub>s</sub>'nin çok üstünde</td></tr>
+</table>
+
+<h2>2. Trafo ve bağlaşık indüktör</h2>
+<p>Forward, push-pull ve köprülerde trafo enerjiyi <b>aktarır</b>: L<sub>m</sub> ne kadar büyükse o kadar iyidir, çekirdek aralıksızdır ve tasarımı <b>volt-saniye</b> ve çekirdek kaybı belirler. Flyback'te ise “trafo” enerjiyi <b>depolar</b>: Not 1'deki indüktör kuralları (aralık, B<sub>pk</sub>, doyma) geçerlidir, üstüne bir ikinci sargı eklenir. LLC trafosu ikisinin arasındadır: enerji aktarır ama L<sub>m</sub> rezonans tankının parçası olduğu için küçük bir aralıkla ayarlanır.</p>
+
+<h2>3. Çekirdek seçimi</h2>
+<p>Trafo için alan çarpımı, Faraday yasası ve akım yoğunluğundan gelir (McLyman):</p>
+<div class="eq">A<sub>p</sub> = A<sub>e</sub> W<sub>a</sub> = \frac{P<sub>t</sub>}{K<sub>f</sub> K<sub>u</sub> B<sub>pk</sub> f J}</div>
+<ul>
+<li><b>P<sub>t</sub></b> görünür (toplam sargı) gücüdür: tam köprü primer + tam köprü sekonder için <span class="m">P<sub>o</sub>(1/η + 1)</span>; orta uçlu sargılarda her yarı periyodun yarısında akım taşıdığı için daha büyüktür, ör. orta uçlu sekonderde <span class="m">P<sub>o</sub>(1/η + \sqrt{2})</span>.</li>
+<li><b>K<sub>f</sub></b> dalga şekli katsayısı: kare dalga 4, sinüs 4,44. <b>B<sub>pk</sub></b> = ΔB/2 (kayıpla sınırlı). <b>K<sub>u</sub></b>: izolasyon bantlı trafolarda 0,2–0,3, planar'da ≈ 0,25.</li>
+</ul>
+<p>Örnek (P8 LLC trafosu): P<sub>o</sub> = 200 W, η = 0,96, orta uçlu sekonder → P<sub>t</sub> ≈ 490 W; K<sub>f</sub> = 4, K<sub>u</sub> = 0,3, B<sub>pk</sub> = 0,11 T, f = 200 kHz, J = 5 A/mm² → <span class="m">A<sub>p</sub> ≈ 3700 mm⁴</span>. A<sub>e</sub> ≈ 100 mm²'lik bir planar çekirdeğin pencere alanının ≥ 37 mm² olması gerekir.</p>
+<table>
+<tr><th>Çekirdek şekli</th><th>Güçlü yanı</th><th>Zayıf yanı</th><th>Tipik</th></tr>
+<tr><td>EE / EI</td><td>Ucuz, her boyutta, kolay sarım</td><td>Dışa sızan alan</td><td>Genel amaçlı</td></tr>
+<tr><td>EFD</td><td>Alçak profil</td><td>Küçük pencere</td><td>Adaptörler, P6</td></tr>
+<tr><td>ETD / ER</td><td>Yuvarlak orta bacak: kısa ortalama tur uzunluğu</td><td>Daha yüksek</td><td>100–500 W</td></tr>
+<tr><td>PQ / RM</td><td>İyi ekranlanmış, kompakt</td><td>Dar pencere, sarım zor</td><td>Telekom, endüktörler</td></tr>
+<tr><td>Toroid</td><td>Düşük sızıntı alanı, aralıksız L<sub>m</sub> yüksek</td><td>Makinesiz sarımı zor, aralık konamaz (toz hariç)</td><td>Ortak mod bobini, gate trafosu</td></tr>
+<tr><td>Planar (E-PLT, ER)</td><td>Tekrarlanabilir, düşük profil, iyi soğuma, kolay interleaving</td><td>Sargılar arası kapasite büyük, az tur</td><td>Yüksek akımlı DC-DC (P8, PSFB)</td></tr>
+</table>
+
+<h2>4. Tur sayısı</h2>
+<p>Forward ailesinde ve köprülerde en az primer tur sayısı volt-saniyeden gelir:</p>
+<div class="eq">N<sub>p</sub> ≥ \frac{V<sub>p</sub> · t<sub>on,max</sub>}{ΔB · A<sub>e</sub>} &nbsp;&nbsp;&nbsp; (köprüde V t = V<sub>in</sub> T<sub>s</sub>/2 · D, ΔB tepeden tepeye)</div>
+<ul>
+<li>ΔB'yi kayıpla seçin: 100–200 kHz'te ferritte tipik olarak ΔB ≈ 0,15–0,25 T (tepeden tepeye), 500 kHz'te 0,05–0,1 T.</li>
+<li>Sarım oranı tam sayı turlara yuvarlanır; az turlu sekonderlerde (1–3 tur) oran büyük adımlarla değişir. Önce N<sub>s</sub>'yi (en az turlu sargı) seçip N<sub>p</sub>'yi buna göre bulmak daha kolaydır.</li>
+<li>Yardımcı (bias) sargı: <span class="m">N<sub>aux</sub> = N<sub>s</sub> (V<sub>aux</sub> + V<sub>F</sub>)/(V<sub>o</sub> + V<sub>F</sub>)</span>. Kaçak endüktans yüzünden yükle değişir; sekondere sıkı bağlı (yakın) sarılması regülasyonu iyileştirir.</li>
+</ul>
+
+<h2>5. Pencere paylaşımı ve izolasyon</h2>
+<p>Bakır kaybını en aza indirmenin yolu her sargıya <b>aynı akım yoğunluğunu</b> vermektir: iki sargılı bir trafoda pencerenin yaklaşık yarısı primere, yarısı sekondere ayrılır (yardımcı sargılar küçük bir pay alır). Pencerenin bir kısmı ise izolasyona gider:</p>
+<table>
+<tr><th>İzolasyon sınıfı</th><th>Anlamı</th><th>Trafoda tipik uygulama</th></tr>
+<tr><td>Fonksiyonel</td><td>Yalnızca çalışma için</td><td>Aynı taraftaki sargılar arası bant</td></tr>
+<tr><td>Temel (basic)</td><td>Tek kat koruma</td><td>Bant katları + creepage</td></tr>
+<tr><td>Güçlendirilmiş (reinforced)</td><td>Şebeke ile dokunulabilir SELV arasında; çift koruma</td><td>Sekonderde <b>üç kat izoleli tel (TIW)</b> ya da her iki kenarda <b>kenar boşluğu bandı</b> (margin tape, tipik olarak 3+3 mm) + sargılar arası en az 3 kat bant</td></tr>
+</table>
+<ul>
+<li>TIW ile kenar boşluğu gerekmez, pencere daha iyi kullanılır; tel daha kalın ve pahalıdır, sarımı zordur.</li>
+<li>Pinler arası creepage da sayılır: primer ve sekonder pinleri bobinin karşı kenarlarına alınır; kartta trafonun altına yarık açılabilir (Aşama 2, Not 2).</li>
+<li>Güçlendirilmiş izolasyonlu trafo üretimde <b>hi-pot</b> testinden geçer (şebeke uygulamalarında tipik olarak 3 kV AC mertebesi; değeri ürün standardı belirler, Konu 09).</li>
+</ul>
+
+<h2>6. Sarım sırası ve kaçak endüktans</h2>
+<p>Kaçak endüktans, sargılar arasındaki boşlukta depolanan manyetik enerjiden gelir. Bu bölgedeki alan, o noktaya kadar sarılmış net amper-turla (MMF) orantılıdır. Primer önce, sekonder sonra sarılırsa MMF sargılar arasında tepe yapar; primer ikiye bölünüp sekonder ortaya alınırsa (<b>sandviç / interleaving</b>) tepe yarıya iner ve enerji yaklaşık dörtte birine düşer:</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,1.5],"y":[-0.6,1.1],"xlabel":"pencere içinde konum (mm, orta bacaktan dışa)","ylabel":"MMF / (N_{p} I_{p})","h":180,"w":560,"ystep":0.25,
+ "curves":[
+  {"pts":[[0,0],[0.6,1],[0.7,1],[1.4,0],[1.5,0]],"label":"P – S (sandviçsiz)","color":"#c0392b"},
+  {"pts":[[0,0],[0.3,0.5],[0.35,0.5],[1.05,-0.5],[1.1,-0.5],[1.4,0],[1.5,0]],"label":"P/2 – S – P/2 (sandviç)","color":"#1f5fa8","dash":"6 4"}
+ ],"marks":[{"hline":0,"color":"#999"}],"legend":"tr"}
+</pre>
+<figcaption><b>Şekil 2.</b> Sargı katmanları boyunca MMF dağılımı (temsili). Kaçak enerjisi ∝ ∫MMF² dx. Sandviç sarımda tepe MMF yarıya iner; çift interleaving'de dörtte birine. Aynı dağılım yakınlık etkisini de belirler (Not 3).</figcaption>
+</figure>
+<p>Basit (ince katmanlı, sargı genişliği b<sub>w</sub> boyunca dolu) bir yerleşim için kaçak endüktans, primerden bakıldığında:</p>
+<div class="eq">L<sub>lk</sub> ≈ \frac{µ<sub>0</sub> N<sub>p</sub><sup>2</sup> · MLT}{b<sub>w</sub>} \left(d + \frac{h<sub>p</sub> + h<sub>s</sub>}{3}\right) &nbsp;&nbsp; (sandviçsiz)</div>
+<div class="eq">L<sub>lk</sub> ≈ \frac{µ<sub>0</sub> N<sub>p</sub><sup>2</sup> · MLT}{b<sub>w</sub>} \left(\frac{d}{2} + \frac{h<sub>p</sub> + h<sub>s</sub>}{12}\right) &nbsp;&nbsp; (P/2 – S – P/2, iki arayüzlü)</div>
+<p>MLT: ortalama tur uzunluğu, d: sargılar arası izolasyon kalınlığı, h<sub>p</sub>, h<sub>s</sub>: sargı yükseklikleri. Çıkarımlar: kaçağı azaltmak için <b>geniş ve alçak</b> pencere (b<sub>w</sub> büyük: EFD, ETD), ince izolasyon (TIW burada dezavantajdır), sandviç sarım ve az tur. Tersine, LLC'de L<sub>r</sub>'yi trafoya gömmek için <b>bölmeli bobin</b> (primer ve sekonder yan yana, ayrı odacıklarda) kullanılır; kaçak büyük ve tekrarlanabilir olur.</p>
+
+<h2>7. Sargılar arası kapasite ve ekran sargısı</h2>
+<p>Primer sargının bazı katmanları her anahtarlamada yüzlerce volt sallanır (flyback'te drain'e bağlı uç). Bu dv/dt, C<sub>ps</sub> üzerinden sekondere ve oradan toprağa <b>ortak mod akımı</b> pompalar: iletilen EMI'nin (Aşama 7) en büyük kaynaklarından biridir.</p>
+<ul>
+<li><b>Primerin sessiz ucunu dışa koyun:</b> sekondere komşu primer katmanı, V<sub>in</sub>'e (AC olarak toprağa) bağlı uç olsun; drain'e bağlı uç en içte, orta bacağa yakın kalsın.</li>
+<li><b>Ekran (shield) sargısı:</b> primer ile sekonder arasına, tek uçlu, primer toprağına (bulk −) bağlı, genişlik boyunca bir kat ince tel ya da bakır folyo. Kapasitif akımı primer tarafında döndürür. Tasarımı iyi yapılırsa Y kondansatörü küçültülebilir.</li>
+<li><b>Y kondansatörü</b> ile birlikte düşünülür: sekonderden primere dönüş yolu sağlar. Dokunma akımı sınırları yüzünden değeri sınırlıdır (Konu 09).</li>
+<li>Planar trafolarda katlar geniş ve yakın olduğundan C<sub>ps</sub> çok büyüktür (onlarca – yüzlerce pF): ekran katmanı ve ortak mod filtresi daha da önemlidir.</li>
+</ul>
+
+<h2>8. Ölçüm ve test</h2>
+<table>
+<tr><th>Ölçüm</th><th>Nasıl?</th><th>Neyi doğrular?</th></tr>
+<tr><td>L<sub>p</sub> (açık devre)</td><td>LCR metre, diğer sargılar açık, f<sub>s</sub>'ye yakın (ör. 100 kHz), düşük seviye</td><td>L<sub>m</sub> ve aralık (≈ L<sub>m</sub> + L<sub>lk,p</sub>)</td></tr>
+<tr><td>L<sub>lk</sub> (kısa devre)</td><td>Sekonder(ler) kısa, kısa devre teli olabildiğince kısa ve kalın; primerden ölçüm</td><td>Kaçak endüktans (primere yansıyan toplam)</td></tr>
+<tr><td>Sarım oranı ve polarite</td><td>Primere sinyal jeneratörü, iki kanalla V<sub>p</sub>/V<sub>s</sub> ve faz</td><td>Tur sayıları, nokta yönleri</td></tr>
+<tr><td>Kendi rezonansı</td><td>Empedans analizörü ya da jeneratör + direnç ile tarama</td><td>Sargı kapasitesi; rezonans f<sub>s</sub>'nin ~10 katı üstünde olmalı</td></tr>
+<tr><td>R<sub>DC</sub></td><td>4 telli (Kelvin) ölçüm</td><td>Tel kesiti, bağlantılar</td></tr>
+<tr><td>Hi-pot</td><td>İzolasyon test cihazı (yetkili, eğitimli kişilerce)</td><td>Güçlendirilmiş izolasyon</td></tr>
+</table>
+<div class="kutu not"><b>Doyma testi</b>
+Trafoyu kartta ilk kez çalıştırırken primer akımını akım probuyla izleyin ve en kötü durumu (en düşük giriş, en büyük yük, açılış) deneyin. Doymaya yaklaşan bir çekirdekte akım rampasının sonunda eğim belirgin şekilde artar (“kuyruk kalkar”).</div>
+
+<h2>9. Tasarım örneği: P6 trafosu</h2>
+<div class="ornek kutu"><b>Aşama 4, Not 1'den: EFD25/13/9 (A<sub>e</sub> ≈ 58 mm², V<sub>e</sub> ≈ 3,3 cm³), L<sub>m</sub> = 20 µH, N<sub>p</sub> = 12, N<sub>s</sub> = 10, N<sub>aux</sub> = 10, f<sub>s</sub> = 200 kHz; I<sub>p,rms</sub> = 2,84 A, I<sub>s,rms</sub> = 3,43 A</b>
+<p><b>1. Aralık:</b> A<sub>L</sub> = 139 nH; hesaplanan aralık 0,52 mm (saçaklanmayla ≈ 0,55–0,6 mm). Hazır aralıklı orta bacaklı çekirdek tercih edin; sarımdan sonra L<sub>p</sub>'yi ölçüp gerekirse A<sub>L</sub>'yi değiştirin.</p>
+<p><b>2. İletkenler:</b> 200 kHz'te deri derinliği (100 °C) 0,17 mm → tel çapı ≤ ~0,35 mm. J = 5 A/mm² ile:</p>
+<table>
+<tr><th>Sargı</th><th>Tur</th><th>Gerekli kesit</th><th>Seçim</th></tr>
+<tr><td>Primer (iki yarı, seri)</td><td>6 + 6</td><td>0,57 mm²</td><td>8 × 0,3 mm paralel (ya da litz)</td></tr>
+<tr><td>Sekonder</td><td>10</td><td>0,69 mm²</td><td>10 × 0,3 mm paralel ya da 0,1 mm bakır folyo</td></tr>
+<tr><td>Yardımcı</td><td>10</td><td>~0,05 mm²</td><td>1 × 0,25 mm</td></tr>
+</table>
+<p>Toplam bakır kesiti ≈ 14,2 mm²; K<sub>u</sub> = 0,35 ile gereken sargı alanı ≈ 41 mm². Bobinin datasheet'teki sargı alanıyla karşılaştırın; sığmıyorsa sekonderde folyo ya da bir üst çekirdek (EFD30, ETD29).</p>
+<p><b>3. Sarım sırası</b> (orta bacaktan dışa):</p>
+<ol>
+<li><b>P1</b> (6 tur): başlangıç ucu drain'e (en içte, en gürültülü uç gömülü).</li>
+<li>2 kat bant.</li>
+<li><b>S</b> (10 tur, sekonder) — dışarıdan gelen ekran istenirse burada, P1 ile S arasında.</li>
+<li>2 kat bant.</li>
+<li><b>P2</b> (6 tur): P1'in devamı, bitiş ucu V<sub>in</sub>'e.</li>
+<li>1 kat bant, <b>Aux</b> (10 tur), dış bant.</li>
+</ol>
+<p><b>4. Kaçak endüktans tahmini</b> (varsayım: b<sub>w</sub> = 15 mm, MLT = 45 mm, d = 0,1 mm, h<sub>p</sub> = 0,6 mm, h<sub>s</sub> = 0,7 mm): sandviçsiz <b>≈ 290 nH</b> (%1,45), P/2–S–P/2 ile <b>≈ 86 nH</b> (%0,43). Uçlar ve bağlantılar yüzünden gerçek değer bunun 1,5–2 katı çıkar: Aşama 4'teki %1 (200 nH) varsayımı gerçekçidir. Ölçün ve clamp'i ölçtüğünüz değere göre güncelleyin.</p>
+<p><b>5. Kayıplar:</b> çekirdek: ΔB = 0,059 T (18 V) – 0,076 T (36 V) tepeden tepeye → temsili P<sub>v</sub> ≤ 14 kW/m³ → <b>≤ 0,05 W</b>. Bakır (R<sub>DC</sub>, 100 °C): primer ≈ 22 mΩ → 0,18 W; sekonder ≈ 15 mΩ → 0,18 W; AC etkileriyle ×1,2–1,5 → <b>≈ 0,45–0,55 W</b>. Toplam ≈ 0,5–0,6 W (30 W'ın %2'si): flyback trafosunda bakır kaybı baskındır, çünkü akımlar darbeli ve RMS değerleri yüksektir.</p>
+<p><b>6. Kabul testleri:</b> L<sub>p</sub> = 20 µH ±%10 (100 kHz), L<sub>lk</sub> ≤ 200 nH (sekonder ve aux kısa), oran 1,2 ±%2, polarite (Aşama 4, Not 1, Şekil 1), sargı direnci.</p>
+</div>
+<div class="kutu not"><b>P7 (şebeke) trafosu için ek kurallar</b>
+E25/13/7, N<sub>p</sub> = 48, N<sub>s</sub> = 6, N<sub>aux</sub> = 8 (Aşama 4, Not 1). Sekonder <b>TIW</b> (güçlendirilmiş izolasyon), primer ile sekonder arasına ekran sargısı, pinler bobinin iki karşı kenarında. Çok katlı primerde (48 tur genellikle 2–3 kat) katlar arası gerilim yüksektir: her katı aynı yönde başlatın (Z sarım değil, geri dönüşlü “C” sarım) ya da katlar arasına bant koyun.</div>
+
+<div class="kutu uyari"><b>Sık yapılan hatalar</b>
+<ul>
+<li>L<sub>lk</sub>'yi ölçerken uzun kısa devre teli kullanmak: telin kendi endüktansı (≈ 1 nH/mm) ölçümü bozar.</li>
+<li>L<sub>p</sub>'yi 1 kHz'te ölçmek: düşük frekansta bakır direnci ve malzeme etkileri farklıdır; f<sub>s</sub>'ye yakın frekansta ölçün.</li>
+<li>Sargı uçlarını bobin pinlerine uzun ve gevşek götürmek: kaçak endüktansın önemli kısmı buradan gelir.</li>
+<li>Paralel telleri (multifilar) farklı katmanlara dağıtıp eşit akım paylaştıklarını varsaymak; aynı katmanda yan yana sarın.</li>
+<li>İzolasyon bandını “bir kat yeter” sanmak; güçlendirilmiş izolasyonda bant katı sayısı ve kenar boşluğu standarda göre belirlenir.</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>10. Alıştırmalar</h2>
+<ol>
+<li>Aşama 4, Not 2'deki aktif clamp forward trafosu (EFD25, N<sub>p</sub> = 8, N<sub>s</sub> = 4, 96,8 V·µs, 250 kHz) için ΔB, çekirdek kaybı ve iletken seçimini yapın.</li>
+<li>P6 trafosunu hem sandviçli hem sandviçsiz sarıp L<sub>lk</sub>'yi ölçün; formülle karşılaştırın.</li>
+<li>P8 için alan çarpımını K<sub>u</sub> = 0,25 (planar) ve B<sub>pk</sub> = 0,08 T ile yeniden hesaplayın. Hangi çekirdek ailesine çıkarsınız?</li>
+<li>LLC için bölmeli bobinli bir trafoda L<sub>lk</sub>'nin 720 nH olması isteniyor. Formülü “yan yana” yerleşim için yeniden yazarak gereken odacık ayrımını tahmin edin.</li>
+<li>Bir flyback trafosunda ekran sargısı ekleyip çıkarın; LISN ile (Aşama 7) 150 kHz – 30 MHz ortak mod emisyonunu karşılaştırın.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">KİTAP</span> <b>McLyman — <i>Transformer and Inductor Design Handbook</i></b>: A<sub>p</sub>, K<sub>g</sub>, P<sub>t</sub> tanımları ve trafo tasarım örnekleri.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI (Unitrode) — Lloyd Dixon, <i>Magnetics Design Handbook</i></b> (MAG100A): kaçak endüktans, sarım sırası, pencere paylaşımı; ücretsiz ve çok değerli.</li>
+<li><span class="tur k">KİTAP</span> <b>Erickson &amp; Maksimović</b>, Bölüm 15: K<sub>g</sub>Fe yöntemiyle trafo tasarımı (çekirdek + bakır kaybını birlikte optimize eder).</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Power Integrations — trafo yapım ve sarım uygulama notları</b>: kenar boşluğu bandı, TIW, ekran sargısı, gerçek sarım föyleri.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Würth Elektronik — <i>Trilogy of Magnetics</i></b>: trafo ölçüm teknikleri.</li>
+</ul>
+</div>
+
+</body></html>

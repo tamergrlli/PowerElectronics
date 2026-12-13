@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/05_Manyetik_Tasarım/01_İndüktör_Tasarımı/İndüktör_Tasarımı.pdf">
+<meta name="footer" content="Aşama 5 — Manyetik Tasarım">
+<title>İndüktör Tasarımı</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 5 · Manyetik Tasarım · Not 1</div>
+  <h1>İndüktör Tasarımı</h1>
+  <p class="ozet">Aşama 1, Not 4'te hazır bir indüktörü katalogdan seçtik. Bu not bir adım geri gider: çekirdek ve sarımdan kendi indüktörünüzü tasarlamak. Manyetik devre ve relüktans, hava aralığı ve saçaklanma, çekirdek malzemeleri (ferrit ve toz çekirdekler), çekirdek kaybı (Steinmetz), alan çarpımı (A<sub>p</sub>) yöntemi ve frekansın boyuta etkisi. İki örnekle biter: P3'ün 3,3 µH / 10 A çıkış indüktörü (DC ağırlıklı) ve P8'in 720 nH rezonans indüktörü (AC ağırlıklı).</p>
+  <div class="bilgi">Ön koşul: Aşama 1 Not 4 (indüktör seçimi), Aşama 0 Not 3 · İlgili: Not 2 (trafo), Not 3 (deri ve yakınlık etkisi) · Kullanıldığı projeler: P3, P4, P6 (bağlaşık indüktör), P8 (L<sub>r</sub>), P14 (PFC indüktörü)</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Manyetik devre ve relüktans</li>
+  <li>Hava aralığı neden gerekli?</li>
+  <li>Saçaklanma (fringing)</li>
+  <li>Çekirdek malzemeleri</li>
+  <li>Çekirdek kaybı</li>
+  <li>Tasarım yöntemi: alan çarpımı</li>
+  <li>Frekans ve boyut</li>
+  <li>Tasarım örneği 1: P3 çıkış indüktörü</li>
+  <li>Tasarım örneği 2: P8 rezonans indüktörü</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Manyetik devre ve relüktans</h2>
+<p>Bir sargıdan geçen akım, çekirdekte bir manyetik alan yaratır. Ampère yasası, kapalı bir yol boyunca <span class="m">∮ H · dl = N i</span> der: N·i, manyetik devrenin “gerilim kaynağıdır” (manyetomotor kuvvet, MMF). Akı (Φ) “akım”, <b>relüktans</b> (ℛ) ise “direnç” rolündedir:</p>
+<div class="eq">ℛ = \frac{l}{µ<sub>0</sub> µ<sub>r</sub> A}, &nbsp;&nbsp;&nbsp; N i = Φ · Σℛ, &nbsp;&nbsp;&nbsp; L = \frac{N<sup>2</sup>}{Σℛ} = N<sup>2</sup> A<sub>L</sub></div>
+<figure>
+<pre class="sch">
+V 0,0 0,2 "N·i (MMF)" alt
+R 0,0 3,0 "ℛ_{c} (çekirdek)"
+R 3,0 3,2 "ℛ_{g} (hava aralığı)"
+W 3,2 0,2
+A 1,0.5 2,0.5 "Φ" c=blue
+</pre>
+<figcaption><b>Şekil 1.</b> Hava aralıklı çekirdeğin manyetik eşdeğer devresi. Elektrik devresinden farkı: “direnç” enerji harcamaz, enerji depolar.</figcaption>
+</figure>
+<p>Ferrit için µ<sub>r</sub> ≈ 2000–3000, hava için 1'dir. Örneğin çekirdek yolu l<sub>e</sub> = 37 mm ve aralık l<sub>g</sub> = 0,2 mm ise: <span class="m">ℛ<sub>c</sub> ∝ 37/2500 = 0,015</span>, <span class="m">ℛ<sub>g</sub> ∝ 0,2/1 = 0,2</span>. <b>Relüktansın %90'dan fazlası 0,2 mm'lik hava aralığındadır.</b> Bu yüzden aralıklı bir indüktörün L değeri çekirdek malzemesinin µ<sub>r</sub>'sine (sıcaklıkla ve parçadan parçaya ±%25 değişir) neredeyse bağlı değildir; aralığın boyuna bağlıdır.</p>
+<p>Akı yoğunluğu, akım ve tur sayısı arasındaki tasarımda en çok kullanılan iki bağıntı (Faraday yasasından ve L tanımından):</p>
+<div class="eq">B<sub>pk</sub> = \frac{L I<sub>pk</sub>}{N A<sub>e</sub>}, &nbsp;&nbsp;&nbsp;&nbsp; ΔB = \frac{v · Δt}{N A<sub>e</sub>} = \frac{L Δi}{N A<sub>e</sub>}</div>
+<p>Birincisi <b>doyma</b> sınırını (B<sub>pk</sub> &lt; B<sub>sat</sub>, ferritte 100 °C'de ≈ 0,35–0,4 T; tasarımda 0,25–0,3 T), ikincisi <b>çekirdek kaybını</b> belirler.</p>
+
+<h2>2. Hava aralığı neden gerekli?</h2>
+<p>Çekirdekte depolanan enerji <span class="m">W = ½ L I<sup>2</sup> = ∫ (B<sup>2</sup>/2µ) dV</span>'dir. Aynı B için yoğunluk 1/µ ile orantılıdır: µ<sub>r</sub> = 2500'lük ferritte hacim başına depolanan enerji, havadakinin 2500'de biridir. İndüktörde enerji pratikte <b>hava aralığında</b> depolanır. Aralığın ikinci etkisi B–H eğrisini “yatırmaktır”: doyma daha büyük H'ye (daha büyük akıma) kayar.</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[-1500,1500],"y":[-0.45,0.45],"xlabel":"H = N i / l_{e} (A/m)","ylabel":"B (T)","h":200,"w":560,"ystep":0.15,
+ "curves":[
+  {"expr":"0.38*tanh(x/120)","label":"aralıksız ferrit"},
+  {"expr":"0.38*tanh(x/700)","label":"aralıklı (etkin µ düşük)","color":"#c0392b"}
+ ],
+ "marks":[{"hline":0.3,"color":"#999"},{"text":"tasarım sınırı ≈ 0,3 T","x":-1450,"y":0.34,"a":"start"}],"legend":"br"}
+</pre>
+<figcaption><b>Şekil 2.</b> Aralık eklemek etkin geçirgenliği düşürür: aynı B'ye ulaşmak için daha büyük akım gerekir. L düşer, ama aynı L'yi daha fazla turla kurarsınız ve indüktör çok daha büyük bir DC akımı doymadan taşır.</figcaption>
+</figure>
+<p>Aralık uzunluğu (saçaklanma ihmal edilirse):</p>
+<div class="eq">l<sub>g</sub> ≈ \frac{µ<sub>0</sub> N<sup>2</sup> A<sub>e</sub>}{L} − \frac{l<sub>e</sub>}{µ<sub>r</sub>}</div>
+<p>Pratikte üreticiler hazır aralıklı çekirdekleri <b>A<sub>L</sub></b> (nH/tur²) değeriyle satar: L ve N'den gereken A<sub>L</sub>'yi hesaplayıp en yakın standart parçayı seçmek, aralığı kendiniz taşlamaktan çok daha tekrarlanabilirdir.</p>
+
+<h2>3. Saçaklanma (fringing)</h2>
+<p>Akı aralığı geçerken yanlara taşar: etkin aralık alanı A<sub>e</sub>'den büyüktür, relüktans düşer, L hesaplanandan büyük çıkar. Yaygın düzeltme çarpanı (McLyman):</p>
+<div class="eq">F = 1 + \frac{l<sub>g</sub>}{\sqrt{A<sub>e</sub>}} \ln\frac{2G}{l<sub>g</sub>}, &nbsp;&nbsp;&nbsp; L<sub>gerçek</sub> ≈ F · L<sub>hesap</sub></div>
+<p>G, pencere yüksekliğidir. Aynı L için aralık yaklaşık F kadar büyütülür. Saçaklanmanın daha önemli etkisi <b>kayıptır</b>: aralığın yakınındaki sargılarda saçaklanan akı girdap akımları indükler (Not 3). Önlemler:</p>
+<ul>
+<li>Aralığı yalnızca orta bacağa koyun (yan bacaklarda aralık dış alana saçılır, EMI yaratır).</li>
+<li>Sargıyı aralıktan uzak tutun (birkaç aralık boyu mesafe; bobinde aralık hizasında boşluk bırakmak).</li>
+<li>Büyük aralıkları birkaç küçük aralığa bölün (dağıtılmış aralık) ya da toz çekirdek kullanın (aralık malzemenin içine dağılmıştır).</li>
+</ul>
+
+<h2>4. Çekirdek malzemeleri</h2>
+<table>
+<tr><th>Malzeme</th><th>µ<sub>r</sub></th><th>B<sub>sat</sub></th><th>Kayıp (yüksek f)</th><th>Güçlü yanı</th><th>Tipik kullanım</th></tr>
+<tr><td>MnZn ferrit (N87, N97, 3C95, 3C97 …)</td><td>2000–3000</td><td>0,4–0,5 T (25 °C) / ~0,38 T (100 °C)</td><td>Çok düşük</td><td>Yüksek frekans, düşük kayıp, çok şekil</td><td>Trafolar, aralıklı indüktörler, 50 kHz – 1 MHz</td></tr>
+<tr><td>NiZn ferrit</td><td>10–1000</td><td>0,3 T</td><td>MHz'lerde düşük</td><td>Çok yüksek frekans</td><td>EMI bastırma, &gt;2 MHz</td></tr>
+<tr><td>Demir tozu</td><td>10–100</td><td>1–1,5 T</td><td>Yüksek; yaşlanma (ısıl)</td><td>Ucuz, yumuşak doyma</td><td>Düşük ripple'lı DC choke, EMI filtresi</td></tr>
+<tr><td>Sendust (Kool Mµ)</td><td>26–125</td><td>~1 T</td><td>Orta</td><td>Yumuşak doyma, iyi fiyat/performans</td><td>PFC, buck/boost çıkış indüktörü</td></tr>
+<tr><td>MPP</td><td>14–550</td><td>~0,75 T</td><td>Toz çekirdeklerde en düşük</td><td>Sıcaklık kararlılığı</td><td>Hassas, düşük kayıplı filtreler</td></tr>
+<tr><td>High Flux (NiFe)</td><td>14–160</td><td>~1,5 T</td><td>Orta-yüksek</td><td>En yüksek DC bias dayanımı</td><td>Yüksek DC akımlı choke</td></tr>
+<tr><td>Nanokristal / amorf</td><td>Çok yüksek</td><td>1,2–1,5 T</td><td>Düşük (≤100 kHz)</td><td>Yüksek µ ve B<sub>sat</sub></td><td>Ortak mod bobini, büyük güç trafoları</td></tr>
+</table>
+<p><b>Ferrit</b> sert doyar: B<sub>sat</sub>'a ulaşıldığında L birden çöker ve akım katlanarak artar. <b>Toz çekirdekler</b> yumuşak doyar: L, DC akım (H) arttıkça yavaşça düşer. Tasarımda toz çekirdeğin <b>µ – H (DC bias) eğrisi</b> kullanılır:</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[1,1000],"y":[0,110],"logx":true,"xlabel":"H (Oe)","ylabel":"başlangıç µ'nün %'si","h":180,"w":540,"ystep":20,
+ "curves":[
+  {"expr":"100/(1+(x/45)**1.7)","label":"µ = 125 (temsili)"},
+  {"expr":"100/(1+(x/90)**1.7)","label":"µ = 60 (temsili)","color":"#c0392b"},
+  {"expr":"100/(1+(x/200)**1.7)","label":"µ = 26 (temsili)","color":"#2e8b57"}
+ ],
+ "marks":[{"hline":50,"color":"#999"}],"legend":"bl"}
+</pre>
+<figcaption><b>Şekil 3.</b> Toz çekirdeklerde geçirgenliğin DC alanla düşüşü (temsili eğriler; gerçek değerleri üreticinin eğrisinden okuyun, 1 Oe = 79,6 A/m). Düşük µ'lü malzeme daha fazla tur ister ama daha büyük akıma dayanır.</figcaption>
+</figure>
+
+<h2>5. Çekirdek kaybı</h2>
+<p>Çekirdek kaybı histerezis ve girdap akımı kayıplarından oluşur. Sinüzoidal uyarımda deneysel <b>Steinmetz denklemiyle</b> yaklaşık verilir:</p>
+<div class="eq">P<sub>v</sub> = k · f<sup>α</sup> · B<sub>pk</sub><sup>β</sup> &nbsp;&nbsp; (kW/m³), &nbsp;&nbsp;&nbsp; α ≈ 1,1–1,6, &nbsp; β ≈ 2,3–3</div>
+<ul>
+<li>B<sub>pk</sub> burada <b>AC akı salınımının yarısıdır</b> (ΔB/2), DC akı değil. DC ağırlıklı bir buck indüktöründe ΔB küçüktür ve çekirdek kaybı çoğu zaman ihmal edilebilir; trafoda ve rezonans indüktöründe ise ΔB büyüktür ve kayıp baskındır.</li>
+<li>β ≈ 2,6 olduğundan <b>B'yi yarıya indirmek kaybı ~6 kat düşürür.</b> Yüksek frekansta tasarımı B<sub>sat</sub> değil kayıp sınırlar.</li>
+<li>Ferrit kaybı sıcaklıkla değişir ve tipik olarak 80–100 °C'de en düşüktür (malzeme buna göre seçilir: N87, 3C95 gibi). Ferrit soğukken daha çok kaybeder; 25 °C'deki ölçümle yetinmeyin.</li>
+<li>Kare dalga (PWM) uyarımda Steinmetz, aynı ΔB için kaybı düşük tahmin eder. Daha iyi yöntem: <b>iGSE</b> (improved generalized Steinmetz). Pratik tasarımda üreticinin hesap aracı (TDK, Ferroxcube, Magnetics) yeterlidir.</li>
+</ul>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[10,300],"y":[1,3000],"logx":true,"logy":true,"xlabel":"B_{pk} (mT)","ylabel":"P_{v} (kW/m³)","h":200,"w":540,
+ "curves":[
+  {"expr":"70*(1)**1.3*(x/100)**2.6","label":"100 kHz"},
+  {"expr":"70*(2)**1.3*(x/100)**2.6","label":"200 kHz","color":"#c0392b"},
+  {"expr":"70*(5)**1.3*(x/100)**2.6","label":"500 kHz","color":"#2e8b57"}
+ ],"legend":"tl"}
+</pre>
+<figcaption><b>Şekil 4.</b> Steinmetz ile temsili güç ferriti kaybı (100 °C, 100 kHz / 100 mT'de ≈ 70 kW/m³ referansı, α = 1,3, β = 2,6). Bu notun örnek hesaplarında bu temsili değerler kullanılır; gerçek tasarımda seçtiğiniz malzemenin datasheet eğrisini kullanın.</figcaption>
+</figure>
+<p><b>Sıcaklık artışı:</b> toplam kayıp (çekirdek + bakır) yüzey alanından atılır. Kaba ampirik bağıntı (doğal taşınım): <span class="m">ΔT ≈ (P<sub>toplam</sub>[mW] / A<sub>yüzey</sub>[cm²])<sup>0,833</sup></span> °C. Hedef ΔT ≤ 40 °C.</p>
+
+<h2>6. Tasarım yöntemi: alan çarpımı</h2>
+<p>Bir çekirdeğin enerji taşıma kapasitesi iki alanın çarpımına bağlıdır: akıyı taşıyan <b>A<sub>e</sub></b> (B<sub>max</sub> ile sınırlı) ve bakırı taşıyan <b>pencere alanı W<sub>a</sub></b> (akım yoğunluğu J ile sınırlı):</p>
+<div class="eq">A<sub>p</sub> = A<sub>e</sub> W<sub>a</sub> ≥ \frac{L I<sub>pk</sub> I<sub>rms</sub>}{B<sub>max</sub> J K<sub>u</sub>}</div>
+<p>K<sub>u</sub> pencere doldurma oranıdır (yuvarlak telde 0,3–0,4; folyoda 0,5'e kadar; izolasyon bantlı trafoda 0,2–0,3). J tipik olarak 4–6 A/mm² (doğal soğutma). Adımlar:</p>
+<ol>
+<li>L, I<sub>pk</sub> (en kötü durum: akım sınırı ya da açılış), I<sub>rms</sub>, Δi ve f<sub>s</sub>'yi topoloji hesabından alın.</li>
+<li>Malzemeyi seçin (ferrit + aralık ya da toz çekirdek) ve B<sub>max</sub>'ı belirleyin.</li>
+<li>A<sub>p</sub>'yi hesaplayıp bunu karşılayan en küçük çekirdeği seçin (biraz pay bırakın).</li>
+<li><span class="m">N = L I<sub>pk</sub>/(B<sub>max</sub> A<sub>e</sub>)</span>, yukarı yuvarlayın. A<sub>L</sub> = L/N² ve aralık.</li>
+<li>Tel/folyo kesiti: <span class="m">A<sub>Cu</sub> = I<sub>rms</sub>/J</span>; kalınlığı deri derinliğine göre seçin (Not 3). Pencereye sığıyor mu?</li>
+<li>Kayıplar: bakır (DC + AC), çekirdek (ΔB ile). Sıcaklık artışını kontrol edin; gerekirse çekirdeği büyütün ya da B'yi düşürün.</li>
+</ol>
+
+<h2>7. Frekans ve boyut</h2>
+<p>Frekans arttıkça aynı ripple için gereken L azalır (L ∝ 1/f<sub>s</sub>), dolayısıyla depolanan enerji ½LI² ve çekirdek küçülür. Ama bu sonsuza kadar sürmez:</p>
+<ul>
+<li>Trafoda <span class="m">N A<sub>e</sub> ΔB = V/f</span>: frekans iki katına çıkınca aynı ΔB için N·A<sub>e</sub> yarıya iner. Fakat kayıp f<sup>α</sup> ile arttığı için ΔB'yi düşürmek gerekir; belli bir frekanstan sonra (malzemeye göre 200–500 kHz) boyut kazancı durur.</li>
+<li>Bakırda deri ve yakınlık etkisi artar (Not 3): ince tel, litz, planar gerekir.</li>
+<li>Yarı iletkenlerde anahtarlama kaybı artar (bu yüzden GaN/SiC ve yumuşak anahtarlama).</li>
+</ul>
+<div class="kutu ge"><b>Güç elektroniği bağlantısı — en iyi frekans bir optimizasyondur</b>
+Manyetik hacim, anahtarlama kaybı ve verim arasındaki en iyi nokta topolojiye ve güce göre değişir: ferrit tabanlı DC-DC'lerde 100–500 kHz, GaN'lı yumuşak anahtarlamalı tasarımlarda 1 MHz ve üstü (P13). Frekansı “daha yüksek daha iyi” diye değil, kayıp bütçesine bakarak seçin.</div>
+
+<h2>8. Tasarım örneği 1: P3 çıkış indüktörü</h2>
+<div class="ornek kutu"><b>Gereksinim: 12 V → 5 V / 10 A buck, f<sub>s</sub> = 300 kHz, r = 0,3, akım sınırı 14 A</b>
+<p><b>1. Değerler:</b> <span class="m">L = 5 · 0,583/(3 A · 300 kHz) = 3,24 µH</span> → <b>3,3 µH</b>; Δi = 2,95 A, I<sub>pk</sub> = 11,5 A, I<sub>rms</sub> = 10,04 A, doymaya dayanması gereken akım 14 A.</p>
+<p><b>2. Alan çarpımı</b> (ferrit + aralık, B<sub>max</sub> = 0,3 T, J = 5 A/mm², K<sub>u</sub> = 0,4):</p>
+<div class="eq">A<sub>p</sub> ≥ \frac{3,3 µH · 14 A · 10,04 A}{0,3 T · 5 A/mm² · 0,4} ≈ 770 mm⁴</div>
+<p>PQ20/16 sınıfı bir çekirdek (A<sub>e</sub> ≈ 62 mm², V<sub>e</sub> ≈ 2,3 cm³; pencere alanı A<sub>p</sub>'yi rahatça sağlıyor) yeterlidir. Kesin değerleri üreticinin tablosundan alın.</p>
+<p><b>3. Tur ve aralık:</b> <span class="m">N ≥ 3,3 µH · 14 A/(0,3 T · 62 mm²) = 2,5</span> → <b>N = 3</b>; 14 A'de B = 0,25 T. <span class="m">A<sub>L</sub> = 3,3 µH/9 = 367 nH</span>. Aralık <span class="m">µ<sub>0</sub> · 9 · 62 mm²/3,3 µH = 0,21 mm</span>; saçaklanma (G ≈ 8 mm ile F ≈ 1,12) hesaba katılınca ≈ <b>0,24 mm</b> (orta bacakta).</p>
+<p><b>4. Çekirdek kaybı:</b> <span class="m">ΔB = L Δi/(N A<sub>e</sub>) = 0,052 T</span> → B<sub>pk,AC</sub> = 26 mT. Şekil 4'ün temsili değerleriyle 300 kHz'te P<sub>v</sub> ≈ 9 kW/m³ → <b>≈ 0,02 W</b>. DC ağırlıklı indüktörde çekirdek kaybı önemsizdir.</p>
+<p><b>5. Bakır:</b> <span class="m">A<sub>Cu</sub> = 10 A/5 A/mm² = 2 mm²</span>. 3 turluk <b>bakır folyo</b> (0,15 mm × 14 mm = 2,1 mm²). Ortalama tur uzunluğu ≈ 44 mm ile 100 °C'de R<sub>DC</sub> ≈ 1,4 mΩ → <b>0,14 W</b>. Folyo kalınlığı 300 kHz'teki deri derinliği (0,14 mm) mertebesinde ama AC akım bileşeni yalnızca <span class="m">2,95/(2\sqrt{3}) = 0,85 A</span> RMS: AC bakır kaybı birkaç mW. Folyoyu aralığın hizasından uzak tutun (aralık bölgesinde bobine boşluk bırakın).</p>
+<p><b>6. Sonuç:</b> toplam ≈ 0,16 W; doğal taşınımla sıcaklık artışı ~10 °C. Alternatif: Kool Mµ toroid (dağıtılmış aralık, saçaklanma kaybı yok ama daha fazla tur ve daha yüksek bakır kaybı) ya da hazır bir “flat wire” güç indüktörü. Elle tasarım bu değerleri anlamak içindir; üretim için hazır parçalar genellikle daha ucuzdur.</p>
+</div>
+
+<h2>9. Tasarım örneği 2: P8 rezonans indüktörü</h2>
+<div class="ornek kutu"><b>Gereksinim: L<sub>r</sub> = 720 nH, I<sub>rms</sub> = 10,1 A, I<sub>pk</sub> = 14,9 A, sinüzoidal, f = 136–314 kHz (Aşama 4, Not 3)</b>
+<p>Bu indüktörde DC akım yoktur; akım tamamen AC'dir. Tasarımı doyma değil <b>çekirdek kaybı</b> sınırlar: B<sub>pk</sub> ≈ 0,1 T hedeflenir.</p>
+<p><b>1. Tur:</b> aynı çekirdek (A<sub>e</sub> ≈ 62 mm²) ile <span class="m">N = 720 nH · 14,9 A/(0,1 T · 62 mm²) = 1,7</span> → <b>N = 2</b>, B<sub>pk</sub> = 0,087 T. Aralık ≈ 0,43 mm (saçaklanmayla biraz daha).</p>
+<p><b>2. Çekirdek kaybı:</b> 200 kHz, 87 mT'de temsili P<sub>v</sub> ≈ 120 kW/m³ → <b>≈ 0,27 W</b>: örnek 1'in 13 katı, aynı çekirdekte.</p>
+<p><b>3. Bakır:</b> 2 mm'lik düz yuvarlak tel 200 kHz'te deri derinliğinin (0,17 mm, 100 °C) 10 katından kalındır: Dowell çarpanı F<sub>R</sub> ≈ 10 → R<sub>AC</sub> ≈ 6 mΩ, kayıp <b>≈ 0,7 W</b>. 400 × 0,071 mm litz (1,6 mm²) ile R ≈ 1,3 mΩ, kayıp <b>≈ 0,13 W</b> (Not 3).</p>
+<p><b>Ders:</b> aynı “indüktör” iki farklı tasarım problemidir. DC indüktörde mesele doyma ve DC direnç, AC indüktörde çekirdek kaybı ve AC direnç. Rezonans indüktörünü trafonun kaçak endüktansıyla birleştirmek (entegre manyetik) bir parça kazandırır ama L<sub>r</sub> toleransını kötüleştirir (Not 2).</p>
+</div>
+
+<div class="kutu uyari"><b>Sık yapılan hatalar</b>
+<ul>
+<li>Doymayı nominal I<sub>pk</sub>'ye göre kontrol etmek. Açılışta, kısa devrede ve akım sınırında akım çok daha büyüktür; ferrit sert doyar.</li>
+<li>Ferritin B<sub>sat</sub>'ını 25 °C değerinden almak. 100 °C'de %20–25 düşüktür.</li>
+<li>Çekirdek kaybını DC akıdan hesaplamak (ya da AC indüktörde ihmal etmek).</li>
+<li>Aralığı yan bacaklara ara parça koyarak yapmak ve bunu tek aralık sanmak: aralık iki kat olur ve saçaklanan alan dışarı taşar.</li>
+<li>Toz çekirdekte L'yi sıfır akımdaki A<sub>L</sub>'den hesaplamak; tam yükteki L, µ–H eğrisine göre %30–50 düşük olabilir.</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>10. Alıştırmalar</h2>
+<ol>
+<li>P4 boost indüktörünü (12 V → 24 V / 2 A, 300 kHz, r = 0,3) ferrit + aralıkla tasarlayın: A<sub>p</sub>, N, A<sub>L</sub>, aralık ve kayıplar.</li>
+<li>Aynı indüktörü µ = 60'lık bir Sendust toroid ile tasarlayın. Tam yükte L'nin %80'den fazla kalması için tur sayısını üreticinin µ–H eğrisinden bulun.</li>
+<li>Örnek 1'de f<sub>s</sub>'yi 1 MHz'e çıkarırsanız L, A<sub>p</sub>, ΔB ve çekirdek kaybı ne olur?</li>
+<li>Bir ferrit çekirdeği iki farklı aralıkla (ya da hazır iki A<sub>L</sub> değeriyle) sarın; L'yi LCR metreyle ölçüp saçaklanmalı ve saçaklanmasız hesapla karşılaştırın.</li>
+<li>Örnek 1'deki indüktörü elektronik yükle (P1) 14 A'e kadar sürüp akım dalga şeklinde doyma başlangıcını gözleyin (akımın üçgen eğiminin artması).</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">KİTAP</span> <b>Colonel Wm. T. McLyman — <i>Transformer and Inductor Design Handbook</i></b>: A<sub>p</sub> ve K<sub>g</sub> yöntemleri, saçaklanma çarpanı, çözümlü tasarımlar. Bu aşamanın ana kaynağı.</li>
+<li><span class="tur k">KİTAP</span> <b>Erickson &amp; Maksimović</b>, Bölüm 13–15: manyetik devre, kayıplar ve K<sub>g</sub> yöntemiyle indüktör tasarımı.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Magnetics Inc. — <i>Powder Core</i> ve <i>Ferrite Core</i> tasarım kılavuzları</b>: µ–H eğrileri, A<sub>L</sub> tabloları, kayıp eğrileri.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TDK / Ferroxcube veri kitapları</b>: malzeme kayıp eğrileri, çekirdek boyutları (A<sub>e</sub>, l<sub>e</sub>, V<sub>e</sub>, W<sub>a</sub>).</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Würth Elektronik — <i>Trilogy of Magnetics</i></b>: indüktör ve ferrit temelleri, ölçüm.</li>
+<li><span class="tur a">ARAÇ</span> <b>Magnetics Inductor Design Tool, Ferroxcube SFDT, Würth REDEXPERT</b>: kayıp ve sıcaklık hesabını doğrulamak için.</li>
+</ul>
+</div>
+
+</body></html>
