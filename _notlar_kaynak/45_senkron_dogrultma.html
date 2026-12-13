@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/04_İzole_Dönüştürücüler/05_Senkron_Doğrultma/Senkron_Doğrultma.pdf">
+<meta name="footer" content="Aşama 4 — İzole Dönüştürücüler">
+<title>Senkron Doğrultma</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 4 · İzole Dönüştürücüler · Not 5</div>
+  <h1>Senkron Doğrultma</h1>
+  <p class="ozet">Düşük çıkış gerilimli izole dönüştürücülerde kayıpların en büyük kalemi çoğu zaman çıkış diyotudur. Senkron doğrultmada (SR) diyotun yerini düşük dirençli bir MOSFET alır. Not; SR kayıplarını, sürüş yöntemlerini (kendinden sürüşlü, kontrol sürüşlü, V<sub>DS</sub> algılamalı), paket endüktansının yol açtığı erken kesmeyi, topolojiye göre zamanlama kurallarını ve hafif yükteki ters akım sorununu anlatır. P8 (LLC) ve P6 (flyback) için SR seçimiyle biter.</p>
+  <div class="bilgi">Ön koşul: Not 1–3, Aşama 1 Not 3 (MOSFET kayıpları), Aşama 0 Not 4 (body diyot, Q<sub>rr</sub>) · Kullanıldığı projeler: P8; P6 (isteğe bağlı), PSFB</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Neden senkron doğrultma?</li>
+  <li>SR kayıp bileşenleri ve FET seçimi</li>
+  <li>Sürüş yöntemleri</li>
+  <li>V<sub>DS</sub> algılama ve paket endüktansı</li>
+  <li>Topolojiye göre zamanlama</li>
+  <li>Hafif yük, ters akım ve ön yüklü açılış</li>
+  <li>Layout</li>
+  <li>Tasarım örnekleri: P8 ve P6</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Neden senkron doğrultma?</h2>
+<p>Diyotun kaybı <span class="m">P = V<sub>F</sub> · I<sub>o</sub></span> ile çıkış akımıyla doğrusal artar ve çıkış gerilimine oranla büyüktür: 0,45 V'luk bir Schottky, 12 V çıkışta gücün %3,8'ini, 5 V çıkışta %9'unu, 3,3 V çıkışta %14'ünü tek başına harcar. MOSFET ise kanal üzerinden ters yönde de iletebilir (kaynaktan drain'e) ve kaybı <span class="m">I<sub>rms</sub><sup>2</sup> R<sub>DS(on)</sub></span>'dur: direnç paralel FET'lerle istendiği kadar düşürülebilir.</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,20],"y":[0,10],"xlabel":"çıkış akımı I_{o} (A)","ylabel":"doğrultucu kaybı (W)","h":200,"w":560,
+ "curves":[
+  {"expr":"0.45*x","label":"Schottky, V_{F} = 0,45 V"},
+  {"expr":"2*(pi*x/4)**2*0.002*1.4","label":"SR, 2 × 2 mΩ (LLC, orta uçlu)","color":"#2e8b57"},
+  {"expr":"2*(pi*x/4)**2*0.002*1.4+0.24+0.0","label":"SR + sürüş kaybı","color":"#2e8b57","dash":"6 4"}
+ ],
+ "marks":[{"dot":[16.7,7.5],"color":"#1f5fa8"},{"text":"P8: 7,5 W","x":16.4,"y":8.2,"a":"end","color":"#1f5fa8"},{"dot":[16.7,1.2],"color":"#2e8b57"},{"text":"≈ 1,2 W","x":16.9,"y":1.9,"a":"start","color":"#2e8b57"}],"legend":"tl"}
+</pre>
+<figcaption><b>Şekil 1.</b> P8 LLC çıkışı (12 V / 16,7 A) için diyot ve SR kayıpları. SR'nin kaybı akımın karesiyle artar ama çok düşük dirençle başladığı için yüksek akımda bile diyotun çok altında kalır. Hafif yükte SR'nin sabit sürüş kaybı belirginleşir.</figcaption>
+</figure>
+<p>Kural olarak: <b>çıkış gerilimi ≤ 24 V ve akım birkaç amperin üstündeyse SR neredeyse her zaman kazandırır.</b> Yüksek gerilimli çıkışlarda (48 V ve üstü) kazanç azalır; ultrafast ya da SiC Schottky diyot yeterli olabilir.</p>
+
+<h2>2. SR kayıp bileşenleri ve FET seçimi</h2>
+<table>
+<tr><th>Kayıp</th><th>İfade</th><th>Ne zaman önemli?</th></tr>
+<tr><td>İletim</td><td class="m">I<sub>rms</sub><sup>2</sup> · R<sub>DS(on)</sub> · k<sub>T</sub> (k<sub>T</sub> ≈ 1,3–1,5 sıcakta)</td><td>Yüksek akım; baskın kayıp</td></tr>
+<tr><td>Body diyot iletimi</td><td class="m">V<sub>SD</sub> · I · t<sub>bd</sub> · f<sub>s</sub> (her kenar için)</td><td>Dead-time uzun ya da SR erken kapanıyorsa (Bölüm 4)</td></tr>
+<tr><td>Ters toparlanma</td><td class="m">Q<sub>rr</sub> · V<sub>DS</sub> · f<sub>s</sub> (+ ringing)</td><td>Body diyot iletirken sert komütasyon: CCM flyback, PSFB, LLC f<sub>s</sub> &gt; f<sub>r</sub></td></tr>
+<tr><td>Gate sürüşü</td><td class="m">Q<sub>g</sub> · V<sub>GS</sub> · f<sub>s</sub></td><td>Hafif yük, yüksek frekans, çok sayıda paralel FET</td></tr>
+<tr><td>C<sub>oss</sub></td><td class="m">½ C<sub>oss</sub> V<sub>DS</sub><sup>2</sup> f<sub>s</sub> (ve ringing)</td><td>Yüksek frekans; snubber kaybını da etkiler</td></tr>
+</table>
+<ul>
+<li><b>Gerilim sınıfı:</b> hesaplanan V<sub>DS</sub> stresinin 1,5–2 katı (ringing dahil). Gereğinden yüksek sınıf, aynı R<sub>DS(on)</sub> için daha büyük Q<sub>g</sub> ve C<sub>oss</sub> demektir.</li>
+<li><b>R<sub>DS(on)</sub> – Q<sub>g</sub> dengesi:</b> iletim kaybı R<sub>DS(on)</sub> ile, sürüş kaybı Q<sub>g</sub> ile artar ve ikisinin çarpımı (FOM) bir teknoloji sabitidir. Toplam kaybı en aza indiren R<sub>DS(on)</sub> ≈ <span class="m">\sqrt{FOM · V<sub>GS</sub> f<sub>s</sub>} / I<sub>rms</sub></span> civarındadır; sonra standart parçaya yuvarlanır.</li>
+<li><b>Body diyot:</b> SR'de body diyot her periyotta en az kısa bir süre iletir. Düşük Q<sub>rr</sub>'lı (“soft recovery”, entegre Schottky'li) FET'ler sert komütasyonlu topolojilerde belirgin fark yaratır.</li>
+<li><b>Gate gerilimi:</b> çoğu SR denetleyici 5–10 V sürer. Mantık seviyeli (logic level) FET'lerde R<sub>DS(on)</sub>'un hangi V<sub>GS</sub>'de verildiğine bakın.</li>
+</ul>
+
+<h2>3. Sürüş yöntemleri</h2>
+<table>
+<tr><th>Yöntem</th><th>Nasıl?</th><th>Artı</th><th>Eksi</th><th>Tipik kullanım</th></tr>
+<tr><td>Kendinden sürüşlü (self-driven)</td><td>Gate, trafo sargısından (ya da yardımcı sargıdan) doğrudan sürülür</td><td>Ucuz, denetleyici gerekmez</td><td>Gate gerilimi V<sub>in</sub> ile değişir; dead-time aralığında serbest dolaşım SR'si sürülmez</td><td>Aktif clamp forward, DCX bus dönüştürücüler</td></tr>
+<tr><td>Kontrol sürüşlü (control-driven)</td><td>PWM denetleyicinin SR çıkışları izolatör / darbe trafosu ile sekondere taşınır</td><td>Zamanlama kesin ve ayarlanabilir</td><td>İzolasyon gecikmesi; hafif yükte ters akıma dikkat</td><td>PSFB (UCC28950), forward, dijital kontrol</td></tr>
+<tr><td>V<sub>DS</sub> algılamalı (akıllı SR denetleyici)</td><td>SR'nin V<sub>DS</sub>'si izlenir: negatif eşikte açar, sıfıra yakın eşikte kapatır</td><td>Topolojiden bağımsız, “ideal diyot” davranışı, ters akım yok</td><td>Paket endüktansına duyarlı (Bölüm 4); CCM flyback'te hız sınırı</td><td>Flyback, LLC (ör. TI UCC24610, UCC24624; onsemi NCP43xx)</td></tr>
+</table>
+<figure>
+<pre class="sch">
+L 0,2 0,0 "N_{s}"
+W 0,0 5,0
+W 0,2 2,2
+NMOS 2,3 "SR" bd c=blue
+W 2,4 2,4.8 5,4.8
+C 5,0 5,4.8 "C_{o}"
+W 5,0 6,0
+PORT 6,0 "V_{o}"
+G 3.5,4.8
+DOT 5,0
+DOT 5,4.8
+B -1.8,3.2 0.2,4.2 "SR|denetleyici" c=blue
+W 1,3 0.6,3 0.6,3.6 0.2,3.6 c=blue
+W 0.4,2 0.4,2.8 -0.4,2.8 -0.4,3.2 c=gray
+DOT 0.4,2
+W 2,4.5 -0.8,4.5 -0.8,4.2 c=gray
+DOT 2,4.5
+T -0.5,2.6 "VD" s=11 a=end c=gray
+T 0.7,4.75 "VS" s=11 c=gray
+T 0.75,3.35 "GATE" s=10 a=start c=blue
+</pre>
+<figcaption><b>Şekil 2.</b> Düşük tarafa (dönüş yoluna) yerleştirilmiş V<sub>DS</sub> algılamalı SR. Denetleyici VD ve VS pinleriyle SR'nin uçlarındaki gerilimi ölçer; source sekonder toprağa bağlı olduğundan gate sürüşü basittir. Yüksek tarafa konan SR için yüzer besleme gerekir.</figcaption>
+</figure>
+<p><b>V<sub>DS</sub> algılamalı denetleyicinin çalışma sırası:</b></p>
+<ol>
+<li>Sekonder akımı başlar, önce body diyot iletir: V<sub>DS</sub> ≈ −0,5…−0,8 V. Açma eşiği (tipik −100…−300 mV) aşılınca gate açılır.</li>
+<li>Kısa bir <b>en az iletim süresi</b> (minimum on-time) boyunca kapatma karşılaştırıcısı devre dışıdır: açılış anındaki ringing yanlış kapatma yapmasın.</li>
+<li>Akım azaldıkça <span class="m">V<sub>DS</sub> = −I · R<sub>DS(on)</sub></span> sıfıra yaklaşır. Kapatma eşiğinde (tipik −10…0 mV) gate kapanır; kalan kısa süre body diyot iletir.</li>
+<li>Kapandıktan sonra bir <b>en az kesim süresi</b> (blanking) uygulanır: DCM ringing'i (Not 1, Şekil 3) V<sub>DS</sub>'yi tekrar negatife götürüp yanlış açma yapmasın.</li>
+</ol>
+<p>Bazı denetleyiciler akım azalırken gate gerilimini düşürerek V<sub>DS</sub>'yi küçük bir negatif değerde (ör. −30…−50 mV) tutar (<b>orantılı/regüleli gate sürüşü</b>): kapanma anında gate zaten düşük olduğundan kesme çok hızlı olur.</p>
+
+<h2>4. V<sub>DS</sub> algılama ve paket endüktansı</h2>
+<p>Denetleyici V<sub>DS</sub>'yi silikonun değil <b>paketin pinlerinin</b> üzerinden ölçer. Paket bağlantıları ve PCB izinin endüktansı L<sub>p</sub> (≈ 0,5–2 nH) ölçülen gerilime eklenir:</p>
+<div class="eq">V<sub>DS,ölçülen</sub> = −i · R<sub>DS(on)</sub> − L<sub>p</sub> \frac{di}{dt}</div>
+<p>Akım azalırken (di/dt &lt; 0) ikinci terim pozitiftir: ölçülen gerilim sıfıra <b>erken</b> ulaşır ve SR akım hâlâ büyükken kapanır. Kalan sürede body diyot iletir; kazanılan verimin bir kısmı kaybolur.</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,1],"y":[-70,40],"xlabel":"t / (T_{s}/2)  (SR iletim aralığı, LLC f_{s} = f_{r} = 200 kHz)","ylabel":"V_{DS} (mV)","h":200,"ystep":20,
+ "curves":[
+  {"expr":"-52.4*sin(pi*x)","label":"gerçek: −i · R_{DS(on)}","color":"#1f5fa8"},
+  {"expr":"-52.4*sin(pi*x)-32.9*cos(pi*x)","label":"ölçülen: + L_{p} di/dt etkisi (L_{p} = 1 nH)","color":"#c0392b"}
+ ],
+ "marks":[{"hline":0,"color":"#777"},{"vline":0.821,"color":"#c0392b"},{"text":"erken kesme: i ≈ 14 A","x":0.80,"y":28,"a":"end","color":"#c0392b"},{"text":"kapatma eşiği ≈ 0 mV","x":0.3,"y":-7,"a":"start","color":"#555"}],"legend":"tl"}
+</pre>
+<figcaption><b>Şekil 3.</b> P8'in SR'si: tepe akım <span class="m">π I<sub>o</sub>/2 = 26,2 A</span>, R<sub>DS(on)</sub> = 2 mΩ. Sıfır geçişine yakın di/dt = 33 A/µs ve 1 nH ile 33 mV'luk hata oluşur. SR, yarım periyodun %82'sinde (akım hâlâ 14 A iken) kapanır; kalan 0,45 µs boyunca body diyot iletir ve SR başına ≈ 0,5 W ek kayıp çıkar: iletim kaybı kadar!</figcaption>
+</figure>
+<p><b>Çözümler:</b></p>
+<ul>
+<li>VD/VS algılama hatlarını paketin pinlerine <b>Kelvin</b> bağlantıyla (güç izinden ayrı, doğrudan pinden) götürün; güç akımının geçtiği bakır parçasını algılamaya katmayın.</li>
+<li>Düşük endüktanslı paketler: PQFN 5×6, source-down, çift taraflı soğutmalı paketler. TO-220 gibi bacaklı paketlerde L<sub>p</sub> 5 nH'nin üstüne çıkar.</li>
+<li>VD hattına küçük bir RC (ya da denetleyicinin dengeleme özelliği) ile L di/dt terimini kısmen iptal etmek.</li>
+<li>Birden çok SR paralelse, denetleyiciyi en kötü (en endüktif) yerleşime değil, ortalamayı temsil eden FET'e bağlayın; paralel FET'leri simetrik yerleştirin.</li>
+</ul>
+
+<h2>5. Topolojiye göre zamanlama</h2>
+<table>
+<tr><th>Topoloji / mod</th><th>SR ne zaman kapanmalı?</th><th>Risk</th><th>Önlem</th></tr>
+<tr><td>Flyback DCM / QR</td><td>Sekonder akımı sıfıra inerken</td><td>Kesim sonrası ringing ile yanlış açılma</td><td>Blanking (en az kesim süresi)</td></tr>
+<tr><td>Flyback CCM</td><td><b>Primer FET açılmadan önce</b>, akım sıfıra inmeden</td><td>SR geç kalırsa primer, kısa devre bir sekondere açılır: çapraz iletim, büyük sivri akım</td><td>Çok hızlı kesme (&lt; 30–50 ns) yapan ya da primerden senkron sinyal alan denetleyici; ya da tam yükte DCM/QR'ye geçmek</td></tr>
+<tr><td>Forward / aktif clamp</td><td>İleri SR: primer kapanınca; serbest dolaşım SR'si: primer açılmadan önce</td><td>Kendinden sürüşlü yapıda dead-time'da body diyot iletimi</td><td>Kontrol sürüşü ya da SR'ye paralel Schottky</td></tr>
+<tr><td>LLC, f<sub>s</sub> ≤ f<sub>r</sub></td><td>Akım doğal olarak sıfıra inerken (ZCS)</td><td>Paket endüktansıyla erken kesme (Bölüm 4)</td><td>Kelvin algılama, dengeleme</td></tr>
+<tr><td>LLC, f<sub>s</sub> &gt; f<sub>r</sub></td><td>Primer geçişinden önce; akım sıfıra inmeden kesilir</td><td>Geç kesme → ters akım ve body diyot Q<sub>rr</sub></td><td>Uyarlamalı kesme (bir önceki periyottan öğrenen denetleyiciler)</td></tr>
+<tr><td>PSFB</td><td>Serbest dolaşımda ikisi de açık; güç aktarımı başlarken ilgili SR kapanır</td><td>Komütasyon sırasında ringing</td><td>Denetleyicinin SR çıkışları (UCC28950), primer clamp diyotları</td></tr>
+</table>
+
+<h2>6. Hafif yük, ters akım ve ön yüklü açılış</h2>
+<p>Diyot yalnızca bir yönde iletir; MOSFET iki yönde. SR'ler zamana göre (kontrol sürüşlü) sürülüyorsa, hafif yükte çıkış indüktörü akımı negatife iner ve <b>enerji çıkıştan girişe</b> akar:</p>
+<ul>
+<li><b>Bara pompalama (bus pumping):</b> girişe dönen enerji, girişte yük yoksa giriş kondansatörünü şarj eder ve giriş gerilimi yükselir.</li>
+<li><b>Paralel modüller:</b> çıkışları paralel bağlı iki modülden biri diğerinin akımını “yutabilir” (sink).</li>
+<li><b>Ön yüklü (pre-biased) açılış:</b> çıkışta zaten bir gerilim varken (ör. yedekli besleme) dönüştürücü küçük duty ile başlarsa SR'ler çıkış kondansatörünü boşaltır; çıkışta istenmeyen bir çukur oluşur ve yük sıfırlanabilir.</li>
+</ul>
+<p><b>Önlemler:</b> hafif yükte SR'yi kapatıp body diyotla çalışmak (UCC28950'deki gibi bir yük eşiğiyle), diyot emülasyonu (akım sıfıra inince kapatma), açılışta SR'yi ancak soft-start belirli bir seviyeye gelince devreye almak. V<sub>DS</sub> algılamalı denetleyiciler doğası gereği ters akıma izin vermez.</p>
+
+<h2>7. Layout</h2>
+<ul>
+<li>Sekonder tarafın hot loop'u: <b>trafo sekonderi → SR → çıkış kondansatörü</b> (LLC, flyback) ya da trafo sekonderi → SR'ler (forward, PSFB). Bu döngünün alanı sekonder ringing'ini ve SR'nin V<sub>DS</sub> tepe değerini belirler (Aşama 3, Not 4).</li>
+<li>Planar trafolu yüksek akımlı tasarımlarda SR'ler trafonun sekonder pinlerinin hemen yanına, çıkış kondansatörleri SR'lerin hemen yanına konur.</li>
+<li>Gate döngüsü: SR denetleyici/sürücü FET'e yakın, gate izi ve dönüşü üst üste (Aşama 3, Not 5).</li>
+<li>Sıcaklık: SR'ler çoğu zaman en sıcak parçalardır; termal via ve bakır alanı (Aşama 3, Not 8).</li>
+</ul>
+
+<h2>8. Tasarım örnekleri</h2>
+<div class="ornek kutu"><b>Örnek 1 — P8 LLC (12 V / 16,7 A, orta uçlu, f<sub>r</sub> = 200 kHz)</b>
+<p><b>1. Stresler:</b> her SR, karşı yarı iletirken <span class="m">2V<sub>o</sub> = 24 V</span> görür (+ ringing) → <b>40 V FET</b>. Her SR yarım sinüs akım taşır: <span class="m">I<sub>SR,rms</sub> = π I<sub>o</sub>/4 = 13,1 A</span>, tepe 26,2 A.</p>
+<p><b>2. Seçim:</b> 40 V, ≈ 2 mΩ (V<sub>GS</sub> = 10 V), PQFN 5×6, Q<sub>g</sub> ≈ 60 nC.</p>
+<table>
+<tr><th>Kayıp (SR başına)</th><th>Hesap</th><th>Değer</th></tr>
+<tr><td>İletim</td><td class="m">13,1<sup>2</sup> · 2 mΩ · 1,4</td><td>0,48 W</td></tr>
+<tr><td>Gate sürüşü</td><td class="m">60 nC · 10 V · 200 kHz</td><td>0,12 W</td></tr>
+<tr><td>Erken kesme (L<sub>p</sub> = 1 nH, dengelemesiz)</td><td>Şekil 3</td><td>≈ 0,5 W</td></tr>
+<tr><td>Erken kesme (Kelvin, L<sub>p</sub> ≈ 0,3 nH)</td><td>θ = arctan(L<sub>p</sub>ω/R<sub>DS(on)</sub>) ≈ 11°</td><td>≈ 0,06 W</td></tr>
+</table>
+<p><b>Sonuç:</b> iyi bir layout ile iki SR toplamı ≈ 1,3 W; Schottky (0,45 V) ile 7,5 W olurdu. 200 W'ta <b>%3'ten fazla verim kazancı</b> ve çok daha küçük soğutma. Denetleyici: iki kanallı LLC SR denetleyici (ör. UCC24624), VD/VS Kelvin hatlarıyla.</p>
+</div>
+<div class="ornek kutu"><b>Örnek 2 — P6 flyback (12 V / 2,5 A, 18 V'ta CCM)</b>
+<p><b>1. Stresler:</b> <span class="m">V<sub>o</sub> + V<sub>in,max</sub>/n = 12 + 36/1,2 = 42 V</span> + ringing → <b>100 V FET</b> (60 V sınırda kalır). Sekonder RMS akımı 3,43 A, tepe 6,2 A (Not 1).</p>
+<p><b>2. Kazanç:</b> Schottky kaybı <span class="m">0,5 V · 2,5 A = 1,25 W</span>; 100 V, 8 mΩ'luk SR ile <span class="m">3,43<sup>2</sup> · 8 mΩ · 1,4 = 0,13 W</span> (+ ≈ 0,05 W sürüş). Yaklaşık 1,1 W, yani 30 W'ta %3,5.</p>
+<p><b>3. Dikkat:</b> tasarım 18 V'ta CCM'de. SR, primer FET açılmadan önce kesilmelidir: seçilen denetleyicinin CCM desteği ve kesme gecikmesi (datasheet'te “turn-off propagation delay”) kontrol edilmeli. Alternatif: L<sub>m</sub>'yi küçültüp tam yükte sınır moduna geçmek (tepe akım artar) ya da ilk prototipte Schottky ile başlayıp SR'yi ikinci revizyonda eklemek.</p>
+<p><b>4. Yerleşim:</b> SR'yi sekonder dönüş yoluna (düşük taraf) koyun; denetleyicinin VCC'si doğrudan çıkıştan (12 V) beslenebilir. Ringing için SR üzerine RC snubber yeri bırakın.</p>
+</div>
+
+<div class="kutu uyari"><b>Sık yapılan hatalar</b>
+<ul>
+<li>V<sub>DS</sub> algılama hatlarını güç izinin ortasından almak: ölçüm iz endüktansını da içerir ve SR çok erken kapanır. “Verim beklenenden düşük, SR sıcak değil ama body diyot iletiyor” belirtisi budur.</li>
+<li>CCM flyback'te CCM desteklemeyen bir SR denetleyici kullanmak: tam yük, düşük girişte primer FET'te sivri akımlar ve arıza.</li>
+<li>Kontrol sürüşlü SR'leri hafif yükte açık bırakmak: ters akım, giriş barası yükselmesi, ön yüklü açılışta çıkış çukuru.</li>
+<li>SR'nin gerilim sınıfını ringing'siz hesaba göre seçmek.</li>
+<li>SR ile paralel Schottky eklemeyi “garanti” sanmak: paket endüktansı yüzünden Schottky ilk nanosaniyelerde akımı devralamaz; etkisi düşündüğünüzden küçük olabilir.</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>9. Alıştırmalar</h2>
+<ol>
+<li>P8 SR'si için 40 V sınıfında üç farklı FET'in (farklı R<sub>DS(on)</sub> ve Q<sub>g</sub>) iletim + sürüş kaybını hesaplayın; tam yük ve %20 yükte hangisi en iyi?</li>
+<li>Şekil 3'teki erken kesme açısını <span class="m">θ = arctan(L<sub>p</sub>ω/R<sub>DS(on)</sub>)</span> ifadesinden türetin. R<sub>DS(on)</sub> yarıya inerse (iki paralel FET) erken kesme ne olur? Bu neden “daha iyi FET daha kötü SR zamanlaması” paradoksunu doğurur?</li>
+<li>PSFB örneğinde (Not 4) 5 V çıkış istenirse SR iletim kaybı ile Schottky kaybını karşılaştırın.</li>
+<li>Bir V<sub>DS</sub> algılamalı SR denetleyicinin datasheet'inden açma eşiği, kapatma eşiği, en az iletim ve en az kesim sürelerini bulun; P6'nın 18 V ve 36 V'taki sekonder iletim süreleriyle karşılaştırın.</li>
+<li>LTspice'ta P8 sekonderini paket endüktanslı (1 nH) SR ile kurun; ideal karşılaştırıcılı bir SR modeliyle body diyot iletim süresini ölçün.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>UCC24610</i> ve <i>UCC24624</i> datasheet'leri</b>: V<sub>DS</sub> algılama eşikleri, en az iletim/kesim süreleri, paket endüktansı dengelemesi ve layout önerileri.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Infineon — <i>Synchronous Rectification in LLC/flyback</i> konulu uygulama notları ve OptiMOS seçim kılavuzları</b>: FOM, Q<sub>rr</sub> ve paket etkisi.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>onsemi — <i>NCP43xx</i> SR denetleyici uygulama notları</b>: CCM flyback'te SR zamanlaması.</li>
+<li><span class="tur k">KİTAP</span> <b>Christophe Basso — <i>Switch-Mode Power Supplies</i></b>: flyback ve LLC'de SR bölümleri.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>UCC28950</i> datasheet</b>: PSFB'de kontrol sürüşlü SR, hafif yükte SR kapatma.</li>
+</ul>
+</div>
+
+</body></html>

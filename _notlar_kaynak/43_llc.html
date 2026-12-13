@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/04_İzole_Dönüştürücüler/03_LLC_Rezonans/LLC_Rezonans.pdf">
+<meta name="footer" content="Aşama 4 — İzole Dönüştürücüler">
+<title>LLC Rezonans Dönüştürücü</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 4 · İzole Dönüştürücüler · Not 3</div>
+  <h1>LLC Rezonans Dönüştürücü</h1>
+  <p class="ozet">Sunucu güç kaynakları, TV ve LED beslemeleri, şarj cihazları ve 48 V ara dönüştürücülerde (bus converter) %95'in üstündeki verimlerin arkasında çoğunlukla LLC vardır. Not; rezonans tankını, temel harmonik yaklaşımını (FHA), kazanç eğrilerini, çalışma bölgelerini, ZVS koşulunu ve hafif yük davranışını anlatır. P8 (48 V → 12 V, 200 W) için tank tasarımıyla biter.</p>
+  <div class="bilgi">Ön koşul: Not 2 (yarım köprü), Aşama 0 Not 3 (RLC rezonansı), Aşama 1 Not 3 (MOSFET kayıpları) · İlgili: Not 5 (senkron doğrultma) · Kullanıldığı projeler: P8</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Neden rezonans?</li>
+  <li>Yapı ve iki rezonans frekansı</li>
+  <li>Temel harmonik yaklaşımı (FHA)</li>
+  <li>Kazanç eğrileri</li>
+  <li>Çalışma bölgeleri</li>
+  <li>ZVS koşulu</li>
+  <li>Hafif yük, açılış ve kontrol</li>
+  <li>Tasarım örneği: P8 tank tasarımı</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Neden rezonans?</h2>
+<p>Sert anahtarlamalı dönüştürücülerde her kenarda gerilim ve akım örtüşür ve C<sub>oss</sub> enerjisi FET'in içinde harcanır (Aşama 1, Not 3). Bu kayıplar <b>f<sub>s</sub> ile doğru orantılıdır</b>; manyetikleri küçültmek için frekansı artırmak verimi düşürür. Rezonans dönüştürücülerde akım, anahtarlama anlarında FET'in kanalından değil body diyotundan geçecek şekilde şekillendirilir:</p>
+<ul>
+<li><b>ZVS (sıfır gerilimde açılma):</b> FET açılmadan önce akım C<sub>oss</sub>'u boşaltır ve body diyotu iletir. Açılma kaybı ve C<sub>oss</sub> kaybı neredeyse sıfırdır; EMI düşer.</li>
+<li><b>ZCS (sıfır akımda kesme):</b> sekonder doğrultucular akım doğal olarak sıfıra indiğinde keser: ters toparlanma kaybı ve ringing yoktur.</li>
+</ul>
+<p>LLC'nin seri rezonans (LC) dönüştürücüye üstünlüğü, mıknatıslanma endüktansını (L<sub>m</sub>) tankın parçası yapmasıdır: hafif yükte bile ZVS korunur ve rezonansın altında gerilim kazancı (M &gt; 1) elde edilebilir.</p>
+
+<h2>2. Yapı ve iki rezonans frekansı</h2>
+<figure>
+<pre class="sch">
+V -1,0 -1,4 "V_{in}" alt
+W -1,0 1,0
+W -1,4 1,4
+NMOS 1,1 "Q1" bd
+NMOS 1,3 "Q2" bd
+DOT 1,2
+C 1,2 2.4,2 "C_{r}" c=acc
+L 2.4,2 3.8,2 "L_{r}" c=acc
+W 3.8,2 5,2
+L 4.2,2 4.2,4 "L_{m}" alt c=acc
+DOT 4.2,2
+DOT 4.2,4
+L 5,2 5,4
+T 5.25,1.75 "N_{p}" s=12
+W 1,4 5,4
+W 5.42,1.4 5.42,4.6
+W 5.58,1.4 5.58,4.6
+L 6,3 6,1 "N_{s}"
+L 6,5 6,3 "N_{s}"
+DOT 6,3
+D 6,1 8.5,1 "D_{1} / SR_{1}"
+D 6,5 8.5,5 "D_{2} / SR_{2}" alt
+W 8.5,1 8.5,5
+W 6,3 6.8,3
+C 6.8,3 8.5,3 "C_{o}"
+DOT 8.5,3
+T 8.8,3 "V_{o}" a=start s=13
+T 0.85,2 "SW" s=11 a=end c=blue
+</pre>
+<figcaption><b>Şekil 1.</b> Yarım köprü LLC. Rezonans tankı (kırmızı): seri C<sub>r</sub> ve L<sub>r</sub>, trafoya paralel L<sub>m</sub>. L<sub>r</sub> trafonun kaçak endüktansı olabilir; L<sub>m</sub> hava aralığıyla ayarlanır (entegre manyetik). Sekonder: orta uçlu tam dalga doğrultma.</figcaption>
+</figure>
+<p>Yarım köprü, SW düğümünde %50 duty'li bir kare dalga (0 ↔ V<sub>in</sub>) üretir; dead-time sırasında SW düğümü bir raydan diğerine geçer. C<sub>r</sub> aynı zamanda DC blokaj kondansatörüdür: üzerinde V<sub>in</sub>/2 DC gerilim bulunur. Çıkış, <b>frekansla</b> ayarlanır (duty sabit). İki doğal frekans vardır:</p>
+<div class="eq">f<sub>r</sub> = \frac{1}{2π\sqrt{L<sub>r</sub> C<sub>r</sub>}} &nbsp;&nbsp; (L<sub>m</sub> çıkış tarafından kısılmışken) &nbsp;&nbsp;&nbsp;&nbsp; f<sub>p</sub> = \frac{1}{2π\sqrt{(L<sub>r</sub> + L<sub>m</sub>) C<sub>r</sub>}} &nbsp;&nbsp; (sekonder açık devreyken)</div>
+<p>Sekonder iletirken trafo primerine yansıyan çıkış gerilimi L<sub>m</sub>'yi “kenetler”: L<sub>m</sub> rezonansa katılmaz ve tank L<sub>r</sub>–C<sub>r</sub> ile f<sub>r</sub>'de salınır. Sekonder akımı sıfıra indiğinde L<sub>m</sub> serbest kalır ve tanka katılır: rezonans f<sub>p</sub>'ye düşer.</p>
+
+<h2>3. Temel harmonik yaklaşımı (FHA)</h2>
+<p>Tank bir band geçiren filtre gibi davrandığından tank akımı neredeyse sinüzoidaldir. FHA'da kare dalga giriş ve doğrultucu yalnızca <b>temel harmonikleriyle</b> temsil edilir; böylece devre sıradan bir AC devresi olarak çözülür:</p>
+<ul>
+<li>Yarım köprü kare dalgasının temel bileşeni: tepe değer <span class="m">(2/π) V<sub>in</sub></span>.</li>
+<li>Doğrultucu + çıkış kondansatörü + yük, primerden bakıldığında bir AC direnci gibi görünür (orta uçlu ya da tam köprü tam dalga için):</li>
+</ul>
+<div class="eq">R<sub>ac</sub> = \frac{8 n<sup>2</sup>}{π<sup>2</sup>} R<sub>o</sub>, &nbsp;&nbsp;&nbsp; n = N<sub>p</sub>/N<sub>s</sub></div>
+<p>Normalleştirilmiş büyüklükler: <span class="m">f<sub>n</sub> = f<sub>s</sub>/f<sub>r</sub></span>, <span class="m">L<sub>n</sub> = L<sub>m</sub>/L<sub>r</sub></span>, <span class="m">Q = \sqrt{L<sub>r</sub>/C<sub>r</sub>} / R<sub>ac</sub></span>. Tank gerilim kazancı (yarım köprüde <span class="m">M = 2nV<sub>o</sub>/V<sub>in</sub></span>, tam köprüde <span class="m">nV<sub>o</sub>/V<sub>in</sub></span>):</p>
+<div class="eq">M(f<sub>n</sub>, Q, L<sub>n</sub>) = \frac{L<sub>n</sub> f<sub>n</sub><sup>2</sup>}{\sqrt{[(L<sub>n</sub> + 1) f<sub>n</sub><sup>2</sup> − 1]<sup>2</sup> + (f<sub>n</sub><sup>2</sup> − 1)<sup>2</sup> f<sub>n</sub><sup>2</sup> Q<sup>2</sup> L<sub>n</sub><sup>2</sup>}}</div>
+<div class="kutu not"><b>FHA'nın sınırları</b>
+FHA, rezonansa yakın çalışmada iyi sonuç verir. f<sub>r</sub>'den uzaklaştıkça (özellikle f<sub>s</sub> ≪ f<sub>r</sub> ve hafif yükte) akım sinüs olmaktan çıkar ve gerçek kazanç FHA'dan %10–20 sapabilir. Tasarımı FHA ile başlatın, <b>simülasyonla</b> (LTspice/SIMPLIS, zaman tanım bölgesi) doğrulayın.</div>
+
+<h2>4. Kazanç eğrileri</h2>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0.3,2.2],"y":[0,1.8],"xlabel":"f_{n} = f_{s} / f_{r}","ylabel":"M","h":240,"ystep":0.2,
+ "curves":[
+  {"expr":"6*x**2/sqrt((7*x**2-1)**2+(x**2-1)**2*x**2*0.2**2*36)","label":"Q = 0,2 (hafif yük)"},
+  {"expr":"6*x**2/sqrt((7*x**2-1)**2+(x**2-1)**2*x**2*0.387**2*36)","label":"Q = 0,39 (P8 tam yük)","color":"#c0392b","width":2.6},
+  {"expr":"6*x**2/sqrt((7*x**2-1)**2+(x**2-1)**2*x**2*0.6**2*36)","label":"Q = 0,6"},
+  {"expr":"6*x**2/sqrt((7*x**2-1)**2+(x**2-1)**2*x**2*1.0**2*36)","label":"Q = 1,0 (aşırı yük)"},
+  {"expr":"6*x**2/sqrt((7*x**2-1)**2+(x**2-1)**2*x**2*0.02**2*36)","label":"Q → 0 (boşta)","dash":"5 4","color":"#555555"}
+ ],
+ "marks":[{"vline":1,"color":"#777"},{"vline":0.379,"color":"#777"},
+  {"text":"f_{r}","x":1.02,"y":1.72,"a":"start"},{"text":"f_{p}","x":0.39,"y":1.72,"a":"start"},
+  {"hline":1.162,"color":"#c0392b"},{"hline":0.864,"color":"#c0392b"},
+  {"text":"M_{max} (42 V)","x":1.45,"y":1.21,"a":"start","color":"#c0392b"},{"text":"M_{min} (56 V)","x":2.18,"y":0.81,"a":"end","color":"#c0392b"},
+  {"text":"L_{n} = 6","x":0.32,"y":0.08,"a":"start"}],"legend":"tr"}
+</pre>
+<figcaption><b>Şekil 2.</b> L<sub>n</sub> = 6 için FHA kazanç eğrileri. Bütün eğriler f<sub>r</sub>'de M = 1'den geçer (yükten bağımsız nokta): verimin en yüksek olduğu nominal çalışma noktası buraya konur. Yük arttıkça (Q büyüdükçe) tepe kazanç düşer ve sola kayar.</figcaption>
+</figure>
+<ul>
+<li><b>L<sub>n</sub> küçük</b> (3–5): tepe kazanç yüksek, frekans aralığı dar; ama L<sub>m</sub> küçük → büyük dolaşan (mıknatıslanma) akımı ve iletim kaybı.</li>
+<li><b>L<sub>n</sub> büyük</b> (8–15): dolaşan akım küçük, verim yüksek; ama tepe kazanç düşük ve geniş giriş aralığı için çok geniş frekans aralığı gerekir. Dar giriş aralıklı (ör. PFC sonrası 390 V ±%5) tasarımlarda tercih edilir.</li>
+<li>f<sub>s</sub> → ∞ iken kazanç <span class="m">L<sub>n</sub>/(L<sub>n</sub> + 1)</span> değerine iner (boşta eğrisi). M<sub>min</sub> bunun altındaysa hafif yükte frekansla regülasyon <b>imkânsızdır</b> (Bölüm 7).</li>
+</ul>
+
+<h2>5. Çalışma bölgeleri</h2>
+<table>
+<tr><th>Bölge</th><th>Birincil taraf</th><th>Sekonder taraf</th><th>Yorum</th></tr>
+<tr><td>f<sub>s</sub> &gt; f<sub>r</sub> (M &lt; 1)</td><td>ZVS ✔</td><td>Akım sıfıra inmeden kesilir: diyotta sert komütasyon, SR'de erken kesme gerekli</td><td>Buck benzeri bölge; yüksek girişte</td></tr>
+<tr><td>f<sub>s</sub> = f<sub>r</sub> (M = 1)</td><td>ZVS ✔</td><td>ZCS ✔, akım tam sinüs yarım dalga</td><td>En verimli nokta; nominal giriş buraya</td></tr>
+<tr><td>Tepe kazanç frekansı &lt; f<sub>s</sub> &lt; f<sub>r</sub></td><td>ZVS ✔</td><td>ZCS ✔; periyot sonunda kısa bir “akımsız” aralık</td><td>Boost benzeri bölge; düşük girişte</td></tr>
+<tr><td>f<sub>s</sub> &lt; tepe kazanç frekansı</td><td>ZVS kaybolur (kapasitif bölge)</td><td>—</td><td><b>Yasak bölge:</b> body diyot ters toparlanırken diğer FET açılır → çapraz iletim, FET arızası</td></tr>
+</table>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,1],"y":[-18,18],"xlabel":"t / T_{s} (f_{s} = f_{r}, V_{in} = 48 V, tam yük)","ylabel":"akım (A)","h":180,"ystep":6,
+ "curves":[
+  {"expr":"13.09*sin(2*pi*x)+(-7.04+28.16*x if x<0.5 else 7.04-28.16*(x-0.5))","label":"i_{Lr} (tank)","color":"#c0392b"},
+  {"expr":"-7.04+28.16*x if x<0.5 else 7.04-28.16*(x-0.5)","label":"i_{Lm} (mıknatıslanma)","color":"#1f5fa8","dash":"6 4"},
+  {"expr":"13.09*sin(2*pi*x)","label":"yansıyan yük akımı","color":"#2e8b57","dash":"2 3"}
+ ],
+ "marks":[{"hline":0,"color":"#999"},{"dot":[0,-7.04],"color":"#c0392b"},{"text":"Q1 açılırken akım negatif → body diyot iletiyor → ZVS","x":0.03,"y":-14,"a":"start","color":"#c0392b"}],"legend":"tr"}
+</pre>
+<figcaption><b>Şekil 3.</b> Rezonansta tank akımı = yansıyan yük akımı (yarım sinüs) + mıknatıslanma akımı (üçgen). Yük akımı sıfıra indiğinde tank akımı mıknatıslanma akımına eşittir; FET'ler bu akımı keser. Yarım periyot sonunda akımın hâlâ doğru yönde olması ZVS'yi sağlar.</figcaption>
+</figure>
+
+<h2>6. ZVS koşulu</h2>
+<p>ZVS için iki şart gerekir: (1) tank <b>endüktif</b> olmalı (akım gerilimden geride: kapasitif bölgeden uzak durmak), (2) dead-time içinde tank akımı SW düğümündeki toplam kapasiteyi (iki FET'in C<sub>oss</sub>'u + trafo sargı kapasitesi) tamamen şarj/deşarj edebilmeli. En kötü durum hafif yüktür: o zaman anahtarlama anındaki akım yalnızca mıknatıslanma akımıdır.</p>
+<div class="eq">I<sub>m,pk</sub> = \frac{n V<sub>o</sub>}{4 L<sub>m</sub> f<sub>s</sub>} &nbsp;&nbsp;⟹&nbsp;&nbsp; I<sub>m,pk</sub> t<sub>dead</sub> ≥ 2 C<sub>oss,tr</sub> V<sub>in</sub> &nbsp;&nbsp;⟹&nbsp;&nbsp; L<sub>m</sub> ≤ \frac{t<sub>dead</sub>}{16 C<sub>oss,tr</sub> f<sub>r</sub>}</div>
+<p>(Son eşitsizlik yarım köprüde rezonansta <span class="m">nV<sub>o</sub> = V<sub>in</sub>/2</span> konarak elde edilir.) C<sub>oss,tr</sub>, datasheet'teki <b>zamana eşdeğer</b> çıkış kapasitesidir (C<sub>o(tr)</sub>), C<sub>oss</sub>'un tek bir gerilimdeki değeri değil. Dead-time çok uzun olursa tank akımı dead-time içinde yön değiştirip C<sub>oss</sub>'u geri şarj edebilir; çok kısa olursa geçiş tamamlanmaz.</p>
+
+<h2>7. Hafif yük, açılış ve kontrol</h2>
+<ul>
+<li><b>Burst modu:</b> hafif yükte istenen kazanç boşta eğrisinin altında kalırsa denetleyici darbe paketleri (burst) üretir: birkaç periyot çalışır, sonra durur. Çıkış ripple'ı artar, ses (akustik gürültü) çıkabilir; burst frekansını duyulabilir bandın altında/üstünde tutun.</li>
+<li><b>Açılış:</b> çıkış kondansatörü boşken yük kısa devre gibidir (Q çok büyük). Denetleyici <b>yüksek frekansta başlar</b> ve frekansı yavaşça indirir (soft start). Doğrudan f<sub>r</sub>'de başlamak C<sub>r</sub> geriliminde ve tank akımında büyük aşım yapar.</li>
+<li><b>Kapasitif bölge koruması:</b> aşırı yükte (Q artar) tepe kazanç frekansı sağa kayar ve denetleyici kapasitif bölgeye düşebilir. İyi denetleyiciler tank akımının fazını izleyip frekansı yükseltir (ör. TI UCC256xx, ST L6699).</li>
+<li><b>Kontrol yöntemi:</b> klasik yöntem doğrudan frekans kontrolüdür (gerilim kontrollü osilatör: VCO). Yeni entegreler, tank kondansatörü gerilimini izleyen <b>şarj kontrolü</b> (ör. hibrit histerezis kontrolü) kullanır: daha hızlı geçici yanıt ve daha kolay kompanzasyon. LLC'nin küçük sinyal modeli FHA ile kurulabilir ama karmaşıktır; döngü genellikle ölçümle (Aşama 3, Not 4) ayarlanır.</li>
+<li><b>Sekonder SR:</b> LLC'de SR zamanlaması f<sub>s</sub>'ye göre değişir; f<sub>s</sub> &gt; f<sub>r</sub>'de akım sıfıra inmeden kesildiği için SR'nin erken kapanması gerekir (Not 5).</li>
+</ul>
+
+<h2>8. Tasarım örneği: P8 tank tasarımı</h2>
+<div class="ornek kutu"><b>Gereksinim: V<sub>in</sub> = 42–56 V (48 V nominal), V<sub>o</sub> = 12 V, P<sub>o</sub> = 200 W (I<sub>o</sub> = 16,7 A), yarım köprü, orta uçlu SR, f<sub>r</sub> = 200 kHz</b>
+<p><b>1. Sarım oranı:</b> nominal girişte f<sub>r</sub>'de (M = 1) çalışmak için <span class="m">n = (V<sub>in,nom</sub>/2)/(V<sub>o</sub> + V<sub>SR</sub>) = 24/12,1 ≈ 2</span> → <b>n = 2</b> (N<sub>p</sub> : N<sub>s</sub> : N<sub>s</sub> = 2 : 1 : 1 oranında, ör. 4 : 2 : 2 tur).</p>
+<p><b>2. Kazanç aralığı:</b> <span class="m">M = 2n(V<sub>o</sub> + V<sub>düşüm</sub>)/V<sub>in</sub></span>. Tam yükte ek düşümlerle (SR + bakır ≈ 0,2 V): <span class="m">M<sub>max</sub> = 4 · 12,2/42 = 1,162</span>; <span class="m">M<sub>min</sub> = 4 · 12,1/56 = 0,864</span>.</p>
+<p><b>3. Yük direnci:</b> <span class="m">R<sub>o</sub> = 12<sup>2</sup>/200 = 0,72 Ω</span>, <span class="m">R<sub>ac</sub> = 8 · 4/π<sup>2</sup> · 0,72 = 2,33 Ω</span>.</p>
+<p><b>4. L<sub>n</sub> ve Q:</b> L<sub>n</sub> = 6 seçildi. Tepe kazanç, %10 aşırı yük payıyla <span class="m">1,1 · M<sub>max</sub> = 1,28</span>'i geçmelidir. FHA ile tarama: L<sub>n</sub> = 6 için Q<sub>max</sub> ≈ 0,40 → <b>Q = 0,38</b> (tepe kazanç 1,33).</p>
+<div class="eq">C<sub>r</sub> = \frac{1}{2π Q f<sub>r</sub> R<sub>ac</sub>} = 897 nF, &nbsp;&nbsp; L<sub>r</sub> = \frac{1}{(2π f<sub>r</sub>)<sup>2</sup> C<sub>r</sub>} = 706 nH, &nbsp;&nbsp; L<sub>m</sub> = L<sub>n</sub> L<sub>r</sub> = 4,24 µH</div>
+<p>Standart değerlerle: <b>C<sub>r</sub> = 4 × 220 nF = 880 nF</b> (C0G MLCC ya da polipropilen film, 100 V), <b>L<sub>r</sub> = 720 nH</b>, <b>L<sub>m</sub> = 4,3 µH</b>. Gerçek değerler: f<sub>r</sub> = 199,9 kHz, f<sub>p</sub> = 75,7 kHz, Q = 0,387, L<sub>n</sub> = 5,97, tepe kazanç 1,31.</p>
+<p><b>5. Frekans aralığı (FHA):</b></p>
+<table>
+<tr><th>Durum</th><th>M</th><th>f<sub>s</sub></th></tr>
+<tr><td>42 V, tam yük</td><td>1,162</td><td>136 kHz</td></tr>
+<tr><td>48 V, tam yük</td><td>≈ 1,0</td><td>≈ 200 kHz (f<sub>r</sub>)</td></tr>
+<tr><td>56 V, tam yük</td><td>0,864</td><td>314 kHz</td></tr>
+<tr><td>56 V, %10 yük</td><td>0,864</td><td>≈ 650 kHz → pratikte <b>burst modu</b></td></tr>
+</table>
+<p>Boşta kazanç <span class="m">L<sub>n</sub>/(L<sub>n</sub>+1) = 0,857</span>, M<sub>min</sub> = 0,864'e çok yakın: yüksek girişte hafif yükte regülasyon burst'e kalır. Denetleyicinin f<sub>max</sub> sınırı (ör. 350–400 kHz) ve burst eşiği buna göre ayarlanır.</p>
+<p><b>6. Akımlar (48 V, f<sub>r</sub>):</b> <span class="m">I<sub>m,pk</sub> = 2 · 12,1/(4 · 4,3 µH · 200 kHz) = 7,0 A</span>; yansıyan yük akımı tepesi <span class="m">π I<sub>o</sub>/(2n) = 13,1 A</span>.</p>
+<div class="eq">I<sub>r,rms</sub> = \sqrt{\frac{13,1<sup>2</sup>}{2} + \frac{7,0<sup>2</sup>}{3}} = 10,1 A, &nbsp;&nbsp; I<sub>r,pk</sub> ≈ 14,9 A</div>
+<p>Dolaşan akım büyük (I<sub>m,pk</sub> yük akımı tepesinin yarısı): düşük gerilimli LLC'de R<sub>ac</sub> çok küçük olduğundan Q'yu tutturmak için küçük L<sub>r</sub> ve L<sub>m</sub> gerekir. Verimi artırmak için L<sub>n</sub> = 8–10'a çıkıp giriş aralığını daraltmak (ya da önüne bir ön regülatör koymak) bir seçenektir.</p>
+<p><b>7. C<sub>r</sub> gerilimi:</b> DC V<sub>in</sub>/2 = 24–28 V + AC tepe <span class="m">I<sub>r,pk</sub>/(2π f<sub>r</sub> C<sub>r</sub>) ≈ 13 V</span>; düşük frekansta ve aşırı yükte daha fazla. 100 V'luk C0G/film ile pay yeterli. Her kondansatör ≈ 2,5 A RMS taşır: parçanın ripple akımı ve ısınması kontrol edilmeli (X7R kullanmayın: kapasitesi gerilimle değişir, f<sub>r</sub> kayar).</p>
+<p><b>8. ZVS kontrolü:</b> 100 V FET'te C<sub>o(tr)</sub> ≈ 600 pF ve t<sub>dead</sub> = 100 ns ile <span class="m">L<sub>m,max</sub> = 100 ns/(16 · 600 pF · 200 kHz) = 52 µH</span> ≫ 4,3 µH ✔. Geçiş süresi <span class="m">2 · 600 pF · 56 V / 7 A ≈ 10 ns</span>: dead-time 30–50 ns yeterli.</p>
+<p><b>9. Trafo:</b> en düşük frekansta (136 kHz) primere uygulanan volt-saniye <span class="m">24 V · 1/(2 · 136 kHz) = 88 V·µs</span>. A<sub>e</sub> ≈ 100 mm²'lik bir planar çekirdek ve N<sub>p</sub> = 4 ile ΔB ≈ 0,22 T tepeden tepeye. L<sub>m</sub> = 4,3 µH için küçük bir hava aralığı; L<sub>r</sub> ayrı bir indüktör (kaçak endüktansı kontrol etmek planarda zordur).</p>
+<p><b>10. Parçalar:</b> primer 100 V FET'ler (yarım köprü sürücü: ör. UCC27211, 120 V bootstrap), SR 40 V FET'ler (V<sub>DS</sub> = 2V<sub>o</sub> + ringing ≈ 24–30 V; her biri <span class="m">π I<sub>o</sub>/4 = 13,1 A</span> RMS), LLC denetleyici (ör. UCC25600 frekans kontrolü) ya da P5 dijital kontrol kartı, SR denetleyici (ör. UCC24624).</p>
+</div>
+
+<div class="kutu ge"><b>Güç elektroniği bağlantısı — ZVS'yi ölçerek doğrulayın</b>
+ZVS'yi görmek için SW düğümünü (v<sub>DS,Q2</sub>) ve düşük taraf V<sub>GS</sub>'yi aynı anda ölçün: V<sub>GS</sub> yükselmeye başlamadan önce v<sub>DS</sub> sıfıra inmiş olmalı. Tank akımını akım probuyla ya da C<sub>r</sub> ile seri küçük bir akım trafosuyla izleyin. Hafif yükte ve en yüksek girişte ZVS'nin kaybolup kaybolmadığını mutlaka kontrol edin.</div>
+
+<div class="kutu uyari"><b>Sık yapılan hatalar</b>
+<ul>
+<li>Denetleyicinin f<sub>min</sub> değerini tepe kazanç frekansının altına koymak: aşırı yükte kapasitif bölgeye girilir ve FET'ler çapraz iletimle yanar.</li>
+<li>C<sub>r</sub> için X7R/X5R MLCC kullanmak: kapasite DC bias ile %30–60 düşer, f<sub>r</sub> ve Q kayar.</li>
+<li>FHA sonucunu simülasyonsuz kartı basmak. Özellikle f<sub>s</sub> ≪ f<sub>r</sub> bölgesinde gerçek kazanç farklıdır.</li>
+<li>L<sub>r</sub>'yi trafo kaçağına bırakıp kaçak endüktansı ölçmemek: seri üretimde ±%20 değişebilir.</li>
+<li>Açılışta yüksek frekanstan başlamamak: C<sub>r</sub> ve FET'lerde büyük akım aşımı.</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>9. Alıştırmalar</h2>
+<ol>
+<li>FHA kazanç formülünü, tankı empedans bölücü (Z<sub>s</sub> = jωL<sub>r</sub> + 1/(jωC<sub>r</sub>), Z<sub>p</sub> = jωL<sub>m</sub> ∥ R<sub>ac</sub>) olarak yazıp türetin.</li>
+<li>P8 tasarımını L<sub>n</sub> = 10 ile tekrarlayın. Q<sub>max</sub>, C<sub>r</sub>, L<sub>r</sub>, L<sub>m</sub>, I<sub>m,pk</sub> ve frekans aralığı ne olur? Hangisini seçerdiniz?</li>
+<li>Giriş 46–50 V'a daraltılırsa (ör. regüleli bir 48 V bara) en uygun L<sub>n</sub> ve Q nedir? Verim neden artar?</li>
+<li>Python'da (ya da tablo programında) FHA kazanç eğrilerini çizip, bu nottaki Şekil 2 ile karşılaştırın. Ardından LTspice'ta aynı tankı zaman tanım bölgesinde simüle edip 136 kHz'te çıkış gerilimini FHA ile karşılaştırın.</li>
+<li>Q1 ve Q2 için datasheet'ten C<sub>o(tr)</sub> değerini bulup Bölüm 6'daki ZVS koşulunu kendi seçtiğiniz FET'lerle kontrol edin.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">TEZ</span> <b>Bo Yang — <i>Topology Investigation for Front End DC/DC Power Conversion for Distributed Power System</i></b> (Virginia Tech, 2003): LLC'nin modern tasarım yönteminin kaynağı; çalışma bölgeleri ve kazanç analizi.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>onsemi (Fairchild) — AN-4151 <i>Half-Bridge LLC Resonant Converter Design</i></b>: adım adım FHA tasarım prosedürü (bu nottaki adımların temeli).</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>Designing an LLC Resonant Half-Bridge Power Converter</i></b> (Unitrode/TI güç semineri) ve <b>UCC256xx</b> datasheet'i: kapasitif bölge koruması, şarj kontrolü.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Infineon — <i>Resonant LLC Converter: Operation and Design</i></b>: zaman tanım bölgesi dalga şekilleri ve ZVS koşulu.</li>
+<li><span class="tur k">KİTAP</span> <b>Christophe Basso — <i>Switch-Mode Power Supplies</i></b>, rezonans dönüştürücüler bölümü; SIMPLIS ile LLC simülasyonu.</li>
+<li><span class="tur a">ARAÇ</span> Üretici LLC tasarım hesap tabloları (TI, Infineon, ST): elle tasarımı doğrulamak için.</li>
+</ul>
+</div>
+
+</body></html>

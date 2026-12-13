@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/04_İzole_Dönüştürücüler/04_PSFB/PSFB.pdf">
+<meta name="footer" content="Aşama 4 — İzole Dönüştürücüler">
+<title>Faz Kaydırmalı Tam Köprü (PSFB)</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 4 · İzole Dönüştürücüler · Not 4</div>
+  <h1>Faz Kaydırmalı Tam Köprü (PSFB)</h1>
+  <p class="ozet">Tam köprünün iki bacağı arasındaki faz farkıyla kontrol edildiği, sabit frekanslı ve ZVS'li bir PWM dönüştürücü. 500 W – 5 kW aralığında sunucu beslemeleri (400 V → 12 V), telekom doğrultucuları ve araç şarj sistemlerinde kullanılır. Not; anahtarlama aralıklarını, öncü ve geride kalan bacağın ZVS koşullarını, duty kaybını ve sekonder ringing'ini anlatır; 48 V → 12 V / 480 W'lık seçmeli PSFB projesi için güç katını hesaplar.</p>
+  <div class="bilgi">Ön koşul: Not 2 (tam köprü), Not 3 (ZVS) · İlgili: Not 5 (senkron doğrultma), Aşama 3 (akım modu kontrol) · Kullanıldığı projeler: Seçmeli PSFB (ön koşul P8)</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Fikir: faz kaydırarak kontrol</li>
+  <li>Anahtarlama aralıkları</li>
+  <li>Öncü ve geride kalan bacakta ZVS</li>
+  <li>Duty kaybı</li>
+  <li>Sekonder ringing ve clamp</li>
+  <li>Kontrol ve denetleyiciler</li>
+  <li>LLC mi, PSFB mi?</li>
+  <li>Tasarım örneği: 48 V → 12 V / 480 W</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Fikir: faz kaydırarak kontrol</h2>
+<p>Not 2'deki sert anahtarlamalı tam köprüde çapraz FET çiftleri (Q<sub>A</sub>+Q<sub>D</sub>, Q<sub>B</sub>+Q<sub>C</sub>) birlikte açılır ve birlikte kapanır. PSFB'de ise <b>her bacak kendi içinde %50 duty ile tümleyen</b> (arada dead-time) çalışır; çıkış, iki bacak arasındaki <b>faz farkı</b> φ ile ayarlanır:</p>
+<ul>
+<li>φ = 0: iki bacak aynı fazda, v<sub>AB</sub> = 0 (güç aktarımı yok).</li>
+<li>φ = 180°: v<sub>AB</sub> = ±V<sub>in</sub> kare dalga (en büyük duty).</li>
+<li>Arada: v<sub>AB</sub> üç seviyelidir: +V<sub>in</sub>, 0, −V<sub>in</sub>, 0. Sıfır aralığında primer, iki üst ya da iki alt FET üzerinden <b>kısa devre</b> olur ve akım serbestçe dolaşır (freewheeling).</li>
+</ul>
+<p>Böylece her FET geçişinde trafo akımı bir yerde akmaya devam eder ve dead-time sırasında C<sub>oss</sub>'ları şarj/deşarj eder: <b>ZVS, ek bir yardımcı anahtar olmadan</b> elde edilir. Frekans sabittir: filtre ve EMI tasarımı kolaydır.</p>
+<figure>
+<pre class="sch">
+V -1,0 -1,5 "V_{in}" alt
+W -1,0 7.5,0
+W -1,5 7.5,5
+NMOS 1.5,1 "Q_{A}" bd
+W 1.5,2 1.5,3
+NMOS 1.5,4 "Q_{B}" bd alt
+NMOS 7.5,1 "Q_{C}" bd
+W 7.5,2 7.5,3
+NMOS 7.5,4 "Q_{D}" bd
+DOT 1.5,2.5
+DOT 7.5,2.5
+T 1.25,2.5 "A" s=12 a=end c=blue
+T 7.75,2.5 "B" s=12 a=start c=blue
+W 1.5,2.5 2.2,2.5
+L 2.2,2.5 3.6,2.5 "L_{r}" c=acc
+W 3.6,2.5 4.4,2.5
+L 4.4,2.5 5.8,2.5 "N_{p}"
+W 5.8,2.5 7.5,2.5
+W 4.5,2.72 5.7,2.72
+W 4.5,2.88 5.7,2.88
+L 5.8,3.1 4.4,3.1
+W 4.4,3.1 4.4,3.8
+W 5.8,3.1 5.8,3.8
+W 5.1,3.25 5.1,3.8
+B 3.9,3.8 6.3,4.6 "SR (orta uçlu)|+ L_{o} C_{o}"
+T 1.5,-0.45 "öncü bacak" s=12 c=blue
+T 7.5,-0.45 "geride kalan bacak" s=12 c=blue
+DOT 1.5,0
+DOT 1.5,5
+DOT 7.5,0
+DOT 7.5,5
+</pre>
+<figcaption><b>Şekil 1.</b> PSFB güç katı. L<sub>r</sub> (kırmızı) trafonun kaçak endüktansı artı gerekirse eklenen harici bir endüktanstır; geride kalan bacağın ZVS'sini sağlar. Sekonderde orta uçlu SR ve çıkış LC filtresi (Not 2, Bölüm 6).</figcaption>
+</figure>
+
+<h2>2. Anahtarlama aralıkları</h2>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,1],"y":[-60,60],"xlabel":"","ylabel":"v_{AB} (V)","h":110,"ystep":24,
+ "curves":[{"pts":[[0,0],[0,48],[0.3615,48],[0.3615,0],[0.5,0],[0.5,-48],[0.8615,-48],[0.8615,0],[1,0]],"color":"#1f5fa8"}],
+ "marks":[{"text":"güç aktarımı","x":0.18,"y":54},{"text":"serbest dolaşım","x":0.43,"y":14},{"text":"serbest dolaşım","x":0.93,"y":14}],"legend":"none"}
+</pre>
+<pre class="plot">
+{"type":"xy","x":[0,1],"y":[-24,24],"xlabel":"t / T_{s} (V_{in} = 48 V, tam yük)","ylabel":"i_{p} (A)","h":150,"ystep":8,
+ "curves":[{"pts":[[0,-16.3],[0.0467,16],[0.3615,17.6],[0.5,16.3],[0.5467,-16],[0.8615,-17.6],[1,-16.3]],"color":"#c0392b","label":"i_{p} (primer)"},
+           {"pts":[[0,0],[0.0467,0],[0.0467,19.2],[0.3615,19.2],[0.3615,0],[0.5,0],[0.5467,0],[0.5467,19.2],[0.8615,19.2],[0.8615,0],[1,0]],"color":"#2e8b57","dash":"6 4","label":"v_{sek} (V, aynı eksen)"}],
+ "marks":[{"hline":0,"color":"#999"},{"text":"ΔD: akım yön değiştiriyor","x":0.06,"y":8,"a":"start","color":"#c0392b"}],"legend":"bl"}
+</pre>
+<figcaption><b>Şekil 2.</b> V<sub>in</sub> = 48 V'ta (Bölüm 8 tasarımı) v<sub>AB</sub> ve primer akımı. Primer akımı +I<sub>o</sub>/n'den −I<sub>o</sub>/n'ye L<sub>r</sub> üzerinden sonlu bir eğimle (V<sub>in</sub>/L<sub>r</sub>) geçer; bu sürede sekonder doğrultucuların ikisi de iletir, sekonder kısa devredir ve çıkışa güç aktarılmaz (duty kaybı).</figcaption>
+</figure>
+<p>Bir yarım periyot dört aralığa ayrılır:</p>
+<ol>
+<li><b>Güç aktarımı</b> (Q<sub>A</sub>+Q<sub>D</sub>): v<sub>AB</sub> = +V<sub>in</sub>, enerji sekondere aktarılır, çıkış indüktörü akımı artar.</li>
+<li><b>Öncü bacak geçişi:</b> Q<sub>A</sub> kapanır. Primer akımı (≈ çıkış akımının yansıması, büyük) C<sub>oss,A</sub>'yı şarj, C<sub>oss,B</sub>'yi deşarj eder; A düğümü toprağa iner ve Q<sub>B</sub> ZVS ile açılır.</li>
+<li><b>Serbest dolaşım</b> (Q<sub>B</sub>+Q<sub>D</sub>): v<sub>AB</sub> = 0. Akım iki alt FET ve primer içinde döner; yalnızca iletim kaybı vardır.</li>
+<li><b>Geride kalan bacak geçişi:</b> Q<sub>D</sub> kapanır. Bu anda sekonder kısa devre olduğundan çıkış indüktörü yardım edemez: C<sub>oss</sub>'ları yalnızca <b>L<sub>r</sub>'de depolu enerji</b> şarj eder. Q<sub>C</sub> açıldıktan sonra primer akımı L<sub>r</sub> üzerinden yön değiştirir (duty kaybı), sonra yeni güç aktarım aralığı başlar.</li>
+</ol>
+
+<h2>3. Öncü ve geride kalan bacakta ZVS</h2>
+<table>
+<tr><th></th><th>Öncü bacak (leading)</th><th>Geride kalan bacak (lagging)</th></tr>
+<tr><td>Geçişi süren enerji</td><td>Çıkış indüktörü (n<sup>2</sup>L<sub>o</sub> olarak yansır) + L<sub>r</sub>: çok büyük</td><td>Yalnızca L<sub>r</sub>: <span class="m">½ L<sub>r</sub> I<sub>p</sub><sup>2</sup></span></td></tr>
+<tr><td>Geçiş türü</td><td>Neredeyse doğrusal (sabit akımla şarj)</td><td>Rezonans (L<sub>r</sub>–C<sub>eq</sub>)</td></tr>
+<tr><td>Geçiş süresi</td><td class="m">t ≈ C<sub>eq</sub> V<sub>in</sub> / I<sub>p</sub></td><td class="m">t ≈ (π/2)\sqrt{L<sub>r</sub> C<sub>eq</sub>}</td></tr>
+<tr><td>ZVS'yi kaybetme</td><td>Çok hafif yükte</td><td>Orta-hafif yükte (tasarım kararı)</td></tr>
+</table>
+<p>Geride kalan bacakta ZVS için enerji koşulu (C<sub>eq</sub> = 2C<sub>oss,tr</sub> + C<sub>tr</sub>, trafo sargı kapasitesi dahil):</p>
+<div class="eq">\frac{1}{2} L<sub>r</sub> I<sub>p</sub><sup>2</sup> ≥ \frac{1}{2} C<sub>eq</sub> V<sub>in</sub><sup>2</sup> &nbsp;&nbsp;⟹&nbsp;&nbsp; L<sub>r</sub> ≥ C<sub>eq</sub> \left(\frac{V<sub>in,max</sub>}{I<sub>p,ZVS</sub>}\right)<sup>2</sup></div>
+<p>I<sub>p,ZVS</sub>, ZVS'nin korunması istenen <b>en düşük yükteki</b> primer akımıdır (tipik olarak tam yükün %25–50'si). L<sub>r</sub> büyüdükçe ZVS aralığı genişler ama duty kaybı ve sekonder ringing artar: PSFB tasarımının ana takası budur. Dead-time, geride kalan bacakta rezonans geçişinin dörtte bir periyoduna (ilk vadi) ayarlanır; iyi denetleyiciler bunu yüke göre ayarlar (adaptive delay).</p>
+
+<h2>4. Duty kaybı</h2>
+<p>Primer akımı +I<sub>o</sub>/n'den −I<sub>o</sub>/n'ye L<sub>r</sub> üzerinde V<sub>in</sub> gerilimiyle değişir. Bu süre her yarım periyotta etkin duty'den kaybolur:</p>
+<div class="eq">ΔD = \frac{2 L<sub>r</sub> (2 I<sub>o</sub>/n)}{V<sub>in</sub> T<sub>s</sub>} = \frac{4 L<sub>r</sub> I<sub>o</sub> f<sub>s</sub>}{n V<sub>in</sub>}, &nbsp;&nbsp;&nbsp; V<sub>o</sub> = \frac{V<sub>in</sub>}{n} D<sub>eff</sub>, &nbsp;&nbsp; D<sub>eff</sub> = D − ΔD</div>
+<p>(Burada D, primere ±V<sub>in</sub> uygulanan sürenin yarım periyoda oranıdır.) Duty kaybı en düşük girişte ve tam yükte en büyüktür. Sarım oranı, D<sub>eff</sub> + ΔD ≤ ~0,9 kalacak şekilde seçilir; aksi halde düşük girişte regülasyon kaybolur.</p>
+
+<h2>5. Sekonder ringing ve clamp</h2>
+<p>Serbest dolaşım bitip güç aktarımı başladığında, iletimden çıkan doğrultucunun kapasitesi (diyotta C<sub>j</sub>, SR'de C<sub>oss</sub>) L<sub>r</sub> + L<sub>lk</sub> ile rezonansa girer. Sönümsüz durumda doğrultucu gerilimi beklenen 2V<sub>in</sub>/n değerinin <b>iki katına</b> kadar çıkabilir.</p>
+<ul>
+<li><b>Primer clamp diyotları:</b> L<sub>r</sub> ile trafo arasındaki düğüm, iki hızlı diyotla giriş raylarına kenetlenir. Ringing enerjisi girişe geri döner. TI'ın UCC28950 referans tasarımlarında kullanılan yöntemdir.</li>
+<li><b>Sekonder RC/RCD snubber:</b> basit ama kayıplı (Aşama 7, Not 1).</li>
+<li><b>Aktif clamp:</b> sekonderde kondansatör + küçük FET; yüksek akımlı tasarımlarda.</li>
+<li>Her durumda SR FET'lerinin gerilim sınıfı, ringing'in clamp sonrasındaki tepe değerine göre seçilir (tipik olarak hesaplanan 2V<sub>in</sub>/n'nin 1,5–2 katı).</li>
+</ul>
+
+<h2>6. Kontrol ve denetleyiciler</h2>
+<ul>
+<li><b>Tepe akım modu</b> tercih edilir: primer akımı bir akım trafosuyla (CT) ölçülür. Hem döngüyü basitleştirir hem de trafo DC dengesizliğini (akı kayması) her darbede düzeltir. Etkin duty 0,5'i (yarım periyot bazında) geçtiği için eğim kompanzasyonu şarttır (Aşama 3).</li>
+<li>Gerilim modunda çekirdeğe DC birikmemesi için primere seri bir <b>DC blokaj kondansatörü</b> konur.</li>
+<li><b>Entegre denetleyiciler:</b> TI UCC28950/UCC28951 (faz kaydırma, uyarlamalı dead-time, SR çıkışları, hafif yükte SR kapatma ve burst), TI LM5046. Dijital kontrolde (C2000, dsPIC) faz kaydırmalı PWM modülleri hazırdır.</li>
+<li><b>Hafif yük:</b> ZVS kaybolunca anahtarlama kayıpları artar; SR'ler negatif akım taşıyıp enerjiyi girişe pompalayabilir. Denetleyiciler hafif yükte SR'yi kapatır (diyot modu) ya da burst'e geçer (Not 5).</li>
+</ul>
+
+<h2>7. LLC mi, PSFB mi?</h2>
+<table>
+<tr><th></th><th>LLC (Not 3)</th><th>PSFB</th></tr>
+<tr><td>Frekans</td><td>Değişken</td><td>Sabit</td></tr>
+<tr><td>Primer ZVS</td><td>Tüm yük aralığında (L<sub>m</sub> ile)</td><td>Orta-hafif yükte kaybolur (geride kalan bacak)</td></tr>
+<tr><td>Sekonder</td><td>ZCS, ringing az, çıkış indüktörü yok</td><td>Sert komütasyon, ringing → clamp gerekir; çıkış indüktörü var</td></tr>
+<tr><td>Giriş aralığı</td><td>Dar aralıkta en iyi (ör. 390 V ±%5)</td><td>Geniş aralıkta iyi (duty ile)</td></tr>
+<tr><td>Çıkış</td><td>Kondansatörlü çıkış: düşük V<sub>o</sub>'da yüksek RMS ripple akımı</td><td>LC çıkış: çok yüksek akımda (&gt;50 A) avantajlı, akım katlayıcıya uygun</td></tr>
+<tr><td>Kontrol</td><td>FHA, karmaşık küçük sinyal modeli</td><td>Buck benzeri; tepe akım modu ile kolay</td></tr>
+</table>
+
+<h2>8. Tasarım örneği: 48 V → 12 V / 480 W</h2>
+<div class="ornek kutu"><b>Gereksinim: V<sub>in</sub> = 40–60 V, V<sub>o</sub> = 12 V, I<sub>o</sub> = 40 A, f<sub>s</sub> = 200 kHz (her bacak; çıkışta ripple 400 kHz), orta uçlu SR. Denetleyici: UCC28950 sınıfı.</b>
+<p><b>1. Sarım oranı:</b> 40 V'ta D<sub>eff</sub> ≈ 0,75 ve ΔD için ~0,1 pay: <span class="m">n = 0,75 · 40/12,1 ≈ 2,5</span> → <b>n = 2,5</b> (N<sub>p</sub> = 5, N<sub>s</sub> = 2 + 2).</p>
+<p><b>2. L<sub>r</sub>:</b> 100 V, ~2 mΩ'luk primer FET'lerde C<sub>oss,tr</sub> ≈ 1 nF, trafo kapasitesi ≈ 0,2 nF → C<sub>eq</sub> ≈ 2,2 nF. ZVS'nin %30 yüke kadar (I<sub>p</sub> = 0,3 · 40/2,5 = 4,8 A) korunması için 60 V'ta:</p>
+<div class="eq">L<sub>r</sub> ≥ 2,2 nF · (60/4,8)<sup>2</sup> = 344 nH &nbsp;→&nbsp; <b>L<sub>r</sub> = 350 nH</b> (≈ 100 nH kaçak + 250 nH harici)</div>
+<p><b>3. Duty kaybı ve toplam duty:</b></p>
+<table>
+<tr><th>V<sub>in</sub></th><th>D<sub>eff</sub> = n(V<sub>o</sub>+0,1)/V<sub>in</sub></th><th>ΔD = 4L<sub>r</sub>I<sub>o</sub>f<sub>s</sub>/(nV<sub>in</sub>)</th><th>D toplam</th><th>SR gerilimi 2V<sub>in</sub>/n</th></tr>
+<tr><td>40 V</td><td>0,756</td><td>0,112</td><td>0,868</td><td>32 V</td></tr>
+<tr><td>48 V</td><td>0,630</td><td>0,093</td><td>0,723</td><td>38 V</td></tr>
+<tr><td>60 V</td><td>0,504</td><td>0,075</td><td>0,579</td><td>48 V</td></tr>
+</table>
+<p>40 V'ta toplam 0,87: sınırda ama yeterli. Daha düşük giriş gerekiyorsa n = 2,25'e inilir (SR stresi artar).</p>
+<p><b>4. Geçiş süreleri:</b> geride kalan bacak <span class="m">(π/2)\sqrt{350 nH · 2,2 nF} = 44 ns</span>; öncü bacak tam yükte <span class="m">2,2 nF · 60 V/16 A ≈ 8 ns</span>. Dead-time'lar ayrı ayarlanır: öncü ≈ 20–30 ns, geride kalan ≈ 45–60 ns.</p>
+<p><b>5. Çıkış indüktörü:</b> ripple frekansı 2f<sub>s</sub> = 400 kHz; en kötü nokta en yüksek giriş (D<sub>eff</sub> = 0,504). Δi = %25 · 40 A = 10 A için:</p>
+<div class="eq">L<sub>o</sub> = \frac{V<sub>o</sub>(1 − D<sub>eff</sub>)}{Δi · 2f<sub>s</sub>} = \frac{12 · 0,496}{10 · 400 kHz} = 1,49 µH &nbsp;→&nbsp; <b>1,5 µH</b>, I<sub>sat</sub> ≥ 55 A</div>
+<p>Δi = 4,9 A (40 V) / 9,9 A (60 V).</p>
+<p><b>6. Trafo:</b> volt-saniye ≈ <span class="m">V<sub>in</sub> D<sub>toplam</sub> T<sub>s</sub>/2 ≈ 87 V·µs</span> (giriş aralığında neredeyse sabit). A<sub>e</sub> ≈ 100 mm² planar çekirdek, N<sub>p</sub> = 5: ΔB ≈ 0,17 T tepeden tepeye. Sekonder 2 + 2 tur, planar katmanlarda paralel bakır; primer RMS ≈ 14 A (40 V).</p>
+<p><b>7. SR:</b> her yarının RMS akımı (güç aktarımında I<sub>o</sub>, serbest dolaşımda ≈ I<sub>o</sub>/2): <span class="m">I<sub>SR,rms</sub> ≈ I<sub>o</sub>\sqrt{D<sub>eff</sub>/2 + (1 − D<sub>eff</sub>)/4} ≈ 26 A</span>. 48 V + ringing için <b>80–100 V SR FET'leri</b>, her tarafta 2 paralel (≈ 1–1,5 mΩ toplam). Primer clamp diyotları ile ringing'i sınırlayın.</p>
+<p><b>8. Kayıp bütçesi (kabaca):</b> SR iletim ≈ 2 × 26<sup>2</sup> · 1,2 mΩ · 1,4 (sıcak) ≈ 2,3 W; primer FET'ler ≈ 4 × (14<sup>2</sup>/2) · 2 mΩ · 1,4 ≈ 1,1 W; trafo + L<sub>o</sub> + L<sub>r</sub> ≈ 5–7 W; sürücü ve kontrol ≈ 1 W → %97 civarı hedeflenebilir. Hafif yükte (ZVS kaybı) verim belirgin düşer.</p>
+</div>
+
+<div class="kutu uyari"><b>Sık yapılan hatalar</b>
+<ul>
+<li>Öncü ve geride kalan bacağa aynı dead-time'ı vermek: biri ya ZVS'yi kaçırır ya da gereksiz body diyot iletimi olur.</li>
+<li>L<sub>r</sub>'yi yalnızca ZVS için büyütüp duty kaybını kontrol etmemek: düşük girişte tam yükte çıkış düşer.</li>
+<li>SR FET'lerini 2V<sub>in</sub>/n'ye göre seçip ringing'i hesaba katmamak: SR'ler çığ bölgesine girer.</li>
+<li>Akım trafosunun resetini ihmal etmek: yüksek duty'de CT doyar ve akım ölçümü bozulur.</li>
+<li>Hafif yükte SR'leri açık bırakmak: ters akım, giriş barasında gerilim yükselmesi (bus pumping).</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>9. Alıştırmalar</h2>
+<ol>
+<li>Bölüm 8'deki tasarımda ZVS'nin %20 yüke kadar korunması istenirse L<sub>r</sub> ve 40 V'taki toplam duty ne olur? Tasarım hâlâ çalışır mı?</li>
+<li>Aynı gereksinimi akım katlayıcılı (current doubler) sekonderle yeniden yapın: n, SR gerilim stresi ve her indüktörün akımı ne olur?</li>
+<li>400 V → 12 V / 1 kW (sunucu beslemesi) için n, L<sub>r</sub> (600 V süper bağlantı FET, C<sub>oss,tr</sub> ≈ 200 pF) ve ΔD'yi hesaplayın. 48 V tasarımla karşılaştırın: L<sub>r</sub> neden çok daha büyük?</li>
+<li>LTspice'ta PSFB kurup (faz kaydırmalı PULSE kaynaklarıyla) geride kalan bacakta yük azaldıkça ZVS'nin kaybolduğu noktayı bulun.</li>
+<li>Primer clamp diyotlu ve diyotsuz durumda SR üzerindeki gerilim tepe değerini simülasyonla karşılaştırın.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>UCC28950</i> datasheet ve <i>Phase-Shifted Full-Bridge DC/DC Power Converter Design Guide</i></b>: adım adım tasarım, uyarlamalı dead-time ve SR zamanlaması. Bu notun ana pratik kaynağı.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI (Unitrode) — Bill Andreycak, U-136A <i>Phase Shifted, Zero Voltage Transition Design Considerations and the UC3875 PWM Controller</i></b>: PSFB'nin klasik açıklaması.</li>
+<li><span class="tur k">KİTAP</span> <b>Erickson &amp; Maksimović</b>, rezonans ve yumuşak anahtarlama bölümleri: ZVS mekanizmaları.</li>
+<li><span class="tur k">MAKALE</span> <b>Sabaté, Vlatković, Ridley, Lee, Cho — <i>Design Considerations for High-Voltage High-Power Full-Bridge Zero-Voltage-Switched PWM Converter</i></b> (APEC 1990): PSFB tasarım ilkelerinin temel makalesi.</li>
+<li><span class="tur v">VİDEO</span> Ridley Engineering seminerleri ve makaleleri: PSFB küçük sinyal modeli ve akım modu.</li>
+</ul>
+</div>
+
+</body></html>

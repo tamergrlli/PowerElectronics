@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/04_İzole_Dönüştürücüler/02_Forward_Push-Pull_Köprü/Forward_Push-Pull_Köprü.pdf">
+<meta name="footer" content="Aşama 4 — İzole Dönüştürücüler">
+<title>Forward, Push-Pull, Yarım ve Tam Köprü</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 4 · İzole Dönüştürücüler · Not 2</div>
+  <h1>Forward, Push-Pull, Yarım ve Tam Köprü</h1>
+  <p class="ozet">Flyback'in sınırı aşıldığında (yaklaşık 100–150 W üstü ya da yüksek çıkış akımı) buck türevi izole topolojilere geçilir. Bu topolojilerde trafo enerji depolamaz, gerçek bir trafodur; çıkışta buck'taki gibi bir LC filtre vardır. Not; tek ve iki anahtarlı forward'ı, aktif clamp'i, push-pull'u ve köprü topolojilerini, çekirdek kullanımını ve sekonder doğrultma seçeneklerini karşılaştırır. Tasarım örneği 48 V telekom girişli bir aktif clamp forward'dır.</p>
+  <div class="bilgi">Ön koşul: Not 1, Aşama 1 Not 2 (buck) · İlgili: Not 3–5, Aşama 5 (trafo tasarımı) · Kullanıldığı projeler: P8 ve PSFB (köprü yapıları), P12 (izole gate sürücü beslemesi)</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Neden flyback'ten vazgeçilir?</li>
+  <li>Tek anahtarlı forward ve çekirdek reseti</li>
+  <li>İki anahtarlı ve aktif clamp forward</li>
+  <li>Push-pull</li>
+  <li>Yarım köprü ve tam köprü</li>
+  <li>Çekirdek kullanımı ve sekonder doğrultma</li>
+  <li>Karşılaştırma tablosu</li>
+  <li>Tasarım örneği: 48 V aktif clamp forward</li>
+  <li>Küçük örnek: izole gate sürücü beslemesi</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Neden flyback'ten vazgeçilir?</h2>
+<p>Flyback'te bütün enerji her periyotta çekirdeğin hava aralığında depolanıp boşaltılır. Güç arttıkça:</p>
+<ul>
+<li><b>Tepe ve RMS akımlar</b> büyür: hem primer hem sekonder akımı darbelidir. Çıkış kondansatörü yük akımı mertebesinde RMS ripple akımı taşır (Not 1, P6'da 2,5 A yükte 2,3 A).</li>
+<li><b>Çekirdek büyür:</b> depolanacak enerji <span class="m">½ L<sub>m</sub> I<sub>pk</sub><sup>2</sup></span> hava aralığı hacmiyle orantılıdır.</li>
+<li><b>Clamp kaybı</b> (<span class="m">∝ L<sub>lk</sub> I<sub>pk</sub><sup>2</sup> f<sub>s</sub></span>) yükle karesel artar.</li>
+</ul>
+<p>Forward ailesinde ise trafo enerjiyi <b>anında</b> aktarır; enerji depolama işi çıkıştaki ayrı bir indüktöre verilir. Sekonder tarafı bir buck'tır: <span class="m">V<sub>o</sub> = D · V<sub>in</sub>/n</span> (n = N<sub>p</sub>/N<sub>s</sub>). Çıkış akımı sürekli olduğundan çıkış kondansatörü çok daha rahat çalışır.</p>
+
+<h2>2. Tek anahtarlı forward ve çekirdek reseti</h2>
+<figure>
+<pre class="sch">
+V -2,0.5 -2,4.5 "V_{in}" alt
+W -2,0.5 3,0.5
+C -1,0.5 -1,4.5 "C_{in}"
+DOT -1,0.5
+DOT -1,4.5
+L 1.6,0.5 1.6,2.3 "N_{r}" alt c=acc
+D 1.6,4.5 1.6,2.3 "D_{r}" alt c=acc
+DOT 1.6,0.5
+DOT 1.42,2.0
+L 3,0.5 3,2.5
+T 3.25,0.2 "N_{p}" s=12
+W 3.42,0.9 3.42,2.1
+W 3.58,0.9 3.58,2.1
+L 4,2.5 4,0.5 "N_{s}"
+DOT 2.78,0.85
+DOT 4.22,0.85
+DOT 3,2.5
+NMOS 3,3.5 "Q" bd
+W -2,4.5 3,4.5
+DOT 1.6,4.5
+D 4,0.5 5.5,0.5 "D_{1}"
+D 5.5,2.5 5.5,0.5 "D_{2}"
+DOT 5.5,0.5
+L 5.5,0.5 7.2,0.5 "L_{o}"
+C 7.2,0.5 7.2,2.5 "C_{o}"
+W 7.2,0.5 8.4,0.5
+R 8.4,0.5 8.4,2.5 "R_{L}"
+W 4,2.5 8.4,2.5
+DOT 5.5,2.5
+DOT 7.2,2.5
+DOT 7.2,0.5
+</pre>
+<figcaption><b>Şekil 1.</b> Tek anahtarlı forward. Primer ve sekonder noktaları aynı yönde: Q iletimdeyken D<sub>1</sub> iletir ve enerji doğrudan L<sub>o</sub>'ya aktarılır. Q kesimdeyken D<sub>2</sub> serbest dolaşım (freewheel) diyotudur. Reset sargısı N<sub>r</sub> ve D<sub>r</sub> (kırmızı) mıknatıslanma enerjisini girişe geri verir.</figcaption>
+</figure>
+<p>Trafo enerji depolamasa da sıfırdan farklı bir mıknatıslanma akımı vardır: Q iletimdeyken L<sub>m</sub> üzerinde V<sub>in</sub> olduğu için akı artar. Akının her periyotta başlangıç değerine dönmesi (<b>çekirdek reseti</b>) gerekir; aksi halde akı her periyotta biraz daha yükselir ve çekirdek doyar. Reset sargısı Q kesimdeyken L<sub>m</sub>'ye ters gerilim uygular:</p>
+<div class="eq">V<sub>in</sub> D T<sub>s</sub> = V<sub>in</sub>\frac{N<sub>p</sub>}{N<sub>r</sub>} t<sub>reset</sub></div>
+<p>Daha açık yazılırsa: reset süresi <span class="m">t<sub>reset</sub> = D T<sub>s</sub> · N<sub>r</sub>/N<sub>p</sub></span> ve bu süre kesim aralığına sığmalıdır:</p>
+<div class="eq">D<sub>max</sub> = \frac{N<sub>p</sub>}{N<sub>p</sub> + N<sub>r</sub>}, &nbsp;&nbsp;&nbsp; V<sub>DS,max</sub> = V<sub>in</sub>(1 + \frac{N<sub>p</sub>}{N<sub>r</sub>})</div>
+<p>En yaygın seçim N<sub>r</sub> = N<sub>p</sub>'dir (bifilar sarılır): <b>D<sub>max</sub> = 0,5</b> ve <b>V<sub>DS</sub> = 2V<sub>in</sub></b>.</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,2],"y":[-10,110],"xlabel":"t / T_{s}","ylabel":"v_{DS} (V)","h":150,
+ "curves":[{"pts":[[0,0],[0.4,0],[0.4,96],[0.8,96],[0.8,48],[1,48],[1,0],[1.4,0],[1.4,96],[1.8,96],[1.8,48],[2,48],[2,0]],"color":"#c0392b","label":"v_{DS}"}],
+ "marks":[{"text":"reset: 2V_{in}","x":0.6,"y":103},{"text":"çekirdek resetlendi: V_{in}","x":0.9,"y":56},{"hline":48,"color":"#999"}],"legend":"none"}
+</pre>
+<figcaption><b>Şekil 2.</b> V<sub>in</sub> = 48 V, D = 0,4, N<sub>r</sub> = N<sub>p</sub>. Reset, iletim süresi kadar sürer (0,4 T<sub>s</sub>); kalan sürede trafo akımsızdır ve drain V<sub>in</sub>'e döner (pratikte C<sub>oss</sub>–L<sub>m</sub> ringing'iyle).</figcaption>
+</figure>
+<div class="kutu not"><b>Reset yöntemleri</b>
+<b>Reset sargısı:</b> basit, enerji girişe geri döner; ama D ≤ 0,5 ve 2V<sub>in</sub> stres. <b>RCD reset:</b> reset sargısı yerine Not 1'deki RCD clamp; mıknatıslanma enerjisi ısıya gider, D &gt; 0,5 mümkün. <b>Rezonans reseti:</b> C<sub>oss</sub> ile L<sub>m</sub> yarım periyot salınır; ek parça yok ama stres yüksek ve değişken. <b>Aktif clamp:</b> Bölüm 3.</div>
+
+<h2>3. İki anahtarlı ve aktif clamp forward</h2>
+<h3>İki anahtarlı (two-switch) forward</h3>
+<p>Primerin iki ucuna birer FET konur (biri yüksek taraf) ve iki diyot primeri kesimde giriş raylarına bağlar. Q1 ve Q2 aynı anda açılıp kapanır. Kesimde mıknatıslanma akımı diyotlar üzerinden girişe döner: primerde −V<sub>in</sub>, yani N<sub>r</sub> = N<sub>p</sub> ile aynı reset. Kazanç: <b>her FET yalnızca V<sub>in</sub> görür</b> ve kaçak endüktans enerjisi de girişe geri döner (clamp kaybı yok). Bedel: yüksek taraf sürücü ve D ≤ 0,5. PFC'nin ardından 400 V baradan 200–600 W üreten endüstriyel beslemelerin klasik topolojisidir.</p>
+<h3>Aktif clamp forward</h3>
+<p>Reset sargısı yerine drain ile toprak (ya da V<sub>in</sub>) arasına bir <b>clamp kondansatörü C<sub>c</sub> ile seri bir yardımcı FET Q<sub>c</sub></b> konur. Q<sub>c</sub>, Q kesimdeyken iletir (tümleyen sürülür, arada dead-time). C<sub>c</sub> üzerine volt-saniye dengesiyle sabit bir gerilim oturur:</p>
+<div class="eq">V<sub>c</sub> = V<sub>in</sub>\frac{D}{1 − D}, &nbsp;&nbsp;&nbsp; V<sub>DS</sub> = V<sub>in</sub> + V<sub>c</sub> = \frac{V<sub>in</sub>}{1 − D}</div>
+<ul>
+<li>Forward'da <span class="m">D · V<sub>in</sub> = n V<sub>o</sub></span> sabit olduğundan, giriş aralığı boyunca <b>V<sub>DS</sub> neredeyse sabittir</b>: en düşük ve en yüksek girişte en büyük, ortada en küçük (Bölüm 8'deki tablo). Bu, 2:1 giriş aralıklı 48 V tuğla (brick) modüllerde aktif clamp'i vazgeçilmez yapar.</li>
+<li>D &gt; 0,5 mümkündür: aynı V<sub>o</sub> için n büyür, primer akımı küçülür.</li>
+<li>Mıknatıslanma akımı negatife iner, çekirdek iki yönlü (±B) kullanılır; kaçak endüktans enerjisi C<sub>c</sub>'de saklanıp geri verilir. L<sub>m</sub> ve L<sub>lk</sub> enerjisi yeterliyse ana FET <b>ZVS</b> ile açılır.</li>
+<li>Geçici durumlarda (yük basamağı, açılış) D ani artarsa V<sub>c</sub> ve V<sub>DS</sub> fırlar. Aktif clamp denetleyicileri (ör. TI UCC2897A, LM5025) bu yüzden <b>volt-saniye (D·V<sub>in</sub>) sınırlaması</b> ve yumuşak başlatma içerir.</li>
+</ul>
+
+<h2>4. Push-pull</h2>
+<p>Orta uçlu (center-tapped) primerin orta ucu V<sub>in</sub>'e bağlanır; iki toprak referanslı FET sırayla (her biri en fazla %50) iletir. Primerin iki yarısı çekirdeği zıt yönlerde sürer: çekirdek iki yönlü kullanılır ve ayrı bir reset gerekmez.</p>
+<div class="eq">V<sub>o</sub> = \frac{2 D V<sub>in</sub>}{n}, &nbsp;&nbsp; (D: her FET'in iletim oranı, D &lt; 0,5) &nbsp;&nbsp;&nbsp; V<sub>DS</sub> = 2 V<sub>in</sub> + spike</div>
+<ul>
+<li><b>Artı:</b> iki FET de toprak referanslı (basit sürücü); düşük giriş gerilimli (5–48 V), yüksek akımlı girişlerde iyi.</li>
+<li><b>Eksi:</b> 2V<sub>in</sub> stres + kaçak endüktans sivrisi (iki primer yarısı arasındaki kaçak da önemli); <b>akı kayması (flux walking)</b>: iki FET'in volt-saniyesi biraz farklıysa (R<sub>DS(on)</sub>, sürüş zamanlaması farkı) çekirdeğe DC birikir ve doyar. Çözüm: <b>tepe akım modu kontrol</b> (her darbeyi akımla keser, dengesizliği kendiliğinden düzeltir) ya da çekirdeğe küçük hava aralığı.</li>
+<li>Gerçek bir uygulama: izole gate sürücü ve izole arayüz beslemeleri için <b>trafo sürücü entegreleri</b> (TI SN6505, SN6501): sabit %50 duty, regülasyonsuz, birkaç W (Bölüm 9).</li>
+</ul>
+
+<h2>5. Yarım köprü ve tam köprü</h2>
+<figure>
+<pre class="sch">
+V -1,0 -1,5 "V_{in}" alt
+W -1,0 6.5,0
+W -1,5 6.5,5
+NMOS 1.5,1 "Q_{A}" bd
+W 1.5,2 1.5,3
+NMOS 1.5,4 "Q_{B}" bd alt
+NMOS 6.5,1 "Q_{C}" bd
+W 6.5,2 6.5,3
+NMOS 6.5,4 "Q_{D}" bd
+DOT 1.5,2.5
+DOT 6.5,2.5
+T 1.25,2.5 "A" s=12 a=end c=blue
+T 6.75,2.5 "B" s=12 a=start c=blue
+W 1.5,2.5 3,2.5
+L 3,2.5 4.4,2.5 "N_{p}"
+W 4.4,2.5 6.5,2.5
+W 3.1,2.72 4.3,2.72
+W 3.1,2.88 4.3,2.88
+L 4.4,3.1 3,3.1
+W 3,3.1 3,3.7
+W 4.4,3.1 4.4,3.7
+B 2.5,3.7 4.9,4.6 "doğrultucu|+ L_{o}C_{o}"
+DOT 1.5,0
+DOT 1.5,5
+DOT 6.5,0
+DOT 6.5,5
+</pre>
+<figcaption><b>Şekil 3.</b> Tam köprü. Q<sub>A</sub>+Q<sub>D</sub> iletimdeyken primere +V<sub>in</sub>, Q<sub>B</sub>+Q<sub>C</sub> iletimdeyken −V<sub>in</sub> uygulanır. Yarım köprüde sağ bacak (Q<sub>C</sub>, Q<sub>D</sub>) iki eşit kondansatörle değiştirilir ve primer ±V<sub>in</sub>/2 görür.</figcaption>
+</figure>
+<table>
+<tr><th></th><th>Yarım köprü</th><th>Tam köprü</th></tr>
+<tr><td>Primer gerilimi</td><td class="m">±V<sub>in</sub>/2</td><td class="m">±V<sub>in</sub></td></tr>
+<tr><td>Dönüşüm oranı (CCM)</td><td class="m">V<sub>o</sub> = D V<sub>in</sub>/n</td><td class="m">V<sub>o</sub> = 2D V<sub>in</sub>/n</td></tr>
+<tr><td>FET gerilimi</td><td class="m">V<sub>in</sub></td><td class="m">V<sub>in</sub></td></tr>
+<tr><td>Primer akımı (aynı güçte)</td><td>2 kat</td><td>1 kat</td></tr>
+<tr><td>Parça sayısı</td><td>2 FET + 2 C</td><td>4 FET</td></tr>
+<tr><td>Tipik güç</td><td>100–800 W (LLC'nin tipik yapısı, Not 3)</td><td>500 W – birkaç kW (PSFB, Not 4)</td></tr>
+</table>
+<ul>
+<li><b>DC dengesizlik:</b> sert anahtarlamalı (PWM) tam köprüde iki yarı periyodun volt-saniyesi eşit değilse çekirdek doyar. Gerilim modunda primere seri bir <b>DC blokaj kondansatörü</b> konur; akım modunda ise yarım köprüde kondansatör orta noktası kayabilir, dikkat (tepe akım modu yarım köprüde doğrudan kullanılmaz).</li>
+<li>Her iki köprüde de yüksek taraf FET'ler için bootstrap ya da izole sürücü gerekir (Aşama 6, Not 3).</li>
+<li>Köprülerde FET'lerin C<sub>oss</sub>'u dead-time'da trafo akımıyla şarj/deşarj edilebilir: bu, Not 3 (LLC) ve Not 4 (PSFB) için ZVS'nin temelidir. Sert anahtarlamalı köprüde ise her kenarda <span class="m">½ C<sub>oss</sub>V<sup>2</sup></span> kaybı vardır.</li>
+</ul>
+
+<h2>6. Çekirdek kullanımı ve sekonder doğrultma</h2>
+<p>Trafo boyutunu belirleyen, çekirdek kaybı için izin verilen <b>akı salınımı ΔB</b>'dir (yüksek frekansta B<sub>sat</sub>'tan çok önce kayıp sınırına ulaşılır). Volt-saniye dengesinden:</p>
+<div class="eq">N<sub>p</sub> = \frac{V<sub>in</sub> · t<sub>on</sub>}{ΔB · A<sub>e</sub>}</div>
+<ul>
+<li><b>Forward (tek yönlü):</b> akı 0 ile B<sub>max</sub> arasında salınır (B-H eğrisinin tek çeyreği).</li>
+<li><b>Push-pull, köprüler, aktif clamp:</b> akı −B ile +B arasında salınır; aynı ΔB için çekirdek daha iyi kullanılır. Ayrıca sekonder darbeleri <b>2f<sub>s</sub></b>'de gelir: çıkış filtresi iki kat frekans görür.</li>
+</ul>
+<table>
+<tr><th>Sekonder yapı</th><th>Diyot/SR sayısı</th><th>Doğrultucu gerilim stresi</th><th>Uygun olduğu yer</th></tr>
+<tr><td>Orta uçlu (center tap)</td><td>2</td><td class="m">2 V<sub>s</sub></td><td>Düşük gerilim, yüksek akım (12 V ve altı); akım yolunda tek diyot</td></tr>
+<tr><td>Tam köprü</td><td>4</td><td class="m">V<sub>s</sub></td><td>Yüksek çıkış gerilimi (48 V ve üstü); tek sargı, iki diyot düşümü</td></tr>
+<tr><td>Akım katlayıcı (current doubler)</td><td>2 + 2 indüktör</td><td class="m">V<sub>s</sub></td><td>Çok düşük gerilim, çok yüksek akım (&lt;5 V, &gt;50 A); ripple iptali</td></tr>
+</table>
+
+<h2>7. Karşılaştırma tablosu</h2>
+<table>
+<tr><th>Topoloji</th><th>FET sayısı / stres</th><th>D aralığı</th><th>Çekirdek</th><th>Tipik güç ve kullanım</th></tr>
+<tr><td>Flyback</td><td>1 / V<sub>in</sub>+V<sub>OR</sub>+spike</td><td>Geniş</td><td>Enerji depolar, hava aralıklı</td><td>&lt;150 W; adaptör, yardımcı besleme</td></tr>
+<tr><td>Tek anahtarlı forward</td><td>1 / 2V<sub>in</sub></td><td>&lt;0,5</td><td>Tek yönlü</td><td>50–200 W</td></tr>
+<tr><td>İki anahtarlı forward</td><td>2 / V<sub>in</sub></td><td>&lt;0,5</td><td>Tek yönlü</td><td>200–600 W, 400 V bara</td></tr>
+<tr><td>Aktif clamp forward</td><td>2 / V<sub>in</sub>/(1−D)</td><td>&gt;0,5 olabilir</td><td>İki yönlü</td><td>50–300 W, 48 V tuğla modüller</td></tr>
+<tr><td>Push-pull</td><td>2 / 2V<sub>in</sub></td><td>&lt;0,5 (her FET)</td><td>İki yönlü, orta uçlu primer</td><td>Düşük V<sub>in</sub>, yüksek akım</td></tr>
+<tr><td>Yarım köprü</td><td>2 / V<sub>in</sub></td><td>&lt;0,5 (her FET)</td><td>İki yönlü</td><td>100–800 W; LLC</td></tr>
+<tr><td>Tam köprü</td><td>4 / V<sub>in</sub></td><td>&lt;0,5 (her FET)</td><td>İki yönlü</td><td>&gt;500 W; PSFB, DAB</td></tr>
+</table>
+
+<h2>8. Tasarım örneği: 48 V aktif clamp forward</h2>
+<figure>
+<pre class="sch">
+V -2,0.5 -2,4.5 "V_{in}" alt
+W -2,0.5 3,0.5
+C -1,0.5 -1,4.5 "C_{in}"
+DOT -1,0.5
+DOT -1,4.5
+L 3,0.5 3,2.5
+T 3.25,0.2 "N_{p}" s=12
+W 3.42,0.9 3.42,2.1
+W 3.58,0.9 3.58,2.1
+L 4,2.5 4,0.5 "N_{s}"
+DOT 2.78,0.85
+DOT 4.22,0.85
+DOT 3,2.5
+W 3,2.5 1.2,2.5 c=acc
+C 1.2,2.5 1.2,3.5 "C_{c}" alt c=acc
+SW 1.2,3.5 1.2,4.5 "Q_{c}" alt c=acc
+NMOS 3,3.5 "Q" bd
+W -2,4.5 3,4.5
+DOT 1.2,4.5
+W 4,0.5 6.3,0.5
+W 4,2.5 5,2.5
+NMOS 5,3.5 "SR_{1}" c=blue
+NMOS 6.3,1.5 "SR_{2}" c=blue
+W 6.3,2.5 6.3,4.5
+L 6.3,0.5 8,0.5 "L_{o}"
+C 8,0.5 8,4.5 "C_{o}" alt
+W 8,0.5 9,0.5
+R 9,0.5 9,4.5 "R_{L}"
+W 5,4.5 9,4.5
+DOT 6.3,0.5
+DOT 8,0.5
+DOT 8,4.5
+DOT 6.3,4.5
+W 3.5,2.9 3.5,4.9 c=blue d
+</pre>
+<figcaption><b>Şekil 4.</b> Aktif clamp forward (düşük taraf clamp: Q<sub>c</sub> pratikte P-kanal FET'tir ve toprak referanslı sürülür). Sekonderde basitleştirilmiş senkron doğrultma (mavi; ayrıntılar Not 5).</figcaption>
+</figure>
+<div class="ornek kutu"><b>Gereksinim: V<sub>in</sub> = 36–75 V (telekom 48 V), V<sub>o</sub> = 12 V, I<sub>o</sub> = 8 A (96 W), f<sub>s</sub> = 250 kHz, senkron doğrultma. Denetleyici: UCC2897A sınıfı aktif clamp akım modu PWM.</b>
+<p><b>1. Sarım oranı:</b> 36 V'ta D<sub>max</sub> ≈ 0,65 hedefiyle (SR düşümü 0,1 V) <span class="m">n = 0,65 · 36/12,1 = 1,93</span> → <b>n = 2</b>.</p>
+<table>
+<tr><th>V<sub>in</sub></th><th>D = n(V<sub>o</sub>+0,1)/V<sub>in</sub></th><th>V<sub>c</sub> = V<sub>in</sub>D/(1−D)</th><th>V<sub>DS</sub> = V<sub>in</sub>/(1−D)</th><th>Sekonder gerilimi V<sub>in</sub>/n</th></tr>
+<tr><td>36 V</td><td>0,672</td><td>73,8 V</td><td>110 V</td><td>18 V</td></tr>
+<tr><td>48 V</td><td>0,504</td><td>48,8 V</td><td>97 V</td><td>24 V</td></tr>
+<tr><td>75 V</td><td>0,323</td><td>35,7 V</td><td>111 V</td><td>37,5 V</td></tr>
+</table>
+<p>V<sub>DS</sub> 97–111 V arasında kalıyor (reset sargılı forward'da 75 V girişte 150 V olurdu): <b>150 V ana FET</b>, clamp kondansatörü <b>220 nF / 100 V</b> (en yüksek V<sub>c</sub> = 74 V). Clamp FET'i küçük akım taşır (yalnızca mıknatıslanma + kaçak akımı); 100 V P-kanal yeterli.</p>
+<p><b>2. Trafo:</b> volt-saniye <span class="m">V<sub>in</sub> D / f<sub>s</sub> = n(V<sub>o</sub>+0,1)/f<sub>s</sub> = 96,8 V·µs</span>, giriş geriliminden bağımsız. EFD25 (A<sub>e</sub> ≈ 58 mm²) ve N<sub>p</sub> = 8 ile <span class="m">ΔB = 96,8 µ/(8 · 58 mm²) = 0,21 T</span> tepeden tepeye (aktif clamp'te ≈ ±0,1 T): 250 kHz için makul çekirdek kaybı. <b>N<sub>p</sub> = 8, N<sub>s</sub> = 4</b>, hava aralığı yok. L<sub>m</sub> ≈ 100–150 µH → mıknatıslanma akımı ≈ 0,8 A tepeden tepeye.</p>
+<p><b>3. Clamp kondansatörü kontrolü:</b> C<sub>c</sub> ile L<sub>m</sub>'nin rezonansı kesim süresine göre yavaş olmalı (V<sub>c</sub> düz kalsın): L<sub>m</sub> = 120 µH, C<sub>c</sub> = 220 nF → <span class="m">f<sub>r</sub> = 31 kHz</span>, yarım periyot 16 µs ≫ en uzun kesim süresi 2,7 µs. ✔</p>
+<p><b>4. Çıkış indüktörü:</b> buck gibi, en kötü nokta en yüksek giriş (75 V, D = 0,323). r ≈ 0,4 hedefiyle:</p>
+<div class="eq">L<sub>o</sub> = \frac{V<sub>o</sub>(1 − D)}{Δi f<sub>s</sub>} = \frac{12 · 0,677}{3,2 A · 250 kHz} = 10,2 µH &nbsp;→&nbsp; <b>10 µH</b>, I<sub>sat</sub> ≥ 12 A</div>
+<p>Δi = 3,25 A (75 V) / 1,57 A (36 V); tepe akım 9,6 A.</p>
+<p><b>5. Akımlar:</b> primer RMS ≈ <span class="m">(I<sub>o</sub>/n)\sqrt{D}</span> = 3,3 A (36 V); SR<sub>1</sub> (ileri) RMS = <span class="m">I<sub>o</sub>\sqrt{D}</span> = 6,6 A (36 V); SR<sub>2</sub> (serbest dolaşım) RMS = <span class="m">I<sub>o</sub>\sqrt{1 − D}</span> = 6,6 A (75 V). SR'lerin gerilim stresi: SR<sub>2</sub> iletim aralığında V<sub>in</sub>/n (en çok 37,5 V), SR<sub>1</sub> kesimde V<sub>c</sub>/n (en çok 37 V) → ringing payıyla <b>60–80 V SR FET'leri</b>.</p>
+<p><b>6. Çıkış kondansatörü:</b> <span class="m">I<sub>Co,rms</sub> = 3,25/(2\sqrt{3}) = 0,94 A</span> — flyback'e göre çok küçük. 4 × 22 µF / 25 V X7R (12 V'ta ≈ 40 µF etkin) ile kapasitif ripple <span class="m">3,25/(8 · 40 µF · 250 kHz) ≈ 41 mV</span>; yük basamağı için ek polimer.</p>
+<p><b>7. Geri besleme:</b> 48 V telekom girişinde SELV–SELV fonksiyonel/temel izolasyon yeterli olabilir; yine de primer kontrollü yapıda TL431 + opto (Not 1, Bölüm 5) ya da dijital izolatörlü bir hata yükselteci kullanılır.</p>
+</div>
+
+<h2>9. Küçük örnek: izole gate sürücü beslemesi</h2>
+<div class="ornek kutu"><b>P12'deki izole gate sürücüleri için 5 V'tan +15 V / −4 V izole besleme (≈ 1–2 W)</b>
+<p>Bu iş için tam kontrollü bir dönüştürücü gerekmez. <b>SN6505B</b> gibi bir trafo sürücüsü, orta uçlu bir primeri sabit %50 duty ile push-pull sürer; sekonder orta uçlu Schottky doğrultma ile ≈ <span class="m">V<sub>in</sub> · N<sub>s</sub>/N<sub>p</sub> − V<sub>F</sub></span> verir. ≈ 19–20 V toplam için ≈ 1:4,2 oranlı bir trafo seçilir; çıkış bir zener (ya da iki LDO) ile <b>+15 V / −4 V</b>'a bölünür (sürücünün COM'u orta noktaya bağlanır).</p>
+<p><b>Volt-zaman (Vt) kontrolü:</b> her yarım periyotta primere <span class="m">V<sub>in</sub> · T<sub>s</sub>/2</span> uygulanır. 420 kHz'te 5 V için ≈ 6 V·µs; trafonun Vt değeri, en düşük anahtarlama frekansında ve en yüksek girişte de doymaması için bunun belirgin üstünde olmalıdır (datasheet'teki önerilen trafo listesini kullanın). Regülasyonsuz olduğu için yük değişiminde çıkış birkaç volt kayar; sürücünün UVLO eşiklerini buna göre kontrol edin.</p>
+<p><b>İzolasyon:</b> trafonun izolasyon sınıfı ve sargılar arası kapasitesi (C<sub>io</sub>) önemlidir. Yüksek dv/dt'li (SiC/GaN) köprülerde düşük C<sub>io</sub> (birkaç pF) ortak mod akımını küçültür (Aşama 6, Not 3).</p>
+</div>
+
+<div class="kutu uyari"><b>Sık yapılan hatalar</b>
+<ul>
+<li>Tek anahtarlı forward'da D'yi 0,5'in üstüne çıkarabilen bir denetleyici kullanmak: çekirdek resetlenmez, birkaç periyotta doyar ve FET yanar. Denetleyicinin D<sub>max</sub> sınırını kontrol edin.</li>
+<li>Push-pull'u gerilim modunda ve hava aralıksız çekirdekle sürmek: akı kayması laboratuvarda ancak çekirdek ısınınca fark edilir.</li>
+<li>Köprü topolojilerinde dead-time'ı ihmal etmek: kısa dead-time bacakta çapraz iletim (shoot-through), uzun dead-time body diyot iletimi ve duty kaybı demektir.</li>
+<li>Orta uçlu sekonderde iki yarının kaçak endüktansını dengesiz sarmak: SR'ler farklı ringing ve akım paylaşımı görür.</li>
+<li>Trafoyu yalnızca B<sub>sat</sub>'a göre boyutlandırmak. 100 kHz üstünde sınır çekirdek kaybıdır (Aşama 5).</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>10. Alıştırmalar</h2>
+<ol>
+<li>Bölüm 8'deki gereksinimi reset sargılı tek anahtarlı forward ile tasarlayın (D<sub>max</sub> = 0,45). n, V<sub>DS,max</sub> ve sekonder SR stresi ne olur? Aktif clamp ile karşılaştırın.</li>
+<li>Aynı 96 W çıkış için yarım köprü (V<sub>in</sub> = 48 V sabit, D = 0,4) tasarlarsanız n ve primer RMS akımı nedir?</li>
+<li>Aktif clamp forward'da V<sub>DS</sub>'nin en küçük olduğu V<sub>in</sub> değerini türetin (İpucu: D = nV<sub>o</sub>/V<sub>in</sub> yerine konursa <span class="m">V<sub>DS</sub> = V<sub>in</sub><sup>2</sup>/(V<sub>in</sub> − n V<sub>o</sub>)</span>; Bölüm 8 tablosuyla karşılaştırın).</li>
+<li>Bir push-pull'da iki FET'in R<sub>DS(on)</sub> değerleri %20 farklıysa çekirdekte biriken DC akımı yaklaşık olarak nasıl hesaplarsınız? Tepe akım modunun bunu neden düzelttiğini açıklayın.</li>
+<li>LTspice'ta reset sargılı forward kurup N<sub>r</sub>/N<sub>p</sub> = 1 ve 0,7 için v<sub>DS</sub> ve D<sub>max</sub>'ı karşılaştırın.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">KİTAP</span> <b>Erickson &amp; Maksimović</b>, Bölüm 6: izole topolojiler, reset ve çekirdek kullanımı; tüm türetmeler tek çerçevede.</li>
+<li><span class="tur k">KİTAP</span> <b>Abraham Pressman — <i>Switching Power Supply Design</i></b>: forward, push-pull ve köprülerin klasik tasarım prosedürleri; akı kayması ve trafo hesapları.</li>
+<li><span class="tur k">KİTAP</span> <b>Keith Billings &amp; Taylor Morey — <i>Switchmode Power Supply Handbook</i></b>: pratik, atölye odaklı; manyetik ve snubber bölümleri.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>UCC2897A</i> datasheet tasarım bölümü</b> ve TI'nin aktif clamp forward tasarım seminerleri: clamp kondansatörü, volt-saniye sınırı ve ZVS.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>SN6505</i> datasheet</b>: trafo sürücüsü, Vt hesabı ve önerilen trafolar.</li>
+<li><span class="tur d">DERS</span> <b>Coursera / CU Boulder — <i>Converter Circuits</i></b>: izole dönüştürücüler ve trafo modeli.</li>
+</ul>
+</div>
+
+</body></html>

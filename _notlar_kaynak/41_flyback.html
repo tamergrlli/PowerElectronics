@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/04_İzole_Dönüştürücüler/01_Flyback/Flyback.pdf">
+<meta name="footer" content="Aşama 4 — İzole Dönüştürücüler">
+<title>Flyback Dönüştürücü</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 4 · İzole Dönüştürücüler · Not 1</div>
+  <h1>Flyback Dönüştürücü</h1>
+  <p class="ozet">150 W altındaki izole güç kaynaklarının neredeyse tamamı flyback'tir: telefon şarj cihazları, yardımcı (auxiliary) beslemeler, PLC ve endüstriyel modüller. Not; çalışma prensibini, CCM/DCM/QR modlarını, kaçak endüktans ve RCD clamp'i, TL431 + optokuplör geri beslemesini ve şebeke giriş katını anlatır. İki gerçekçi tasarımla biter: P6 (18–36 V → 12 V / 2,5 A) ve P7 (85–265 VAC → 12 V / 20 W).</p>
+  <div class="bilgi">Ön koşul: Aşama 1 Not 1–4 (özellikle buck-boost) · İlgili: Aşama 5 (trafo tasarımı), Aşama 7 (EMI), Konu 09 (yüksek gerilim güvenliği) · Kullanıldığı projeler: P6, P7</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Buck-boost'tan flyback'e</li>
+  <li>Dalga şekilleri ve gerilim stresleri</li>
+  <li>CCM, DCM ve quasi-resonant (QR)</li>
+  <li>Kaçak endüktans ve RCD clamp</li>
+  <li>Geri besleme: TL431 + optokuplör</li>
+  <li>Şebeke giriş katı ve boşta güç</li>
+  <li>Tasarım örneği 1: P6 (18–36 V → 12 V)</li>
+  <li>Tasarım örneği 2: P7 (şebeke → 12 V / 20 W)</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Buck-boost'tan flyback'e</h2>
+<p>Aşama 1'deki buck-boost'ta enerji, anahtar iletimdeyken indüktörde depolanır ve anahtar kesimdeyken yüke aktarılır. İndüktöre ikinci bir sargı eklenip enerji kesim aralığında bu sargıdan alınırsa giriş ile çıkış arasında galvanik bağ kalmaz: bu devre <b>flyback</b>'tir. Flyback'teki “trafo” aslında <b>bağlaşık (coupled) indüktördür</b>: iki sargı aynı anda akım taşımaz, enerji çekirdeğin hava aralığında depolanır.</p>
+<figure>
+<pre class="sch">
+V -2,0.5 -2,4.5 "V_{in}" alt
+W -2,0.5 3,0.5
+C -1,0.5 -1,4.5 "C_{in}"
+DOT -1,0.5
+DOT -1,4.5
+R 0.3,2.5 0.3,0.5 "R_{cl}" alt c=acc
+C 1.3,2.5 1.3,0.5 "C_{cl}" c=acc
+W 0.3,2.5 1.3,2.5 c=acc
+DOT 0.3,0.5
+DOT 1.3,0.5
+D 3,2.5 1.3,2.5 "D_{cl}" alt c=acc
+L 3,0.5 3,2.5
+T 3.25,0.2 "N_{p}" s=12
+W 3.42,0.9 3.42,2.1
+W 3.58,0.9 3.58,2.1
+L 4,2.5 4,0.5 "N_{s}"
+DOT 2.78,0.85
+DOT 4.22,2.15
+DOT 3,2.5
+NMOS 3,3.5 "Q" bd
+T 1.85,3.5 "PWM" s=11 c=gray a=end
+W -2,4.5 3,4.5
+D 4,0.5 6,0.5 "D_{o}"
+C 6,0.5 6,2.5 "C_{o}"
+W 6,0.5 7.5,0.5
+R 7.5,0.5 7.5,2.5 "R_{L}"
+W 4,2.5 7.5,2.5
+DOT 6,0.5
+DOT 6,2.5
+W 3.5,0.35 3.5,-0.2 c=blue d
+T 3.5,-0.45 "izolasyon" s=11 c=blue
+</pre>
+<figcaption><b>Şekil 1.</b> Flyback güç katı ve RCD clamp (kırmızı). Nokta (•) işaretleri ters yönde: Q iletimdeyken sekonderdeki gerilim D<sub>o</sub>'yu ters kutuplar, sekonder akım taşımaz.</figcaption>
+</figure>
+<p>Sarım oranını <span class="m">n = N<sub>p</sub>/N<sub>s</sub></span> ile gösterelim. Mıknatıslanma endüktansı L<sub>m</sub> üzerine volt-saniye dengesi (Aşama 1, Not 1) uygulanırsa, CCM'de:</p>
+<div class="eq">V<sub>in</sub> · D = n(V<sub>o</sub> + V<sub>F</sub>) · (1 − D) &nbsp;&nbsp;⟹&nbsp;&nbsp; \frac{V<sub>o</sub>}{V<sub>in</sub>} = \frac{1}{n} · \frac{D}{1 − D}</div>
+<p><span class="m">V<sub>OR</sub> = n(V<sub>o</sub> + V<sub>F</sub>)</span> değerine <b>yansıyan çıkış gerilimi</b> (reflected output voltage) denir: Q kesimdeyken primerde görülen gerilimdir. Flyback tasarımının ilk ve en önemli kararı V<sub>OR</sub>'u (dolayısıyla n'yi) seçmektir; çünkü hem en büyük duty'yi hem de FET ve diyot gerilim streslerini belirler.</p>
+
+<h2>2. Dalga şekilleri ve gerilim stresleri</h2>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,2],"y":[-0.3,7],"xlabel":"","ylabel":"akım (A)","h":150,
+ "curves":[{"pts":[[0,0],[0,3.14],[0.455,5.19],[0.455,0],[1,0],[1,3.14],[1.455,5.19],[1.455,0],[2,0]],"label":"i_{p} (primer)"},
+           {"pts":[[0,0],[0.455,0],[0.455,6.23],[1,3.77],[1,0],[1.455,0],[1.455,6.23],[2,3.77],[2,0]],"label":"i_{s} (sekonder)","dash":"6 4"}],"legend":"tr"}
+</pre>
+<pre class="plot">
+{"type":"xy","x":[0,2],"y":[-5,60],"xlabel":"t / T_{s}","ylabel":"v_{DS} (V)","h":140,
+ "curves":[{"pts":[[0,0],[0.455,0],[0.457,53],[0.48,53],[0.49,36],[0.5,31],[0.51,34],[0.53,33],[1,33],[1.001,0],[1.455,0],[1.457,53],[1.48,53],[1.49,36],[1.5,31],[1.51,34],[1.53,33],[2,33],[2.001,0]],"color":"#c0392b"}],
+ "marks":[{"hline":18,"color":"#999"},{"text":"V_{in} = 18 V","x":0.05,"y":21,"a":"start"},{"text":"V_{in} + V_{OR} = 33 V","x":0.62,"y":38,"a":"start"},{"text":"clamp: V_{in} + V_{cl} = 53 V","x":0.5,"y":56,"a":"start","color":"#c0392b"}],"legend":"none"}
+</pre>
+<figcaption><b>Şekil 2.</b> P6 tasarımının (Bölüm 7) 18 V girişte tam yükteki dalga şekilleri (CCM, D = 0,455). Primer akımı Q kesildiğinde sekondere “devredilir” (n = 1,2 katıyla). Kesim anındaki sivri uç kaçak endüktanstan gelir ve clamp tarafından sınırlanır.</figcaption>
+</figure>
+<table>
+<tr><th>Büyüklük</th><th>İfade</th><th>Not</th></tr>
+<tr><td>FET gerilimi</td><td class="m">V<sub>in,max</sub> + V<sub>OR</sub> + V<sub>spike</sub></td><td>Spike'ı clamp sınırlar; V<sub>OR</sub> büyüdükçe FET stresi artar</td></tr>
+<tr><td>Çıkış diyotu gerilimi</td><td class="m">V<sub>o</sub> + V<sub>in,max</sub>/n</td><td>Artı ringing (kaçak L + diyot kapasitesi); RC snubber gerekebilir</td></tr>
+<tr><td>En büyük duty</td><td class="m">D<sub>max</sub> = V<sub>OR</sub>/(V<sub>in,min</sub> + V<sub>OR</sub>)</td><td>V<sub>OR</sub> büyüdükçe D<sub>max</sub> büyür, primer RMS akımı düşer</td></tr>
+<tr><td>Sekonder tepe akımı</td><td class="m">n · I<sub>p,pk</sub></td><td>Çıkış kondansatörü bu darbeli akımı süzer: I<sub>Co,rms</sub> büyüktür</td></tr>
+</table>
+<div class="kutu not"><b>V<sub>OR</sub> seçimi bir takastır</b>
+Büyük V<sub>OR</sub> (büyük n): D büyür, primer akımı daha az “sivri” olur (düşük RMS), diyot stresi düşer; ama FET gerilim stresi ve clamp kaybı artar. Pratik başlangıç noktaları: düşük gerilim girişlerinde <b>D<sub>max</sub> ≈ 0,45</b>; evrensel şebeke girişinde 650 V FET ile <b>V<sub>OR</sub> ≈ 80–110 V</b>, 800 V FET ile 120–150 V.</div>
+
+<h2>3. CCM, DCM ve quasi-resonant (QR)</h2>
+<p>Flyback'te mod, L<sub>m</sub> seçimiyle belirlenir. Hafif yükte her flyback DCM'e girer; asıl soru <b>tam yükte en düşük girişte</b> hangi modda olduğudur.</p>
+<table>
+<tr><th></th><th>CCM</th><th>DCM</th><th>QR (sınır modu + vadi anahtarlama)</th></tr>
+<tr><td>L<sub>m</sub></td><td>Büyük</td><td>Küçük</td><td>Sınırda; frekans değişken</td></tr>
+<tr><td>Tepe / RMS akım</td><td>Düşük</td><td>Yüksek</td><td>Orta</td></tr>
+<tr><td>Çıkış diyotu</td><td>Ters toparlanma kaybı var (Schottky/SR şart)</td><td>Akım sıfırdayken keser: toparlanma yok</td><td>Aynı DCM gibi</td></tr>
+<tr><td>FET açılma kaybı</td><td><span class="m">½ C<sub>oss</sub>(V<sub>in</sub>+V<sub>OR</sub>)<sup>2</sup></span> + örtüşme</td><td>Ringing'in rastgele noktasında</td><td>Vadide: <span class="m">½ C<sub>oss</sub>(V<sub>in</sub>−V<sub>OR</sub>)<sup>2</sup></span></td></tr>
+<tr><td>Kontrol</td><td>RHPZ var; bant genişliği sınırlı, D &gt; 0,5'te eğim kompanzasyonu</td><td>Tek kutup, RHPZ yok: kolay</td><td>DCM'e benzer</td></tr>
+<tr><td>Tipik kullanım</td><td>Düşük gerilim, yüksek akım (P6)</td><td>Küçük güç, basit entegreler</td><td>Şebeke adaptörleri (P7)</td></tr>
+</table>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,1.5],"y":[-5,60],"xlabel":"t / T_{s}","ylabel":"v_{DS} (V)","h":150,
+ "curves":[{"expr":"0 if x<0.3 else (33 if x<0.62 else (18+15*cos(2*pi*(x-0.62)/0.16) if x<1.0 else (0 if x<1.3 else 33)))","color":"#1f5fa8","label":"DCM: ringing, rastgele noktada açılma"}],
+ "marks":[{"hline":18,"color":"#999"},{"text":"V_{in}","x":0.02,"y":21,"a":"start"},{"dot":[0.70,3],"color":"#c0392b"},{"text":"1. vadi: QR burada açar","x":0.72,"y":-1,"a":"start","color":"#c0392b"},{"text":"sekonder akımı biter","x":0.6,"y":38,"a":"end","color":"#444"}],"legend":"tr"}
+</pre>
+<figcaption><b>Şekil 3.</b> Sekonder akımı sıfıra indikten sonra L<sub>m</sub> ile C<sub>oss</sub> rezonansa girer ve v<sub>DS</sub>, V<sub>in</sub> etrafında ±V<sub>OR</sub> genliğinde salınır. QR denetleyici FET'i bu salınımın <b>vadisinde</b> açar. V<sub>OR</sub> &gt; V<sub>in</sub> ise vadi sıfıra iner: sıfır gerilimde anahtarlama (ZVS).</figcaption>
+</figure>
+<ul>
+<li><b>CCM–DCM sınırı:</b> tam yükte V<sub>in,min</sub>'de sınır modda olmak için <span class="m">L<sub>m,BCM</sub> = (V<sub>in,min</sub> D<sub>max</sub>)<sup>2</sup> / (2 P<sub>in</sub> f<sub>s</sub>)</span>. Bundan büyük L<sub>m</sub> CCM verir.</li>
+<li><b>QR'de frekans</b> yük ve girişle değişir: yüksek girişte ve hafif yükte frekans çok yükselir. Denetleyiciler bunu <b>vadi atlama</b> (2., 3. ... vadide açma) ve <b>frekans katlanması</b> (foldback) ile sınırlar.</li>
+<li><b>CCM'de RHPZ:</b> <span class="m">f<sub>RHPZ</sub> = \frac{R<sub>L</sub>(1 − D)<sup>2</sup> n<sup>2</sup>}{2π D L<sub>m</sub>}</span>. Kesim frekansı bunun en az 3–5 kat altında seçilir (Aşama 3).</li>
+</ul>
+
+<h2>4. Kaçak endüktans ve RCD clamp</h2>
+<p>Sargılar arasındaki bağlaşma mükemmel değildir: primer akımının bir kısmı sekondere bağlı olmayan bir akı yolu üzerinden döner. Bu, primere seri bir <b>kaçak endüktans</b> (L<sub>lk</sub>) olarak modellenir. Q kesildiğinde L<sub>lk</sub>'deki akım sekondere aktarılamaz; drain'i yukarı fırlatır. Bu enerji bir clamp'te harcanmazsa FET çığ (avalanche) bölgesine girer.</p>
+<p>RCD clamp'te D<sub>cl</sub> drain'i C<sub>cl</sub>'ye bağlar; C<sub>cl</sub> yaklaşık sabit bir V<sub>cl</sub> gerilimine şarj olur ve R<sub>cl</sub> bu enerjiyi ısıya çevirir. Kaçak endüktans akımı, üzerindeki <span class="m">V<sub>cl</sub> − V<sub>OR</sub></span> gerilimiyle sıfıra iner; bu sürede clamp, mıknatıslanma enerjisinden de bir pay alır:</p>
+<div class="eq">P<sub>cl</sub> = \frac{1}{2} L<sub>lk</sub> I<sub>p,pk</sub><sup>2</sup> f<sub>s</sub> · \frac{V<sub>cl</sub>}{V<sub>cl</sub> − V<sub>OR</sub>} &nbsp;&nbsp;&nbsp; R<sub>cl</sub> = \frac{V<sub>cl</sub><sup>2</sup>}{P<sub>cl</sub>} &nbsp;&nbsp;&nbsp; C<sub>cl</sub> ≥ \frac{V<sub>cl</sub>}{R<sub>cl</sub> f<sub>s</sub> ΔV<sub>cl</sub>}</div>
+<ul>
+<li><b>V<sub>cl</sub> ≈ 1,5–2,5 × V<sub>OR</sub></b> seçilir. V<sub>cl</sub> V<sub>OR</sub>'a yaklaştıkça son çarpan patlar ve clamp, çıkışa gidecek enerjiyi yer.</li>
+<li><b>Clamp kaybını en çok L<sub>lk</sub> belirler.</b> Sandviç (interleaved) sarım (P/2 – S – P/2) kaçağı tipik olarak yarıya indirir. L<sub>lk</sub> ölçümü: sekonder kısa devreyken primerden LCR metreyle ölçülen endüktans.</li>
+<li>D<sub>cl</sub> hızlı (ultrafast) olmalı; yavaş diyot ters toparlanırken C<sub>cl</sub>'yi drain'e geri boşaltır. Alternatifler: R yerine <b>TVS/zener clamp</b> (hafif yükte daha verimli, V<sub>cl</sub> sabit) veya <b>aktif clamp</b> (enerjiyi geri kazanır, ZVS sağlar; Not 2).</li>
+<li>Clamp'in kendisi de bir hot loop'tur: C<sub>cl</sub> – D<sub>cl</sub> – FET drain döngüsünü kısa tutun (Aşama 3, Not 4).</li>
+</ul>
+
+<h2>5. Geri besleme: TL431 + optokuplör</h2>
+<p>Çıkış gerilimi sekonder tarafta ölçülür ama PWM denetleyici primer taraftadır. Bilgi izolasyon bariyerini geçmelidir. Klasik çözüm: sekonderde hata yükselteci + referans olarak <b>TL431</b>, bariyeri geçmek için <b>optokuplör</b> (PC817, TCMT1107, FOD817 vb.).</p>
+<figure>
+<pre class="sch">
+PORT 0,0 "V_{o}"
+W 0,0 3,0
+R 0,0 0,1.8 "R_{1}" alt
+DOT 0,1.8
+R 0,1.8 0,3.6 "R_{2}" alt
+W 0,1.8 1.4,1.8 1.4,3.3 2.4,3.3
+T 2.3,3.05 "REF" s=10 a=end c=gray
+R 3,0 3,1.2 "R_{LED}"
+D 3,1.2 3,2.5 c=blue
+W 3,1.2 4.2,1.2
+R 4.2,1.2 4.2,2.5 "R_{bias}"
+W 4.2,2.5 3,2.5
+DOT 3,1.2
+DOT 3,2.5
+Z 1.4,2.5 3,2.5 "R_{z}+C_{z}" c=gray
+DOT 1.4,2.5
+W 3,2.5 3,2.8
+B 2.4,2.8 3.6,3.8 "TL431"
+W 3,3.8 3,4.4
+W 0,3.6 0,4.4 3,4.4
+G 1.5,4.4
+A 4.5,2.3 5.8,2.3 c=blue d
+W 5.2,-0.4 5.2,4.6 c=blue d
+T 5.2,4.9 "izolasyon" s=11 c=blue
+NPN 6.8,2.3 "opto"
+W 6.8,1.3 6.8,0.6
+PORT 6.8,0.6 "COMP"
+W 6.8,3.3 6.8,3.6
+G 6.8,3.6
+</pre>
+<figcaption><b>Şekil 4.</b> TL431 + optokuplör geri beslemesi. R<sub>bias</sub> (≈1 kΩ) TL431'in en az 1 mA çalışma akımını LED'den bağımsız sağlar. Primerde opto transistörü denetleyicinin COMP pinini aşağı çeker (UC384x ailesinde iç hata yükselteci devre dışı bırakılır: FB → GND).</figcaption>
+</figure>
+<ul>
+<li><b>Ayar:</b> <span class="m">V<sub>o</sub> = 2,495 V · (1 + R<sub>1</sub>/R<sub>2</sub>)</span>. 12 V için R<sub>1</sub> = 38,3 kΩ, R<sub>2</sub> = 10 kΩ → 12,05 V.</li>
+<li><b>R<sub>LED</sub> üst sınırı:</b> en kötü durumda (en düşük CTR, yaşlanma) opto, COMP'un kaynak akımını çekebilmelidir: <span class="m">R<sub>LED</sub> ≤ \frac{V<sub>o</sub> − V<sub>F,LED</sub> − 2,5 V}{I<sub>COMP</sub>/CTR<sub>min</sub> + I<sub>bias</sub>}</span>. Fazla büyük R<sub>LED</sub>: yükte regülasyon kaybı.</li>
+<li><b>Orta bant kazancı</b> <span class="m">≈ CTR · R<sub>pull-up</sub> / R<sub>LED</sub></span> ve “hızlı yol” (fast lane): LED akımı doğrudan V<sub>o</sub>'dan geldiği için C<sub>z</sub> ne olursa olsun bu kazanç vardır. Optonun kendi kutbu (birkaç kHz – 10 kHz) bant genişliğini sınırlar. Ayrıntılı kompanzasyon Aşama 3'te.</li>
+<li><b>Alternatifler:</b> primer taraftan algılama (PSR: yardımcı sargının yansıyan gerilimini okur, opto yok; regülasyon ±%3–5), sekonder taraf kontrollü entegreler (bariyeri manyetik/kapasitif bağlaşımla geçer).</li>
+</ul>
+
+<h2>6. Şebeke giriş katı ve boşta güç</h2>
+<figure>
+<pre class="sch">
+PORT 0,0 "L"
+PORT 0,3 "N"
+Z 0.3,0 1.6,0 "F"
+W 0,0 0.3,0
+Z 1.5,0 3,0 "NTC"
+W 3,0 3.5,0
+Z 3.5,0 3.5,3 "MOV" alt c=gray
+W 0,3 3.5,3
+DOT 3.5,0
+DOT 3.5,3
+B 4.3,-0.4 5.9,3.4 "EMI|filtresi|(X, CMC, Y)"
+W 3.5,0 4.3,0
+W 3.5,3 4.3,3
+B 6.7,0.3 7.9,2.7 "köprü"
+W 5.9,0 6.4,0 6.4,1 6.7,1
+W 5.9,3 6.4,3 6.4,2 6.7,2
+W 7.9,1 9,1
+W 7.9,2 8.5,2 8.5,3 9,3
+CP 9,1 9,3 "C_{bulk}"
+W 9,1 10,1
+W 9,3 10,3
+PORT 10,1 "+HV"
+PORT 10,3 "−HV"
+</pre>
+<figcaption><b>Şekil 5.</b> Şebeke giriş katı. Sigorta her şeyden önce gelir. NTC açılış (inrush) akımını sınırlar; MOV şebeke darbelerini (surge) kırpar. EMI filtresi Aşama 7'de.</figcaption>
+</figure>
+<p><b>Bulk kondansatörü</b> iki şebeke tepesi arasında yükü taşır. En düşük şebekede (85 VAC, 47 Hz) vadinin V<sub>min</sub>'in altına inmemesi için:</p>
+<div class="eq">C<sub>bulk</sub> ≥ \frac{2 P<sub>in</sub> (\frac{1}{2 f<sub>L</sub>} − t<sub>c</sub>)}{V<sub>pk</sub><sup>2</sup> − V<sub>min</sub><sup>2</sup>}, &nbsp;&nbsp; t<sub>c</sub> = \frac{arccos(V<sub>min</sub>/V<sub>pk</sub>)}{2π f<sub>L</sub>}</div>
+<p>t<sub>c</sub>, köprünün iletim süresidir. Pratik kural: evrensel girişte <b>2–3 µF/W</b>, yalnızca 230 VAC girişte <b>~1 µF/W</b>.</p>
+<ul>
+<li><b>Başlangıç (start-up):</b> denetleyici ilk anda HV düğümünden (yüksek değerli direnç ya da entegre içindeki HV akım kaynağıyla) beslenir; çalıştıktan sonra <b>yardımcı (bias) sargı</b> devralır.</li>
+<li><b>Boşta güç:</b> ABD DoE Level VI (≤ 49 W adaptörler için ≤ 0,1 W) ve AB CoC Tier 2 (≤ 75 mW) sınırları vardır. Kaynakları: start-up direnci (HV start-up'lı entegre kullanın), X kondansatörü boşaltma direnci (X-cap discharge özellikli entegre), TL431 + opto bias akımı, clamp ve anahtarlama kayıpları. Çözüm: hafif yükte <b>burst modu</b> (birkaç darbe, uzun boşluk).</li>
+<li><b>Güvenlik:</b> primer ile sekonder arasında <b>güçlendirilmiş izolasyon</b> gerekir: trafoda üç kat izoleli tel (TIW) ya da kenar boşluğu bandı (margin tape), kartta 6–8 mm creepage ve bariyer altında yarık (slot). Y kondansatörü (Y1/Y2 sınıfı) ortak mod gürültüsünü primere döndürür. Bu konular Konu 09 ve Aşama 2, Not 2'de.</li>
+</ul>
+
+<h2>7. Tasarım örneği 1: P6 (18–36 V → 12 V / 2,5 A)</h2>
+<div class="ornek kutu"><b>Gereksinim: V<sub>in</sub> = 18–36 V, V<sub>o</sub> = 12 V, I<sub>o</sub> = 2,5 A (30 W), f<sub>s</sub> = 200 kHz, η ≈ %88 → P<sub>in</sub> = 34,1 W. Denetleyici: UCC28C43 (UC3843'ün CMOS sürümü; akım modu, D<sub>max</sub> ≈ %100, akım algılama eşiği ≈ 1 V)</b>
+<p><b>1. Sarım oranı:</b> 18 V'ta D<sub>max</sub> ≈ 0,45 hedefiyle <span class="m">V<sub>OR</sub> = 18 · 0,45/0,55 = 14,7 V</span>. Diyot düşümü 0,5 V ile <span class="m">n = 14,7/12,5 = 1,18</span> → <b>n = 1,2</b> (12:10 sarım). Böylece V<sub>OR</sub> = 15 V; D = 0,455 (18 V), 0,385 (24 V), 0,294 (36 V).</p>
+<p><b>2. Stresler:</b> FET: <span class="m">36 + 15 = 51 V</span> + spike → <b>100 V FET</b>. Diyot: <span class="m">12 + 36/1,2 = 42 V</span> + ringing → <b>100 V Schottky</b> (ya da SR, Not 5).</p>
+<p><b>3. L<sub>m</sub> (CCM):</b> 18 V'ta giriş akımı 1,89 A, iletimdeki ortalama primer akımı <span class="m">1,89/0,455 = 4,17 A</span>. Ripple oranı r = 0,5 ile Δi = 2,08 A:</p>
+<div class="eq">L<sub>m</sub> = \frac{V<sub>in</sub> D}{Δi f<sub>s</sub>} = \frac{18 · 0,455}{2,08 · 200 kHz} = 19,6 µH &nbsp;→&nbsp; <b>20 µH</b></div>
+<table>
+<tr><th>V<sub>in</sub></th><th>D</th><th>Δi<sub>p</sub></th><th>I<sub>p,pk</sub></th><th>I<sub>p,rms</sub></th><th>I<sub>s,pk</sub></th><th>I<sub>s,rms</sub></th><th>I<sub>Co,rms</sub></th></tr>
+<tr><td>18 V</td><td>0,455</td><td>2,05 A</td><td>5,19 A</td><td>2,84 A</td><td>6,23 A</td><td>3,43 A</td><td>2,34 A</td></tr>
+<tr><td>36 V</td><td>0,294</td><td>2,65 A</td><td>4,54 A</td><td>1,80 A</td><td>5,45 A</td><td>3,07 A</td><td>1,79 A</td></tr>
+</table>
+<p><b>4. Çekirdek:</b> EFD25/13/9 (A<sub>e</sub> ≈ 58 mm², N87/3C95 benzeri ferrit). Akım sınırı ~6 A'de B<sub>max</sub> ≤ 0,25 T için <span class="m">N<sub>p</sub> ≥ L<sub>m</sub> I<sub>pk</sub>/(B<sub>max</sub> A<sub>e</sub>) = 8,3</span>. Bakır doldurma ve kaçak dengesiyle <b>N<sub>p</sub> = 12, N<sub>s</sub> = 10</b>: 6 A'de B = 0,17 T. Gerekli <span class="m">A<sub>L</sub> = 20 µH/144 = 139 nH</span>; yaklaşık toplam hava aralığı <span class="m">l<sub>g</sub> ≈ µ<sub>0</sub> N<sub>p</sub><sup>2</sup> A<sub>e</sub>/L<sub>m</sub> ≈ 0,52 mm</span> (saçaklanma ile biraz daha büyük; üreticinin A<sub>L</sub> tablosundan seçin). Sargı: P/2 – S – P/2 sandviç; yardımcı sargı 10 tur (≈ 12 V, VDD için).</p>
+<p><b>5. Clamp:</b> L<sub>lk</sub> ≈ %1 L<sub>m</sub> = 200 nH (sandviç sarımla), V<sub>cl</sub> = 35 V seçilirse drain tepe değeri <span class="m">36 + 35 = 71 V</span> (100 V FET için %71):</p>
+<div class="eq">P<sub>cl</sub> = ½ · 200 nH · 5,19<sup>2</sup> · 200 kHz · \frac{35}{35 − 15} = 0,94 W, &nbsp; R<sub>cl</sub> = 35<sup>2</sup>/0,94 ≈ 1,3 kΩ (2 W), &nbsp; C<sub>cl</sub> ≈ 47 nF</div>
+<p>Sarım özensiz yapılıp L<sub>lk</sub> %2'ye çıkarsa kayıp 1,9 W olur: çıkış gücünün %6'sı! Kaçak endüktansı mutlaka ölçün.</p>
+<p><b>6. Akım algılama:</b> akım sınırı ≈ 6,2 A'de, 1 V eşikle <span class="m">R<sub>cs</sub> = 0,15 Ω</span>. Kaybı <span class="m">2,84<sup>2</sup> · 0,15 = 1,2 W</span>: UC384x ailesinin 1 V eşiği düşük gerilimli flyback'te pahalıdır. Seçenekler: 2 × 0,3 Ω/1 W paralel, eşiği 0,25–0,5 V olan bir denetleyici ya da akım trafosu. Kenar sivrisini RC filtreyle (ör. 1 kΩ + 220 pF) bastırın; D &gt; 0,5'e yaklaşıldığı için eğim kompanzasyonu ekleyin.</p>
+<p><b>7. Çıkış kondansatörü:</b> 2,34 A RMS ripple akımı ve 6,2 A'lik darbeler: <b>3 × 330 µF / 25 V polimer</b> (toplam ESR ≈ 7 mΩ → ESR ripple ≈ 45 mV). Anahtarlama sivrilerini temizlemek için ikinci kademe <b>1 µH + 100 µF</b> LC filtre; geri besleme bu filtrenin <b>önünden</b> (C<sub>o</sub> üzerinden) alınır, aksi halde LC rezonansı döngüye girer.</p>
+<p><b>8. Giriş:</b> <span class="m">I<sub>Cin,rms</sub> = \sqrt{2,84<sup>2</sup> − 1,89<sup>2</sup>} = 2,1 A</span> → 3–4 × 4,7 µF / 100 V X7R, FET ve R<sub>cs</sub> yanına.</p>
+<p><b>9. Geri besleme:</b> TL431 + PC817 (CTR<sub>min</sub> %50), R<sub>1</sub>/R<sub>2</sub> = 38,3 k/10 k, R<sub>bias</sub> = 1 kΩ. COMP ~1 mA kaynak akımı için <span class="m">R<sub>LED</sub> ≤ (12 − 1,2 − 2,5)/(2 mA + 1,2 mA) ≈ 2,6 kΩ</span> → <b>1 kΩ</b>.</p>
+<p><b>10. Kontrol notu:</b> 18 V tam yükte <span class="m">f<sub>RHPZ</sub> = 4,8 · 0,545<sup>2</sup> · 1,44 / (2π · 0,455 · 20 µH) ≈ 36 kHz</span>. Kesim frekansı ≤ 5–7 kHz.</p>
+</div>
+
+<h2>8. Tasarım örneği 2: P7 (85–265 VAC → 12 V / 1,67 A)</h2>
+<div class="ornek kutu"><b>Gereksinim: 20 W, η ≈ %85 → P<sub>in</sub> = 23,5 W. FET'i içinde olan QR flyback entegresi (ör. Power Integrations, Infineon CoolSET, ST VIPer ailelerinden 650–800 V FET'li bir parça), yardımcı sargıdan VCC, TL431 + opto.</b>
+<p><b>1. Bulk kondansatörü:</b> 85 VAC → V<sub>pk</sub> = 120 V, V<sub>min</sub> = 90 V seçilsin. f<sub>L</sub> = 47 Hz'te t<sub>c</sub> = 2,45 ms ve</p>
+<div class="eq">C<sub>bulk</sub> ≥ \frac{2 · 23,5 · (10,6 ms − 2,45 ms)}{120<sup>2</sup> − 90<sup>2</sup>} = 61 µF &nbsp;→&nbsp; <b>68 µF / 400 V</b> (105 °C, uzun ömürlü)</div>
+<p><b>2. Sarım oranı:</b> 265 VAC'de V<sub>bulk,max</sub> = 375 V. 650 V FET'te %90 sınırı 585 V; spike için ~110 V pay bırakırsak <span class="m">V<sub>OR</sub> ≈ 100 V</span>. <span class="m">n = 100/(12 + 0,7) = 7,9</span> → <b>n = 8</b>, V<sub>OR</sub> = 101,6 V. Diyot stresi <span class="m">12 + 375/8 = 59 V</span> → <b>100 V Schottky</b>.</p>
+<p><b>3. L<sub>m</sub>:</b> 90 V'ta tam yükte sınır modunda ~65 kHz için <span class="m">L<sub>m</sub> = (90 · 0,53)<sup>2</sup>/(2 · 23,5 · 65 kHz) = 745 µH</span>. Vadi gecikmesi (~0,5 µs) de hesaba katılınca <b>600 µH</b> seçilir. QR çalışmada (vadi gecikmesi dahil):</p>
+<table>
+<tr><th>V<sub>bulk</sub></th><th>90 V</th><th>150 V</th><th>300 V</th><th>375 V</th></tr>
+<tr><td>I<sub>p,pk</sub></td><td>1,02 A</td><td>0,82 A</td><td>0,68 A</td><td>0,65 A</td></tr>
+<tr><td>f<sub>s</sub> (ilk vadi)</td><td>75 kHz</td><td>115 kHz</td><td>171 kHz</td><td>186 kHz</td></tr>
+<tr><td>D</td><td>0,51</td><td>0,38</td><td>0,23</td><td>0,19</td></tr>
+</table>
+<p>Yüksek girişte frekans 186 kHz'e çıkıyor; entegre burada vadi atlayarak frekansı ~100–130 kHz'e sınırlar. Bu, gerçek QR adaptörlerinde duyulan/ölçülen “frekans atlama” davranışıdır.</p>
+<p><b>4. Çekirdek:</b> E25/13/7 (A<sub>e</sub> ≈ 52,5 mm²). Akım sınırı 1,15 A'de B<sub>max</sub> = 0,3 T için N<sub>p</sub> ≥ 44 → <b>N<sub>p</sub> = 48, N<sub>s</sub> = 6</b> (TIW), B = 0,27 T; A<sub>L</sub> ≈ 260 nH, hava aralığı ≈ 0,25 mm. Yardımcı sargı <b>8 tur</b> → ≈ 16 V (VCC).</p>
+<p><b>5. Clamp:</b> L<sub>lk</sub> ≈ 6 µH (%1), V<sub>cl</sub> = 150 V: <span class="m">P<sub>cl</sub> ≈ 0,73 W</span> (her iki uçta da benzer). <b>RCD</b> (R ≈ 33 kΩ / 2 W, C = 2,2 nF / 630 V) ya da <b>TVS clamp</b> (P6KE150A + ultrafast diyot). Drain tepe değeri ≈ 375 + 150 = 525 V.</p>
+<p><b>6. Güvenlik ve EMI:</b> Y1 kondansatörü (1–2,2 nF) primer bulk(−) ile sekonder GND arasına; trafo altında kart yarığı; giriş tarafında X2 kondansatörü + ortak mod bobini (Aşama 7). Konu 09'daki güvenlik kurallarını okumadan şebekeye bağlamayın: <b>izolasyon trafosu ve akım sınırlı varyak</b> ile çalışın.</p>
+</div>
+
+<div class="kutu uyari"><b>Sık yapılan hatalar</b>
+<ul>
+<li>Trafo noktalarını (polariteyi) ters sarmak. Flyback bu durumda forward gibi davranır ve çıkış diyotu iletim aralığında iletir. İlk çalıştırmada akım sınırlı kaynak kullanın.</li>
+<li>Hava aralığını yalnızca orta bacağa koymak yerine yan bacaklara ara parça (spacer) koyup aralığı ikiye katlamak (yan bacaklarda iki aralık vardır). Saçaklanan akı yakındaki sargılarda girdap kaybı yaratır.</li>
+<li>Clamp kaybını ölçmeden sıcak R<sub>cl</sub>'yi “normal” saymak. R<sub>cl</sub> ısınıyorsa kaçak endüktans büyüktür: sarım yöntemini düzeltin.</li>
+<li>Geri beslemeyi ikinci kademe LC filtresinin çıkışından almak: döngüye fazladan iki kutup girer, kararsızlık olur.</li>
+<li>Diyot ringing'ini snubbersız bırakmak. Sekonder diyot üzerindeki 30–60 MHz ringing iletilen ve yayılan EMI'nin ana kaynağıdır.</li>
+</ul></div>
+
+<div class="alistirma">
+<h2>9. Alıştırmalar</h2>
+<ol>
+<li>P6 örneğinde V<sub>OR</sub> = 25 V seçilseydi (n = 2) FET stresi, diyot stresi ve 18 V'ta primer RMS akımı ne olurdu? Hangisini tercih edersiniz?</li>
+<li>Aynı tasarım 18 V'ta tam yükte DCM'de olsun istenirse L<sub>m</sub> en fazla ne olmalı? Tepe akımı ve primer RMS akımı nasıl değişir?</li>
+<li>P7 örneğinde V<sub>cl</sub> = 120 V seçilse clamp kaybı ne olur? 180 V seçilse FET gerilimi nedir?</li>
+<li>P6 trafosunu sarın; L<sub>m</sub> ve L<sub>lk</sub>'yi ölçün. Sandviç sarımlı ve sarımsız iki versiyonu karşılaştırın.</li>
+<li>LTspice'ta P6'yı kaçak endüktanslı bağlaşık indüktörle (K = 0,99) kurun; clamp gerilimini ve R<sub>cl</sub> kaybını hesapla karşılaştırın.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">KİTAP</span> <b>Christophe Basso — <i>Switch-Mode Power Supplies: SPICE Simulations and Practical Designs</i></b>: flyback bölümü, clamp, QR ve boşta güç; gerçek adaptör tasarımları.</li>
+<li><span class="tur k">KİTAP</span> <b>Christophe Basso — <i>Designing Control Loops for Linear and Switching Power Supplies</i></b>: TL431 + opto kompanzasyonu (hızlı yol, opto kutbu) için en iyi kaynak.</li>
+<li><span class="tur k">KİTAP</span> <b>Sanjaya Maniktala — <i>Switching Power Supplies A–Z</i></b>: V<sub>OR</sub> seçimi, clamp ve trafo hesapları; tasarım odaklı.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>onsemi (Fairchild) — AN-4137 <i>Design Guidelines for Off-line Flyback Converters</i></b>: adım adım şebeke flyback hesabı.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>UCC28C4x / UC384x</i> datasheet ve uygulama notları</b>: akım modu, eğim kompanzasyonu ve akım algılama filtresi.</li>
+<li><span class="tur a">ARAÇ</span> <b>Power Integrations PI Expert, Würth/Coilcraft trafo seçicileri</b>: elle yaptığınız hesabı doğrulamak için.</li>
+</ul>
+</div>
+
+</body></html>
