@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/03_Kontrol_Teorisi/05_Dijital_Kontrol/Dijital_Kontrol.pdf">
+<meta name="footer" content="Aşama 4 — Kontrol Teorisi">
+<title>Dijital Kontrol</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 4 · Kontrol Teorisi · Not 5</div>
+  <h1>Dijital Kontrol</h1>
+  <p class="ozet">Kompanzatörü op-amp yerine bir mikrodenetleyicide çalıştırmak. Örnekleme ve gecikmenin faz payına etkisi, Tustin ile ayrıklaştırma ve 2P2Z kompanzatör, ADC örnekleme anı ve anti-aliasing, PWM–ADC senkronu, yüksek çözünürlüklü PWM ve limit döngüsü, durum makinesi, soft-start, donanım koruması ve MCU seçimi.</p>
+  <div class="bilgi">Ön koşul: Not 1–4, Aşama 0 Laplace notu · Kullanıldığı projeler: P5, P9–P11</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Dijital döngünün yapısı</li>
+  <li>Gecikme ve faz payı</li>
+  <li>Ayrıklaştırma: Tustin ve 2P2Z</li>
+  <li>ADC örnekleme ve anti-aliasing</li>
+  <li>PWM çözünürlüğü ve limit döngüsü</li>
+  <li>Durum makinesi, soft-start ve koruma</li>
+  <li>MCU seçimi</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Dijital döngünün yapısı</h2>
+<p>Analog döngüdeki bölücü, hata yükselteci, kompanzatör ve PWM karşılaştırıcısı, dijitalde dört adımla yer değiştirir:</p>
+<figure>
+<pre class="sch">
+B 0,0 2.4,1.4 "Güç katı"
+W 2.4,0.7 3.2,0.7
+A 3.2,0.7 4,0.7 "v, i_{L}"
+B 4,0 6,1.4 "ADC|(örnekle)"
+A 6,0.7 7,0.7
+B 7,0 9.6,1.4 "e = ref − y|G_{c}(z)"
+A 9.6,0.7 10.6,0.7 "u[n]"
+B 10.6,0 12.8,1.4 "DPWM|(güncelle)"
+W 12.8,0.7 13.4,0.7 13.4,2.3 1.2,2.3
+A 1.2,2.3 1.2,1.4 "d"
+T 5,-0.45 "T_{ADC}" s=11 c=acc
+T 8.3,-0.45 "T_{hesap}" s=11 c=acc
+T 11.7,-0.45 "T_{PWM} (ZOH)" s=11 c=acc
+</pre>
+<figcaption><b>Şekil 1.</b> Dijital kontrol döngüsü. Her adım bir gecikme ekler (kırmızı); toplam gecikme T<sub>d</sub>, analog döngüde olmayan bir faz kaybı yaratır.</figcaption>
+</figure>
+<ul>
+<li><b>Örnekleme frekansı f<sub>s</sub></b> genellikle anahtarlama frekansına eşittir (her PWM periyodunda bir örnek ve bir güncelleme); bazen f<sub>sw</sub>'nin katları veya kesirleri seçilir.</li>
+<li>Kompanzatör bir <b>fark denklemidir</b>: geçmiş hatalar ve geçmiş çıkışlarla yeni çıkışı hesaplar (Bölüm 3).</li>
+<li>Yazılımın avantajları: parametreler kartı değiştirmeden ayarlanır; çalışma noktasına göre kazanç değiştirilebilir (gain scheduling); soft-start, koruma, haberleşme ve kayıt aynı yongada yapılır.</li>
+</ul>
+
+<h2>2. Gecikme ve faz payı</h2>
+<p>Saf bir T<sub>d</sub> gecikmesi genliği değiştirmez, fazı frekansla doğrusal olarak düşürür:</p>
+<div class="eq">e<sup>−sT<sub>d</sub></sup> → Δφ(f) = −360° · f · T<sub>d</sub></div>
+<p>Tipik bir döngüde toplam gecikme: ADC dönüşümü + hesaplama + PWM'in bir sonraki periyotta güncellenmesi + PWM'in sıfırıncı derece tutucu (ZOH) etkisi (≈ T<sub>s</sub>/2). Sonuç genellikle <span class="m">T<sub>d</sub> ≈ (1 … 1,5) · T<sub>s</sub></span> olur.</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,40],"y":[-110,0],"xlabel":"frekans (kHz)","ylabel":"faz kaybı (°)","h":190,"w":560,"ystep":20,
+ "curves":[
+  {"expr":"-0.36*x*2.5","label":"T_{d} = 0,5 T_{s} (2,5 µs)"},
+  {"expr":"-0.36*x*5","label":"T_{d} = 1 T_{s} (5 µs)"},
+  {"expr":"-0.36*x*7.5","label":"T_{d} = 1,5 T_{s} (7,5 µs)"}
+ ],
+ "marks":[{"vline":10,"color":"#999"},{"text":"f_{s}/20","x":10.6,"y":-100,"a":"start","color":"#555"},
+          {"vline":3,"color":"#c0392b"},{"text":"P4: f_{c} = 3 kHz","x":3.5,"y":-88,"a":"start","color":"#c0392b"}],"legend":"tr"}
+</pre>
+<figcaption><b>Şekil 2.</b> f<sub>s</sub> = 200 kHz (T<sub>s</sub> = 5 µs) için gecikmenin faz kaybı. 1,5 T<sub>s</sub>'lik gecikme 10 kHz'de 27°, 20 kHz'de 54° yer.</figcaption>
+</figure>
+<ul>
+<li><b>Sonuç:</b> Analog döngüde f<sub>sw</sub>/10'a kadar çıkabilen f<sub>c</sub>, dijitalde pratikte <b>f<sub>s</sub>/20 – f<sub>s</sub>/10</b> ile sınırlıdır; kompanzatör bu faz kaybını da karşılayacak şekilde tasarlanır.</li>
+<li>P4'teki 3 kHz'lik döngü (Not 3) dijitale aynen aktarılırsa T<sub>d</sub> = 1,5 T<sub>s</sub> ile 8° kaybeder; PM 60°'den ≈ 52°'ye iner. P5'in başarı ölçütündeki karşılaştırma tam olarak budur.</li>
+<li><b>Gecikmeyi azaltmak:</b> ADC'yi PWM periyodunun sonuna yakın örnekleyip hesaplamayı hemen bitirmek ve aynı periyotta güncellemek (“tek periyot içinde güncelleme”), hesaplamayı CLA/FMAC gibi yardımcı birimlerde yapmak, PWM'i periyot ortasında da güncelleyebilen çift güncellemeli modlar.</li>
+</ul>
+
+<h2>3. Ayrıklaştırma: Tustin ve 2P2Z</h2>
+<p>Analog tasarlanmış bir G<sub>c</sub>(s)'yi dijitale çevirmenin en yaygın yolu <b>Tustin (çift doğrusal) dönüşümüdür</b>:</p>
+<div class="eq">s ← \frac{2}{T<sub>s</sub>} · \frac{z − 1}{z + 1}</div>
+<p>Kararlı analog sistemi kararlı dijital sisteme çevirir ve f<sub>s</sub>/2'nin çok altındaki frekanslarda yanıtı neredeyse aynen korur. f<sub>c</sub> f<sub>s</sub>/10'a yaklaşıyorsa belirli bir frekansta (f<sub>c</sub> veya bir kutup) tam eşleşme için <b>ön bükme (prewarping)</b> kullanılır. Type II'nin Tustin karşılığı iki kutuplu, iki sıfırlı bir fark denklemidir, yani <b>2P2Z</b>; Type III ise 3P3Z olur:</p>
+<div class="eq">u[n] = b<sub>0</sub>e[n] + b<sub>1</sub>e[n−1] + b<sub>2</sub>e[n−2] − a<sub>1</sub>u[n−1] − a<sub>2</sub>u[n−2]</div>
+<div class="kutu ornek"><b>Örnek: P4'ün Type II kompanzatörü, f<sub>s</sub> = 200 kHz</b>
+Not 3'teki <span class="m">G<sub>c</sub>(s) = (1 + s · 219 µs) / (s · 60,9 µs · (1 + s · 12,85 µs))</span> Tustin ile dönüştürülürse:
+<ul>
+<li>b<sub>0</sub> ≈ 0,5929, b<sub>1</sub> ≈ 0,01337, b<sub>2</sub> ≈ −0,5795</li>
+<li>a<sub>1</sub> ≈ −1,6743, a<sub>2</sub> ≈ 0,6743 (paydanın kökleri z = 1: entegratör, z ≈ 0,674: f<sub>p</sub> kutbu)</li>
+<li>Kontrol: 3 kHz'de dijital ve analog kompanzatörün kazancı (3,60) ve fazı (−27,2°) dördüncü haneye kadar aynı; 10 kHz'de faz farkı 0,2°.</li>
+</ul>
+Bu katsayılar volt/volt cinsindendir. Yazılımda e[n] ADC sayımı, u[n] PWM karşılaştırma sayımı olduğundan katsayılar <span class="m">K<sub>ADC</sub> · K<sub>PWM</sub></span> (sayım/V ve doluluk/sayım) ile ölçeklenir; analog döngüdeki V<sub>M</sub> ve bölücü kazancının dijital karşılığı budur.</div>
+<pre class="kod"><span class="c">/* 2P2Z, her PWM periyodunda ADC kesmesinde çalışır (float, Cortex-M4F) */</span>
+float e0 = ref - adc_to_volt(ADC_VOUT);
+float u0 = b0*e0 + b1*e1 + b2*e2 - a1*u1 - a2*u2;
+if (u0 > U_MAX) u0 = U_MAX;            <span class="c">/* çıkış sınırı = anti-windup: sınırlanmış değer geri beslenir */</span>
+if (u0 < U_MIN) u0 = U_MIN;
+e2 = e1; e1 = e0; u2 = u1; u1 = u0;
+PWM_DUTY = (uint32_t)(u0 * PWM_PERIOD);</pre>
+<ul>
+<li><b>Anti-windup:</b> Geçmiş çıkışlar olarak <b>sınırlanmış</b> değerin saklanması, entegratörün sınırda büyümesini engeller (Not 3, Bölüm 7).</li>
+<li><b>Sayı biçimi:</b> FPU'lu MCU'larda float yeterince hızlıdır. Sabit noktada (Q15, Q31) entegratöre yakın kutup (z ≈ 1) katsayıları yuvarlama hatasına çok duyarlıdır; ara toplamları geniş tutun.</li>
+<li><b>PI için</b> (P9, P11): Tustin ile <span class="m">u[n] = u[n−1] + b<sub>0</sub>e[n] + b<sub>1</sub>e[n−1]</span>, <span class="m">b<sub>0</sub> = K<sub>p</sub> + K<sub>i</sub>T<sub>s</sub>/2</span>, <span class="m">b<sub>1</sub> = −K<sub>p</sub> + K<sub>i</sub>T<sub>s</sub>/2</span>. Not 3'teki motor örneği (K<sub>p</sub> = 6,3, K<sub>i</sub> = 6300, T<sub>s</sub> = 50 µs) için b<sub>0</sub> ≈ 6,46, b<sub>1</sub> ≈ −6,14.</li>
+</ul>
+
+<h2>4. ADC örnekleme ve anti-aliasing</h2>
+<p>Örneklenmiş bir sistem f<sub>s</sub>/2'nin üstündeki içeriği alt frekanslara katlar (aliasing). Güç dönüştürücüsünde en güçlü bu tür bileşen tam f<sub>sw</sub>'deki <b>ripple</b>'dır; f<sub>s</sub> = f<sub>sw</sub> ise ripple DC'ye katlanır: örneğin hangi anda alındığına göre ölçülen değer sabit bir hata kadar kayar.</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,3],"y":[0.7,1.3],"xlabel":"zaman (T_{s} cinsinden)","ylabel":"i_{L} / I_{ort}","h":180,"w":560,"ystep":0.1,
+ "curves":[
+  {"expr":"1+0.4*((x%1)/0.4-0.5) if (x%1)<0.4 else 1+0.4*(0.5-((x%1)-0.4)/0.6)","label":"endüktör akımı (D = 0,4)"}
+ ],
+ "marks":[{"hline":1,"color":"#999"},
+          {"dot":[0.2,1],"color":"#2e8b57"},{"dot":[1.2,1],"color":"#2e8b57"},{"dot":[2.2,1],"color":"#2e8b57"},
+          {"text":"açık kalma süresinin ortası = ortalama","x":0.3,"y":0.74,"a":"start","color":"#2e8b57"},
+          {"dot":[1.4,1.2],"color":"#c0392b"},{"text":"kapanma anı = tepe (+%20 hata)","x":1.5,"y":1.23,"a":"start","color":"#c0392b"}],"legend":"none"}
+</pre>
+<figcaption><b>Şekil 3.</b> CCM'de endüktör akımı, açık (ve kapalı) kalma süresinin tam ortasında ortalama değerindedir. ADC bu anda tetiklenirse filtreye gerek kalmadan ortalama akım ölçülür.</figcaption>
+</figure>
+<ul>
+<li><b>PWM–ADC senkronu:</b> ADC'yi yazılımla değil, PWM zamanlayıcısının tetik olayıyla başlatın (STM32 HRTIM/TIM tetik çıkışları, C2000 ePWM SOC, dsPIC PWM tetikleri). Merkez hizalı PWM'de sayacın tepe veya dip noktası, açık ya da kapalı kalma süresinin ortasına denk gelir.</li>
+<li><b>Gerilimi</b> anahtarlama kenarlarından uzak bir anda örnekleyin: kenarlardaki ringing (PCB Not 4) ölçüme girmez.</li>
+<li><b>Anti-aliasing filtresi:</b> ADC girişinde, ADC'nin örnekleme kondansatörünü besleyen bir RC şarttır (PCB Not 7). Kesim frekansı yüksek tutulmalı: düşük kesim frekansı döngüye ek bir kutup ve faz kaybı getirir. Senkron örneklemede ripple'ı filtreyle değil, doğru örnekleme anıyla yok edin; filtre yalnızca f<sub>s</sub>/2 üstündeki gürültü ve sivri uçlar içindir.</li>
+<li><b>Aşırı örnekleme ve ortalama:</b> Bir periyotta birkaç örnek alıp ortalamak gürültüyü azaltır ama gecikmeyi artırır.</li>
+</ul>
+
+<h2>5. PWM çözünürlüğü ve limit döngüsü</h2>
+<p>PWM sayacı f<sub>clk</sub> ile sayıyorsa bir periyotta <span class="m">f<sub>clk</sub>/f<sub>sw</sub></span> adım vardır; çıkış geriliminin en küçük değişimi <span class="m">ΔV<sub>out</sub> = V<sub>in</sub> · f<sub>sw</sub>/f<sub>clk</sub></span> (buck). Bu adım ADC'nin çözebildiği adımdan büyükse, istenen değere hiçbir doluluk oranı denk gelmez: kontrolcü iki komşu değer arasında sürekli gidip gelir. Bu salınıma <b>limit döngüsü</b> denir.</p>
+<div class="kutu ornek"><b>Örnek: P5 buck'ı (24 V → 12 V, f<sub>sw</sub> = 200 kHz)</b>
+<ul>
+<li>Normal zamanlayıcı, f<sub>clk</sub> = 170 MHz: 850 adım → <span class="m">ΔV<sub>out</sub> = 24 V / 850 ≈ 28 mV</span>.</li>
+<li>ADC: 12 bit, 3,3 V, bölücü 1/6 → çıkışta <span class="m">0,8 mV · 6 ≈ 4,8 mV</span>/LSB.</li>
+<li>28 mV &gt; 4,8 mV: <b>limit döngüsü olur</b>. STM32G4'ün HRTIM'i (≈ 184 ps adım, ≈ 5,4 GHz eşdeğer saat) ile ≈ 27 200 adım → ≈ 0,9 mV: koşul sağlanır.</li>
+</ul></div>
+<p>Limit döngüsünü önlemenin kuralları: <b>(1)</b> DPWM çözünürlüğü ADC çözünürlüğünden daha ince olmalı (çıkış gerilimi cinsinden), <b>(2)</b> kompanzatörde entegratör olmalı, <b>(3)</b> entegratör kazancı çok büyük olmamalı. Yüksek çözünürlüklü PWM yoksa <b>dithering</b> (doluluk oranını birkaç periyotta bir LSB değiştirerek ortalama çözünürlüğü artırmak) kullanılabilir.</p>
+
+<h2>6. Durum makinesi, soft-start ve koruma</h2>
+<figure>
+<pre class="sch">
+B 0,0 2.4,1.2 "INIT|kalibrasyon"
+A 2.4,0.6 3.4,0.6
+B 3.4,0 6,1.2 "BEKLE|V_{in} &gt; UVLO?"
+A 6,0.6 7,0.6
+B 7,0 9.8,1.2 "SOFT-START|ref rampası"
+A 9.8,0.6 10.8,0.6
+B 10.8,0 13,1.2 "ÇALIŞ|döngü aktif"
+B 6,2.4 9.8,3.6 "HATA|PWM kapalı, kayıt"
+W 11.9,1.2 11.9,3 c=acc
+A 11.9,3 9.8,3 c=acc
+T 12.1,2.2 "OCP/OVP/OTP" a=start s=11 c=acc
+A 8.4,1.2 8.4,2.4 c=acc
+A 6,3 1.2,3 "yeniden dene / reset" c=gray
+A 1.2,3 1.2,1.2 c=gray
+</pre>
+<figcaption><b>Şekil 4.</b> Tipik bir güç dönüştürücüsü durum makinesi. Herhangi bir durumdan koruma olayı HATA durumuna götürür; yeniden başlatma politikası (kilitli kalma veya belirli aralıklarla deneme) uygulamaya göre seçilir.</figcaption>
+</figure>
+<ul>
+<li><b>Soft-start:</b> Referans, birkaç milisaniyede 0'dan hedefe rampa ile çıkarılır; giriş akımı ani yükselmez ve çıkış aşmaz. Çıkışta önceden gerilim varsa (pre-bias) rampa o değerden başlatılır, senkron FET ters akım çekmesin diye ilk anda diyot modu kullanılabilir.</li>
+<li><b>Entegratörün başlangıç değeri:</b> Döngü açılırken geçmiş değerler (e, u) sıfırlanır veya beklenen doluluk oranıyla başlatılır; aksi halde ilk periyotlarda büyük bir sıçrama olur.</li>
+<li><b>Donanım koruması:</b> Aşırı akım, yazılımın hızına ve doğruluğuna bırakılmaz: MCU'nun analog <b>karşılaştırıcısı + DAC</b> eşik oluşturur ve doğrudan PWM'in <b>break/trip</b> girişini sürer. Yazılım donsa bile PWM nanosaniyeler içinde kapanır (P5'in başarı ölçütü). Blanking süresi burada da gerekir (Not 2).</li>
+<li><b>Watchdog</b> ve PWM pinlerinin hata anında güvenli seviyeye çekilmesi (çıkışların pull-down'ları, sürücünün enable girişi).</li>
+<li>Tepe akım modunu dijitalde kurmak için de aynı karşılaştırıcı kullanılır: DAC v<sub>c</sub>'yi, donanım rampa üreteci eğim kompanzasyonunu verir; yazılım yalnızca dış gerilim döngüsünü çalıştırır.</li>
+</ul>
+
+<h2>7. MCU seçimi</h2>
+<table>
+<tr><th></th><th>ST STM32G4</th><th>TI C2000 (F28003x / F28004x)</th><th>Microchip dsPIC33C</th></tr>
+<tr><td>Çekirdek</td><td>Cortex-M4F, 170 MHz; CORDIC, FMAC</td><td>C28x DSP + CLA yardımcı işlemcisi</td><td>16 bit DSC, 100 MIPS</td></tr>
+<tr><td>Yüksek çözünürlüklü PWM</td><td>HRTIM, ≈ 184 ps</td><td>HRPWM, ≈ 150 ps</td><td>≈ 250 ps</td></tr>
+<tr><td>ADC</td><td>12 bit, ≈ 4 MSPS, çoklu ADC</td><td>12 bit, ≈ 3,5 MSPS</td><td>12 bit, ≈ 3,5 MSPS</td></tr>
+<tr><td>Analog koruma</td><td>Karşılaştırıcı + DAC, PWM break</td><td>CMPSS (rampa üreteciyle eğim kompanzasyonu), trip-zone</td><td>Karşılaştırıcı + eğim kompanzasyonlu DAC</td></tr>
+<tr><td>Ekosistem</td><td>Yaygın, ucuz geliştirme kartları; STM32CubeMX</td><td>Dijital güç ve motor kontrol kütüphaneleri (Digital Power SDK, MotorControl SDK)</td><td>Dijital güç araçları (DCDT, PowerSmart)</td></tr>
+</table>
+<p class="kucuk" style="font-size:9pt;color:#666">Değerler aile ve parça numarasına göre değişir; seçmeden önce datasheet'ten doğrulayın.</p>
+<p>P5 kontrol kartı P9–P11'de motor sürücülerinde de kullanılacağı için seçimde 3 fazlı tamamlayıcı PWM (ölü zaman üreteci), en az üç eşzamanlı ADC kanalı (faz akımları), enkoder/Hall arayüzü ve haberleşme (UART/CAN) birlikte düşünülmelidir.</p>
+
+<div class="alistirma">
+<h2>8. Alıştırmalar</h2>
+<ol>
+<li>Kullandığınız MCU'da ADC örnekleme anından PWM güncellemesine kadar geçen süreyi (T<sub>d</sub>) ölçün: kesme başında ve sonunda bir pini değiştirip osiloskopla izleyin.</li>
+<li>Not 3'teki P4 döngüsüne T<sub>d</sub> = 1,5 T<sub>s</sub> gecikmesini ekleyip yeni faz payını hesaplayın; aynı PM = 60° için K'yı yeniden bulun.</li>
+<li>Bölüm 3'teki 2P2Z katsayılarını Python'da (scipy.signal.cont2discrete, yöntem “bilinear”) hesaplayıp karşılaştırın.</li>
+<li>P5 için PWM çözünürlüğü ile ADC çözünürlüğünü karşılaştırın; HRTIM kullanmadan limit döngüsünü gözleyin, sonra dithering veya HRTIM ile giderin.</li>
+<li>Bir durum makinesini, her durumda hangi PWM ve koruma ayarlarının etkin olduğunu belirten bir tabloyla yazın; aşırı akım testini yazılım donmuşken (sonsuz döngü) tekrarlayın.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">KİTAP</span> <b>L. Corradini, D. Maksimović, P. Mattavelli, R. Zane — <i>Digital Control of High-Frequency Switched-Mode Power Converters</i></b> (Wiley/IEEE Press): gecikme, DPWM çözünürlüğü, limit döngüsü.</li>
+<li><span class="tur k">KİTAP</span> <b>S. Buso, P. Mattavelli — <i>Digital Control in Power Electronics</i></b> (Morgan &amp; Claypool): kısa ve uygulamaya dönük giriş.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>ST — <i>HRTIM cookbook</i> (AN4539)</b> ve STM32G4 dijital güç örnekleri.</li>
+<li><span class="tur a">ARAÇ</span> <b>TI — C2000 Digital Power SDK ve Compensation Designer</b>: 2P2Z/3P3Z kütüphaneleri, PWM–ADC senkron örnekleri.</li>
+<li><span class="tur a">ARAÇ</span> <b>Microchip — Digital Compensator Design Tool (DCDT)</b>: analog tasarımdan katsayı üretimi.</li>
+<li><span class="tur d">DERS</span> <b>University of Colorado Boulder — Erickson / Maksimović çevrimiçi dersleri</b>: dijital kontrol modülleri.</li>
+</ul>
+</div>
+
+</body></html>

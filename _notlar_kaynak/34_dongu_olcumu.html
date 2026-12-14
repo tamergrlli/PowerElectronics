@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/03_Kontrol_Teorisi/04_Döngü_Ölçümü/Döngü_Ölçümü.pdf">
+<meta name="footer" content="Aşama 4 — Kontrol Teorisi">
+<title>Döngü Ölçümü</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 4 · Kontrol Teorisi · Not 4</div>
+  <h1>Döngü Ölçümü</h1>
+  <p class="ozet">Hesaplanan faz payı bir tahmindir; kartın gerçek davranışını ölçmeden döngü tasarımı bitmez. Enjeksiyon direnciyle döngü kazancının Bode ölçümü (FRA veya jeneratör + osiloskop), doğru ölçüm için pratik kurallar, yük basamağı testi ve faz payı ile aşım arasındaki ilişki.</p>
+  <div class="bilgi">Ön koşul: Not 1–3, Aşama 0 osiloskop ve laboratuvar notları · Kullanıldığı projeler: P4, P5</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Neden ölçmek gerekir?</li>
+  <li>Enjeksiyon yöntemi</li>
+  <li>Ölçüm düzeneği</li>
+  <li>Doğru ölçüm için kurallar</li>
+  <li>Ölçümü okumak</li>
+  <li>Yük basamağı testi</li>
+  <li>Faz payı ve aşım</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Neden ölçmek gerekir?</h2>
+<p>Not 3'teki tasarım, modelin doğru olduğu varsayımına dayanır. Kartta ise:</p>
+<ul>
+<li>MLCC'nin etkin kapasitesi DC bias ile %30–60 azalır; f<sub>0</sub> ve kutuplar kayar (Aşama 1 Not 4).</li>
+<li>Kayıplar (DCR, ESR) Q'yu düşürür; elektrolitiğin ESR'si sıcaklıkla değişir.</li>
+<li>Optokuplör kutbu, CTR, kontrolcünün iç gecikmeleri ve hata yükseltecinin bant genişliği modelde yoktur.</li>
+<li>Layout kaynaklı gürültü akım modlu döngüyü bozabilir.</li>
+</ul>
+<p>P4'ün başarı ölçütü bu yüzden ölçüme dayanır: <b>ölçülen faz payı 45°'nin üzerinde ve hesaptan en fazla 10° farklı</b>.</p>
+
+<h2>2. Enjeksiyon yöntemi</h2>
+<p>Döngü çalışırken kesilemez (çıkış kontrolsüz kalır), ama araya küçük bir sinyal eklenebilir. Middlebrook'un yöntemi: döngü, <b>düşük empedanslı bir noktadan yüksek empedanslı bir noktaya</b> geçtiği yerde bölünür ve araya küçük bir direnç (R<sub>inj</sub>) konur. Tipik yer, dönüştürücü çıkışı (düşük empedans) ile geri besleme bölücüsünün üst ucu (yüksek empedans) arasıdır.</p>
+<figure>
+<pre class="sch">
+B 0,0 2.6,2 "Güç katı|+ C_{out}"
+W 2.6,1 4,1
+DOT 3.4,1
+R 4,1 5.6,1 "R_{inj}"
+W 5.6,1 8,1
+DOT 6.3,1
+W 4,1 4,-0.3
+W 5.6,1 5.6,-0.3
+B 3.7,-1.7 5.9,-0.3 "Enjeksiyon|trafosu"
+B 0.6,-1.6 2.6,-0.4 "FRA|çıkışı"
+W 2.6,-1 3.7,-1
+A 3.4,2.3 3.4,1.15 "v_{y} (CH2)" c=green
+A 6.3,2.3 6.3,1.15 "v_{x} (CH1)" c=green
+R 8,1 8,2.9 "R_{1}"
+DOT 8,2.9
+R 8,2.9 8,4.6 "R_{alt}"
+G 8,4.6
+W 8,2.9 9,2.9
+B 9,2.2 11.6,3.6 "Kompanzatör|+ PWM"
+W 11.6,2.9 12.2,2.9 12.2,5.6 1.3,5.6
+A 1.3,5.6 1.3,2
+</pre>
+<figcaption><b>Şekil 1.</b> Döngü kazancı ölçümü. Sinyal R<sub>inj</sub> üzerine yalıtım trafosuyla uygulanır. CH1 bölücü tarafındaki gerilimi (v<sub>x</sub>), CH2 dönüştürücü çıkışını (v<sub>y</sub>) ölçer: <span class="m">T(f) = v<sub>y</sub> / v<sub>x</sub></span>.</figcaption>
+</figure>
+<p>Enjekte edilen sinyal v<sub>x</sub> noktasından girip bölücü, kompanzatör, modülatör ve güç katından geçerek v<sub>y</sub>'ye döner; ikisinin oranı tam olarak döngü kazancıdır. Bölünme noktasındaki empedans koşulu sağlandığı sürece R<sub>inj</sub>'in değeri sonucu etkilemez.</p>
+<div class="kutu not"><b>Neden çıkış ile bölücü arası?</b>
+Çıkışın empedansı (kondansatörler) miliohm, bölücünün giriş empedansı ise onlarca kΩ'dur: koşul fazlasıyla sağlanır. Uzaktan algılama (remote sense) veya akım döngüsü gibi farklı yapılarda da aynı kural geçerlidir: düşük empedanstan yüksek empedansa giden bir bağlantı arayın.</div>
+
+<h2>3. Ölçüm düzeneği</h2>
+<table>
+<tr><th>Seçenek</th><th>Nasıl?</th><th>Artı / eksi</th></tr>
+<tr><td>Frekans yanıt analizörü (FRA)</td><td>OMICRON Bode 100, AP Instruments, Venable; iki kanal + jeneratör, dar bantlı ölçüm</td><td>En temiz sonuç, gürültüye dayanıklı; pahalı</td></tr>
+<tr><td>FRA özellikli osiloskop</td><td>Pek çok güncel osiloskopta Bode/FRA seçeneği ve dahili jeneratör</td><td>Uygun maliyet; dinamik aralığı FRA'dan düşük</td></tr>
+<tr><td>Jeneratör + osiloskop (elle)</td><td>Her frekansta genlik oranı ve faz farkı ölçülür, tabloya yazılır</td><td>Ekipman zaten var; yavaş, fazla nokta ölçülemez</td></tr>
+</table>
+<ul>
+<li><b>Enjeksiyon trafosu:</b> Jeneratörün toprağını devreden ayırır (R<sub>inj</sub> iki ucu da devrenin bir noktasındadır, toprağa bağlanamaz). Hazır trafolar (Picotest J2100A, OMICRON B-WIT 100) 1 Hz–10 MHz aralığını kapsar. Kendi yaptığınız 1:1 ferrit trafo genellikle birkaç yüz Hz altında yetersiz kalır.</li>
+<li><b>R<sub>inj</sub>:</b> 10–50 Ω. Kartta bu dirence <b>baştan yer bırakın</b>: bölücünün üst ucuna seri bir 0 Ω (0603) footprint'i ve iki yanında ölçüm noktaları. Ölçerken 0 Ω yerine 20 Ω takılır.</li>
+<li><b>Problar:</b> Her iki kanal da aynı tip prob (genellikle 1:1 veya düşük gürültülü 10:1), kısa toprak bağlantısıyla.</li>
+</ul>
+
+<h2>4. Doğru ölçüm için kurallar</h2>
+<ol>
+<li><b>Genlik:</b> Sinyal döngüyü doğrusal bölgede tutacak kadar küçük, gürültünün üzerinde kalacak kadar büyük olmalı. Başlangıç olarak çıkışta 10–50 mV'luk bir bozulma hedefleyin. <b>Kontrol:</b> genliği yarıya indirip ölçümü tekrarlayın; sonuç değişiyorsa genlik fazladır (doyma) veya azdır (gürültü).</li>
+<li><b>Genlik şekillendirme:</b> Döngü kazancının çok yüksek olduğu düşük frekanslarda v<sub>x</sub> küçülür ve ölçüm gürültülenir; birçok FRA frekansa göre genlik profili tanımlamaya izin verir (düşük frekansta yüksek, f<sub>c</sub> civarında düşük).</li>
+<li><b>Bant genişliği (IF BW):</b> Dar ölçüm bandı gürültüyü azaltır ama ölçümü yavaşlatır. f<sub>sw</sub> civarı ve üstü ölçüm için anlamsızdır; tarama aralığını genellikle f<sub>c</sub>/100 ile f<sub>sw</sub>/2 arasında tutun.</li>
+<li><b>Çalışma noktaları:</b> En az şunlarda ölçün: en düşük ve en yüksek V<sub>in</sub>, tam ve hafif yük. Boost'ta en kötü durum tam yük + en düşük V<sub>in</sub>'dir (RHPZ).</li>
+<li><b>Sıcaklık:</b> Kart ısındıktan sonra tekrar ölçün; elektrolitiğin ESR'si ve CTR sıcaklıkla değişir.</li>
+<li><b>Hafif yükte DCM:</b> Dönüştürücü DCM'ye geçerse sistem değişir (Not 1); ölçülen eğri farklı görünür, bu bir hata değildir.</li>
+</ol>
+
+<h2>5. Ölçümü okumak</h2>
+<ul>
+<li><b>f<sub>c</sub></b>: genliğin 0 dB'yi kestiği frekans. <b>PM</b>: orada fazın −180°'ye uzaklığı. <b>GM</b>: fazın −180°'yi kestiği frekanstaki genliğin 0 dB'nin altındaki miktarı.</li>
+<li><b>Faz işareti:</b> Bazı cihazlar T yerine −T'yi veya fazı +180° kaydırılmış gösterir; düşük frekansta entegratörün fazı −90° (veya +90°/−270°) olarak görünür. Cihazın gösterimini bir kez anlayın ve hep aynı şekilde okuyun.</li>
+<li><b>Hesapla karşılaştırma:</b> Ölçülen T'yi Not 3'teki hesaplanan T ile aynı grafikte çizin. Fark nerede başlıyorsa model orada yanlıştır: düşük frekansta kazanç farkı (R<sub>i</sub>, CTR, bölücü), f<sub>0</sub> civarında tepe farkı (Q, kapasite), yüksek frekansta faz farkı (gecikme, opto kutbu).</li>
+<li><b>Kontrol-çıkışı ayrıca ölçmek:</b> v<sub>x</sub> yerine kompanzatörün çıkışı (v<sub>c</sub>) referans alınırsa doğrudan G<sub>vc</sub> ölçülür; modeli düzeltmek için en faydalı ölçümdür.</li>
+</ul>
+
+<h2>6. Yük basamağı testi</h2>
+<p>Bode ölçümü küçük sinyal davranışını gösterir; <b>yük basamağı</b> ise kullanıcının göreceği gerçek davranışı. Çıkışa ani bir yük değişimi uygulanır ve çıkış gerilimi osiloskopla izlenir.</p>
+<ul>
+<li><b>Düzenek:</b> P1'deki elektronik yük (dinamik mod) veya bir MOSFET + güç direnci + darbe jeneratörü. Akımın yükselme hızını (ör. 1 A/µs) belirtin; çok hızlı basamak, çıkış kondansatörünün ESL/ESR sivri ucunu ölçer, döngüyü değil.</li>
+<li><b>Ölçüm:</b> Çıkışı AC kuplajlı, 20 MHz bant genişliği sınırıyla ve kısa toprak yayıyla ölçün; akımı (akım probu veya şönt) ikinci kanalda gösterin.</li>
+<li><b>Ne beklenir:</b> İyi bir döngüde sapma yaklaşık <span class="m">ΔV ≈ ΔI / (2π f<sub>c</sub> C<sub>out</sub>)</span>, toparlanma süresi birkaç <span class="m">1/f<sub>c</sub></span> kadardır. Salınım frekansı yaklaşık f<sub>c</sub>'dir.</li>
+</ul>
+<div class="kutu ornek"><b>Örnek: P4 boost, 1 A → 2 A yük basamağı</b>
+f<sub>c</sub> = 3 kHz, C<sub>out</sub> = 100 µF: <span class="m">ΔV ≈ 1 A / (2π · 3 kHz · 100 µF) ≈ 0,53 V</span> (24 V'un %2,2'si), toparlanma ≈ 0,3–1 ms. Boost'ta RHPZ yüzünden ilk anda çıkış biraz daha fazla düşer. Sapma bu kadar büyük çıkarsa çözüm f<sub>c</sub>'yi artırmak (RHPZ sınırı içinde) veya C<sub>out</sub>'u büyütmektir.</div>
+<div class="kutu ge"><b>Güç elektroniği bağlantısı — büyük sinyal sınırları</b>
+Büyük yük basamaklarında kontrolcü doluluk oranı veya akım sınırına dayanabilir; o zaman yanıt küçük sinyal modelinin öngördüğünden yavaştır (slew limit) ve Bode ölçümüyle karşılaştırılamaz. Yük basamağı testini önce küçük basamaklarla (ör. tam yükün %10–25'i) yapın; sonra büyük basamağı ayrıca deneyin.</div>
+
+<h2>7. Faz payı ve aşım</h2>
+<p>Döngü kazancı f<sub>c</sub> civarında entegratör + bir kutup gibi davranıyorsa, kapalı döngü ikinci derece bir sisteme benzer ve faz payı doğrudan sönüm oranıyla ilişkilidir:</p>
+<table>
+<tr><th>Faz payı</th><th>Sönüm oranı ζ (yaklaşık)</th><th>Basamak yanıtında aşım</th><th>Görünüm</th></tr>
+<tr><td>33°</td><td>≈ 0,3</td><td>≈ %37</td><td>Birçok salınım; kabul edilemez</td></tr>
+<tr><td>45°</td><td>≈ 0,42</td><td>≈ %23</td><td>1–2 belirgin salınım; alt sınır</td></tr>
+<tr><td>60°</td><td>≈ 0,6</td><td>≈ %9</td><td>Küçük bir aşım; tipik hedef</td></tr>
+<tr><td>76°</td><td>≈ 1 (kritik)</td><td>≈ %0</td><td>Aşımsız ama daha yavaş</td></tr>
+</table>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,15],"y":[0,1.5],"xlabel":"normalize zaman ω_{n}t","ylabel":"normalize çıkış","h":200,"w":560,"ystep":0.25,
+ "curves":[
+  {"expr":"1-exp(-0.3*x)*(cos(0.954*x)+0.3145*sin(0.954*x))","label":"PM ≈ 33° (ζ = 0,3)"},
+  {"expr":"1-exp(-0.42*x)*(cos(0.9075*x)+0.4628*sin(0.9075*x))","label":"PM ≈ 45° (ζ = 0,42)"},
+  {"expr":"1-exp(-0.6*x)*(cos(0.8*x)+0.75*sin(0.8*x))","label":"PM ≈ 59° (ζ = 0,6)"}
+ ],"marks":[{"hline":1,"color":"#999"}],"legend":"br"}
+</pre>
+<figcaption><b>Şekil 2.</b> İkinci derece yaklaşımla referans basamağına yanıt. Yük basamağında çıkış sapmasının biçimi farklıdır, ama salınım sayısı ve sönme hızı aynı ilişkiyi izler: osiloskopta görülen salınım sayısı, faz payının kaba bir göstergesidir.</figcaption>
+</figure>
+<p>Bu ilişki bir sağlama aracıdır: Bode ölçümünde PM = 60° bulup yük basamağında üç dört salınım görüyorsanız, ölçümlerden biri yanlıştır veya basamak büyük sinyal bölgesine taşmıştır.</p>
+
+<div class="alistirma">
+<h2>8. Alıştırmalar</h2>
+<ol>
+<li>P4 kartına enjeksiyon direnci için bir footprint ve iki test noktası ekleyin. Yerini Şekil 1'e göre gerekçelendirin.</li>
+<li>Elinizdeki osiloskopun FRA özelliği var mı? Yoksa jeneratör + osiloskopla 100 Hz–50 kHz arasında 10 noktalık elle ölçüm planı hazırlayın.</li>
+<li>Enjeksiyon genliğini 10, 30 ve 100 mV yaparak üç ölçüm alın; hangi genlikte sonuç değişmeye başlıyor?</li>
+<li>Ölçülen ve hesaplanan T'yi aynı grafikte çizin. Faz payı farkı 10°'den fazlaysa nedenini bulun.</li>
+<li>Yük basamağında gördüğünüz salınım sayısından faz payını tahmin edin ve Bode ölçümüyle karşılaştırın.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur a">BELGE</span> <b>R. D. Middlebrook — “Measurement of loop gain in feedback systems”</b> (Int. J. Electronics, 1975): enjeksiyon yönteminin temeli.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>OMICRON Lab — <i>DC/DC Converter Stability Measurement</i></b> ve diğer Bode 100 uygulama notları: adım adım ölçüm düzeneği.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Picotest</b>: enjeksiyon trafosu, genlik şekillendirme ve çıkış empedansı ölçümü notları.</li>
+<li><span class="tur a">BELGE</span> <b>Ridley Engineering — <i>Loop Gain Measurement</i></b> makaleleri.</li>
+<li><span class="tur k">KİTAP</span> <b>Steven M. Sandler — <i>Power Integrity</i></b>: kararlılık ve empedans ölçümleri.</li>
+<li><span class="tur v">VİDEO</span> <b>OMICRON Lab / Picotest webinarları</b>: canlı döngü ölçümü gösterimleri.</li>
+</ul>
+</div>
+
+</body></html>

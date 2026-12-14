@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/03_Kontrol_Teorisi/01_Küçük_Sinyal_Modelleme/Küçük_Sinyal_Modelleme.pdf">
+<meta name="footer" content="Aşama 4 — Kontrol Teorisi">
+<title>Küçük Sinyal Modelleme</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 4 · Kontrol Teorisi · Not 1</div>
+  <h1>Küçük Sinyal Modelleme</h1>
+  <p class="ozet">Bir anahtarlamalı dönüştürücü doğrusal değildir ve sürekli açılıp kapanır; yine de kontrol döngüsü tasarlamak için ona bir transfer fonksiyonu yazabiliriz. Ortalama alma ve doğrusallaştırma ile buck ve boost'un kontrol-çıkış ve giriş-çıkış transfer fonksiyonları, sağ yarı düzlem sıfırı (RHPZ) ve bant genişliğine koyduğu sınır.</p>
+  <div class="bilgi">Ön koşul: Aşama 0 Laplace ve Bode notları, Aşama 1 Not 1–2 ve 6 · Kullanıldığı projeler: P4, P5</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Neden küçük sinyal modeli?</li>
+  <li>Ortalama alma</li>
+  <li>Doğrusallaştırma: buck</li>
+  <li>Ortalama anahtar modeli</li>
+  <li>Boost ve sağ yarı düzlem sıfırı</li>
+  <li>Topolojiler için özet tablo</li>
+  <li>Modeli doğrulamak</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Neden küçük sinyal modeli?</h2>
+<p>Kontrol döngüsü tasarımının aracı Bode diyagramıdır (Aşama 0) ve Bode diyagramı yalnızca <b>doğrusal, zamanla değişmeyen</b> sistemler için tanımlıdır. Bir buck dönüştürücü ise iki açıdan bu tanıma uymaz:</p>
+<ul>
+<li><b>Anahtarlama:</b> Devre her periyotta iki farklı topoloji arasında gidip gelir.</li>
+<li><b>Doğrusal olmama:</b> Kontrol girişi olan doluluk oranı d, giriş gerilimiyle çarpılır (<span class="m">d · v<sub>in</sub></span>); boost'ta çıkış <span class="m">V<sub>in</sub>/(1 − D)</span> ile değişir.</li>
+</ul>
+<p>Çözüm iki adımdır: önce anahtarlama dalgalanmasını <b>ortalama alarak</b> yok sayarız, sonra devreyi bir <b>çalışma noktası</b> etrafında küçük değişimler için <b>doğrusallaştırırız</b>. Sonuç, kontrol mühendisliğinin bütün araçlarının kullanılabildiği bir transfer fonksiyonudur.</p>
+
+<h2>2. Ortalama alma</h2>
+<p>Her büyüklüğü bir anahtarlama periyodu boyunca ortalarız: <span class="m">⟨x⟩ = \frac{1}{T<sub>s</sub>} ∫ x dt</span>. Bu, dalgalanmayı siler ve yavaş değişen “ortalama” davranışı bırakır. Geçerli olması için:</p>
+<ul>
+<li>İlgilendiğimiz frekanslar anahtarlama frekansından çok küçük olmalı (pratikte <span class="m">f ≲ f<sub>sw</sub>/5</span>).</li>
+<li>Dalgalanma küçük olmalı (küçük dalgalanma yaklaşımı, Aşama 1 Not 1).</li>
+</ul>
+<p>Buck için CCM'de endüktör gerilimi açık durumda <span class="m">v<sub>in</sub> − v</span>, kapalı durumda <span class="m">−v</span>'dir. Ortalaması:</p>
+<div class="eq">L \frac{d⟨i<sub>L</sub>⟩}{dt} = d · v<sub>in</sub> − v, &nbsp;&nbsp;&nbsp; C \frac{dv}{dt} = ⟨i<sub>L</sub>⟩ − \frac{v}{R}</div>
+<p>Bu denklemlerde artık anahtar yoktur, ama <span class="m">d · v<sub>in</sub></span> çarpımı hâlâ doğrusal değildir.</p>
+
+<h2>3. Doğrusallaştırma: buck</h2>
+<p>Her değişkeni bir DC çalışma noktası ve onun etrafındaki küçük bir değişimin toplamı olarak yazarız:</p>
+<div class="eq">d = D + d̂, &nbsp;&nbsp; v<sub>in</sub> = V<sub>in</sub> + v̂<sub>in</sub>, &nbsp;&nbsp; i<sub>L</sub> = I<sub>L</sub> + î<sub>L</sub>, &nbsp;&nbsp; v = V + v̂</div>
+<p>Çarpım açılır: <span class="m">d · v<sub>in</sub> = D V<sub>in</sub> + D v̂<sub>in</sub> + V<sub>in</sub> d̂ + d̂ v̂<sub>in</sub></span>. DC terimler kendi aralarında dengelenir (bu, Aşama 1'deki DC çözümdür), <span class="m">d̂ v̂<sub>in</sub></span> ise iki küçük değişimin çarpımı olduğu için <b>atılır</b>. Geriye doğrusal denklemler kalır; Laplace dönüşümü alınırsa:</p>
+<div class="eq">s L î<sub>L</sub> = D v̂<sub>in</sub> + V<sub>in</sub> d̂ − v̂, &nbsp;&nbsp;&nbsp; s C v̂ = î<sub>L</sub> − \frac{v̂}{R}</div>
+<p>Buradan <b>kontrol-çıkış</b> (control-to-output) ve <b>giriş-çıkış</b> (line-to-output, audio susceptibility) transfer fonksiyonları:</p>
+<div class="eq">G<sub>vd</sub>(s) = \frac{v̂}{d̂} = \frac{V<sub>in</sub>}{1 + s\frac{L}{R} + s<sup>2</sup>LC}, &nbsp;&nbsp;&nbsp; G<sub>vg</sub>(s) = \frac{v̂}{v̂<sub>in</sub>} = \frac{D}{1 + s\frac{L}{R} + s<sup>2</sup>LC}</div>
+<p>İkinci derece bir alçak geçiren: DC kazancı V<sub>in</sub>, çift kutup <span class="m">f<sub>0</sub> = 1/(2π\sqrt{LC})</span>, kalite faktörü <span class="m">Q = R\sqrt{C / L}</span>.</p>
+
+<div class="kutu ornek"><b>Örnek: P5'in buck'ı (24 V → 12 V, 5 A)</b>
+D = 0,5, R = 12 V / 5 A = 2,4 Ω, L = 22 µH, C = 100 µF (etkin). <span class="m">f<sub>0</sub> = 1/(2π\sqrt{22 µH · 100 µF}) ≈ 3,4 kHz</span>, <span class="m">Q = 2,4 · \sqrt{100 / 22} ≈ 5,1</span> (≈ 14 dB tepe). DC kazancı 24 → 27,6 dB. Kayıplar (endüktör DCR, ESR, FET direnci) gerçekte Q'yu belirgin biçimde düşürür; burada kayıpsız hesaplanmıştır (temsili).</div>
+
+<figure>
+<pre class="plot">
+{"type":"bode","f":[100,100000],"mag":[-40,50],"ph":[-180,0],"phstep":45,"magstep":10,
+ "curves":[
+  {"tf":{"num":[24],"den":[2.2e-9,9.167e-6,1]},"label":"C ESR'siz (MLCC)"},
+  {"tf":{"num":[1.2e-4,24],"den":[2.2e-9,9.167e-6,1]},"label":"ESR = 50 mΩ (f_{ESR} ≈ 32 kHz)","dash":"6 4"}
+ ],
+ "marks":[{"vline":3393,"color":"#999"},{"text":"f_{0} ≈ 3,4 kHz","x":3800,"y":45,"a":"start","color":"#555"},
+          {"panel":"ph","vline":3393,"color":"#999"}],"legend":"bl"}
+</pre>
+<figcaption><b>Şekil 1.</b> Buck'ın kontrol-çıkış transfer fonksiyonu G<sub>vd</sub>. f<sub>0</sub>'da Q kadar tepe ve faz 180° düşer. Elektrolitik kondansatörün ESR'si bir sıfır ekler: genlik −20 dB/dekad'a döner, faz geri kazanılır.</figcaption>
+</figure>
+
+<h2>4. Ortalama anahtar modeli</h2>
+<p>Her devre için denklem yazmak yerine, yalnızca anahtar ağını (aktif anahtar + diyot) ortalama ve doğrusal bir eşdeğerle değiştirebiliriz. CCM'de buck'ın anahtar ağı, girişten <span class="m">d · i<sub>L</sub></span> akımı çeken ve çıkışa <span class="m">d · v<sub>in</sub></span> gerilimi veren bir “DC trafo” gibi davranır:</p>
+<figure>
+<pre class="sch">
+B -0.3,-0.8 6,3.6 c=gray d
+T 2.85,-1.2 "ortalama anahtar ağı" s=11 c=gray
+V -1.5,0 -1.5,3 "v_{in}" alt
+W -1.5,0 2,0
+I 2,0 2,3 "d · i_{L}" alt
+V 5,0 5,3 "d · v_{in}" alt
+W 5,0 6.5,0
+L 6.5,0 8.5,0 "L"
+W 8.5,0 11,0
+DOT 9.5,0
+C 9.5,0 9.5,3 "C"
+R 11,0 11,3 "R"
+W -1.5,3 11,3
+DOT 9.5,3
+G 3.5,3
+PORT 11.6,0 "v"
+W 11,0 11.6,0
+</pre>
+<figcaption><b>Şekil 2.</b> Buck'ın ortalama modeli: anahtar ağı, iki bağımlı kaynakla temsil edilir (girişte d·i<sub>L</sub> akımı, çıkışta d·v<sub>in</sub> gerilimi). Bu model LTspice'ta doğrudan AC analiz için kullanılabilir.</figcaption>
+</figure>
+<p>Bu yaklaşımın genelleştirilmiş hali Vorpérian'ın <b>PWM anahtar modelidir</b>: aktif (a), pasif (p) ve ortak (c) uçlu üç uçlu bir eleman olarak buck, boost, buck-boost, flyback ve forward'da aynı alt devre kullanılır. Simülasyon araçlarının (LTspice örnek kütüphaneleri, SIMPLIS, PSIM) ortalama modelleri bu fikre dayanır (Aşama 1 Not 6).</p>
+
+<h2>5. Boost ve sağ yarı düzlem sıfırı</h2>
+<p>Boost'un ortalama denklemleri, doluluk oranının hem endüktöre hem çıkışa giden akıma etki ettiğini gösterir:</p>
+<div class="eq">L \frac{di<sub>L</sub>}{dt} = v<sub>in</sub> − (1 − d) v, &nbsp;&nbsp;&nbsp; C \frac{dv}{dt} = (1 − d) i<sub>L</sub> − \frac{v}{R}</div>
+<p>Doğrusallaştırınca (D' = 1 − D) ikinci denklemde <span class="m">−I<sub>L</sub> d̂</span> terimi ortaya çıkar: d artınca diyota giden akım <b>hemen azalır</b>. Sonuç:</p>
+<div class="eq">G<sub>vd</sub>(s) = \frac{V}{D'} · \frac{1 − s\frac{L}{D'<sup>2</sup>R}}{1 + s\frac{L}{D'<sup>2</sup>R} + s<sup>2</sup>\frac{LC}{D'<sup>2</sup>}}, &nbsp;&nbsp;&nbsp; f<sub>RHPZ</sub> = \frac{D'<sup>2</sup>R}{2π L}</div>
+<p>Paydaki <span class="m">(1 − s/ω<sub>z</sub>)</span> bir <b>sağ yarı düzlem sıfırı</b>dır. Genliği normal bir sıfır gibi yükseltir (+20 dB/dekad) ama fazı <b>90° düşürür</b> (Aşama 0, Bode notu). Fiziksel anlamı: çıkışı artırmak için d'yi artırdığınızda, endüktör akımı yükselene kadar geçen sürede çıkışa daha az akım gider ve çıkış gerilimi <b>önce düşer, sonra yükselir</b>. Ters yönde başlayan bir yanıtı hızlı bir döngüyle düzeltmeye çalışmak kararsızlığa götürür.</p>
+
+<div class="kutu ornek"><b>Örnek: P4'ün boost'u (12 V → 24 V, 2 A)</b>
+D = D' = 0,5, R = 12 Ω, L = 22 µH, C = 100 µF. Etkin endüktans <span class="m">L/D'<sup>2</sup> = 88 µH</span> → <span class="m">f<sub>0</sub> = D'/(2π\sqrt{LC}) ≈ 1,7 kHz</span>. RHPZ: <span class="m">f<sub>RHPZ</sub> = 0,25 · 12 / (2π · 22 µH) ≈ 21,7 kHz</span>. Kesim frekansı bunun en fazla 1/5'i, yani ≈ 4 kHz seçilebilir. Ağır yük (küçük R) ve düşük giriş gerilimi (küçük D') f<sub>RHPZ</sub>'yi düşürür: <b>en kötü durum tam yük, en düşük V<sub>in</sub></b>'dir.</div>
+
+<figure>
+<pre class="plot">
+{"type":"bode","f":[100,1000000],"mag":[-30,60],"ph":[-280,0],"phstep":90,"magstep":10,
+ "curves":[
+  {"tf":{"num":[-7.333e-6,1],"den":[8.8e-9,7.333e-6,1],"k":48,"phase0":0},"label":"boost G_{vd} (RHPZ ile)"},
+  {"tf":{"num":[1],"den":[8.8e-9,7.333e-6,1],"k":48},"label":"aynı devre, RHPZ olmasaydı","dash":"6 4"}
+ ],
+ "marks":[{"vline":21700,"color":"#c0392b"},{"text":"f_{RHPZ} ≈ 21,7 kHz","x":25000,"y":50,"a":"start","color":"#c0392b"},
+          {"panel":"ph","vline":21700,"color":"#c0392b"},{"panel":"ph","hline":-180,"color":"#999"}],"legend":"bl"}
+</pre>
+<figcaption><b>Şekil 3.</b> Boost'un kontrol-çıkış transfer fonksiyonu. RHPZ'den sonra genlik düşmeyi bırakıp düzleşirken faz −270°'ye iner: bu bölgede kesim frekansı kurmak mümkün değildir.</figcaption>
+</figure>
+<div class="kutu ge"><b>Güç elektroniği bağlantısı — RHPZ kimde var?</b>
+Enerjiyi önce endüktörde depolayıp sonra çıkışa aktaran topolojilerde: boost, buck-boost, flyback (CCM) ve PFC boost. Buck ve forward'da yoktur. Akım modlu kontrol (Not 2) çift kutbu ortadan kaldırır ama <b>RHPZ'yi kaldırmaz</b>; bu sınır topolojinin kendisinden gelir. DCM'de RHPZ çok yüksek frekanslara kayar, bu yüzden küçük güçlü flyback'ler sıklıkla DCM'de tasarlanır.</div>
+
+<h2>6. Topolojiler için özet tablo</h2>
+<p>Üç temel dönüştürücünün CCM kontrol-çıkış transfer fonksiyonları ortak bir biçimde yazılabilir (Erickson'un “kanonik” tablosu, kayıpsız):</p>
+<div class="eq">G<sub>vd</sub>(s) = G<sub>d0</sub> · \frac{1 − s/ω<sub>z</sub>}{1 + \frac{s}{Q ω<sub>0</sub>} + (s/ω<sub>0</sub>)<sup>2</sup>}</div>
+<table>
+<tr><th>Dönüştürücü</th><th>G<sub>d0</sub></th><th>G<sub>g0</sub> (giriş-çıkış)</th><th>ω<sub>0</sub></th><th>Q</th><th>ω<sub>z</sub> (RHPZ)</th></tr>
+<tr><td>Buck</td><td>V / D</td><td>D</td><td>1/\sqrt{LC}</td><td>R\sqrt{C / L}</td><td>yok (∞)</td></tr>
+<tr><td>Boost</td><td>V / D'</td><td>1 / D'</td><td>D'/\sqrt{LC}</td><td>D'R\sqrt{C / L}</td><td>D'<sup>2</sup>R / L</td></tr>
+<tr><td>Buck-boost</td><td>|V| / (D D'<sup>2</sup>)</td><td>D / D'</td><td>D'/\sqrt{LC}</td><td>D'R\sqrt{C / L}</td><td>D'<sup>2</sup>R / (D L)</td></tr>
+</table>
+<ul>
+<li><b>Çıkış empedansı Z<sub>out</sub></b> da aynı modelden çıkar: yük akımı basamağına verilen yanıtı belirler (Not 4).</li>
+<li>Giriş-çıkış transfer fonksiyonu G<sub>vg</sub>, giriş dalgalanmasının çıkışa ne kadar geçtiğini gösterir; döngü kazancı T ile <span class="m">G<sub>vg</sub>/(1 + T)</span> kadar bastırılır.</li>
+<li>Endüktörün DCR'si, FET direnci ve kondansatörün ESR'si modele dirençler olarak eklenir; Q'yu düşürür ve ESR sıfırını getirir.</li>
+</ul>
+
+<h2>7. Modeli doğrulamak</h2>
+<ol>
+<li><b>Simülasyonda:</b> Ortalama modelle AC analiz (hızlı) ve anahtarlamalı modelle frekans taraması (SIMPLIS'in POP + AC analizi veya LTspice'ta FRA yöntemi) aynı eğriyi vermelidir. Aşama 1 Not 6'daki buck modeli bunun için kullanılabilir.</li>
+<li><b>Kartta:</b> Döngü açıkken değil, kapalı döngüde enjeksiyon yöntemiyle kontrol-çıkış ve döngü kazancı ölçülür (Not 4).</li>
+<li><b>Uyuşmazlıklar:</b> Ölçülen Q hesaptan düşükse kayıplar, f<sub>0</sub> farklıysa MLCC'nin DC-bias ile azalan kapasitesi (Aşama 1 Not 4) ilk şüphelilerdir. f<sub>sw</sub>/2 civarındaki faz kaybı ortalama modelin sınırıdır.</li>
+</ol>
+
+<div class="alistirma">
+<h2>8. Alıştırmalar</h2>
+<ol>
+<li>Buck için G<sub>vd</sub>'yi, endüktör DCR'si R<sub>L</sub> ekleyerek yeniden türetin. DC kazancı ve Q nasıl değişir?</li>
+<li>P5 örneğinde C = 100 µF'ın 24 V'luk MLCC'lerle sağlandığını, ama 12 V'ta etkin kapasitenin %60'a indiğini varsayın. f<sub>0</sub> ve Q ne olur?</li>
+<li>P4'ün boost'u için V<sub>in</sub> = 9 V'a düştüğünde (V = 24 V, aynı yük) f<sub>RHPZ</sub>'yi hesaplayın. Kesim frekansını hangi çalışma noktasına göre seçmelisiniz?</li>
+<li>Şekil 2'deki ortalama modeli LTspice'ta kurun (bağımlı kaynaklar: E ve G elemanları) ve AC analizle Şekil 1'i elde edin.</li>
+<li>Boost'ta d'yi küçük bir basamakla artırdığınızda çıkışın önce düştüğünü, anahtarlamalı modelin geçici rejim simülasyonunda gösterin.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">KİTAP</span> <b>Erickson &amp; Maksimović — <i>Fundamentals of Power Electronics</i></b>, Bölüm 7–8: ortalama alma, doğrusallaştırma, kanonik model, RHPZ. Bu notun ana kaynağı.</li>
+<li><span class="tur k">KİTAP</span> <b>Christophe Basso — <i>Switch-Mode Power Supplies: SPICE Simulations and Practical Designs</i></b>: PWM anahtar modeli ve SPICE ortalama modelleri.</li>
+<li><span class="tur a">BELGE</span> <b>V. Vorpérian — “Simplified analysis of PWM converters using model of PWM switch”</b> (IEEE Trans. AES, 1990).</li>
+<li><span class="tur d">DERS</span> <b>University of Colorado Boulder — <i>Averaged-Switch Modeling and Simulation</i></b> (Coursera, R. Erickson).</li>
+<li><span class="tur a">BELGE</span> <b>Ridley Engineering — kontrol makaleleri</b> (ridleyengineering.com): RHPZ ve kontrol-çıkış ölçümleri üzerine kısa yazılar.</li>
+<li><span class="tur v">VİDEO</span> <b>Sam Ben-Yaakov</b>: ortalama modelleme ve RHPZ'nin fiziksel açıklaması.</li>
+</ul>
+</div>
+
+</body></html>

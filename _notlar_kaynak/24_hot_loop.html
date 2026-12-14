@@ -63,14 +63,14 @@ T 3.7,2.6 "sürekli akım" s=11 c=gray
 <tr><td>Boost</td><td>Alt FET – diyot/üst FET – C<sub>out</sub></td><td>Çıkış MLCC'si</td></tr>
 <tr><td>Buck-boost (4 anahtarlı)</td><td>Hem giriş hem çıkış tarafında birer döngü</td><td>Her iki taraf</td></tr>
 <tr><td>Yarım/tam köprü (inverter, motor sürücü)</td><td>DC bara kondansatörü – üst FET – alt FET (her faz için)</td><td>Her bacağın yanında film/MLCC</td></tr>
-<tr><td>Flyback</td><td>Primer: C<sub>in</sub> – sargı – FET; sekonder: sargı – diyot – C<sub>out</sub></td><td>Her iki taraf (Aşama 5)</td></tr>
+<tr><td>Flyback</td><td>Primer: C<sub>in</sub> – sargı – FET; sekonder: sargı – diyot – C<sub>out</sub></td><td>Her iki taraf (İzole dönüştürücüler, Aşama 4)</td></tr>
 </table>
 
 <h2>3. Parazitik endüktansın etkileri</h2>
 <p>Hot loop'un toplam endüktansı L<sub>loop</sub> (iz, via, paket ve kondansatör ESL'i) üç sorun yaratır:</p>
 <ul>
 <li><b>Gerilim aşımı:</b> Kapanışta <span class="m">ΔV = L<sub>loop</sub> · di/dt</span>. 5 nH ve 3,3 A/ns ile 16,5 V; 12 V girişte anahtar düğümü 28 V'a çıkar, 30 V'luk FET sınırdadır.</li>
-<li><b>Ringing:</b> L<sub>loop</sub>, kapalı FET'in C<sub>oss</sub>'u ile rezonans yapar: <span class="m">f<sub>ring</sub> = 1/(2π\sqrt{L<sub>loop</sub> C<sub>oss</sub>})</span>. Bu frekans genellikle 50–300 MHz arasıdır ve doğrudan <b>ışınım EMI'si</b> olarak görünür (Aşama 7).</li>
+<li><b>Ringing:</b> L<sub>loop</sub>, kapalı FET'in C<sub>oss</sub>'u ile rezonans yapar: <span class="m">f<sub>ring</sub> = 1/(2π\sqrt{L<sub>loop</sub> C<sub>oss</sub>})</span>. Bu frekans genellikle 50–300 MHz arasıdır ve doğrudan <b>ışınım EMI'si</b> olarak görünür (EMI/EMC konusu).</li>
 <li><b>Ek kayıp:</b> Ringing enerjisi (<span class="m">½ L I<sup>2</sup></span>) her kenarda harcanır; ayrıca aşım için daha yüksek gerilimli, daha yavaş FET seçmek zorunda kalırsınız.</li>
 </ul>
 <figure>
@@ -127,7 +127,7 @@ Snubber: <b>10 Ω + 330 pF</b>. 12 V, 500 kHz'te kayıp <span class="m">330 pF �
 <li>Anahtar düğümünü en az 500 MHz bant genişlikli prob ile, <b>uzun toprak kablosu olmadan</b> (yay veya ucun etrafına sarılı tel ile “tip-and-barrel”) ölçün. 15 cm'lik toprak kablosu kendi başına 100–200 MHz'te ringing üretir (Aşama 0, Not 5).</li>
 <li>Ölçümü FET'in pinlerinden yapın; uzak bir noktadan ölçülen dalga şekli iz endüktansını da içerir.</li>
 <li>Hot loop'un iyileştirildiğini, aşım ve ringing frekansındaki değişimle doğrulayın: endüktans azaldıkça frekans yükselir ve genlik düşer.</li>
-<li>Ön uyum (pre-compliance) EMI ölçümünde (Aşama 7) 30–300 MHz bölgesindeki tepeler çoğunlukla hot loop ringing'inden gelir.</li>
+<li>Ön uyum (pre-compliance) EMI ölçümünde (EMI/EMC konusu) 30–300 MHz bölgesindeki tepeler çoğunlukla hot loop ringing'inden gelir.</li>
 </ul>
 
 <div class="alistirma">

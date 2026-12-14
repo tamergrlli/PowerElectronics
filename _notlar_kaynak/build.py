@@ -19,6 +19,7 @@ Kaynak HTML içinde:
   B x1,y1 x2,y2 ["metin"]          kutu
   A x1,y1 x2,y2 ["etiket"]         ok
   SUM x,y                          toplama noktası
+  OP x,y ["etiket"]                op-amp: (−)=(x,y-0.5)  (+)=(x,y+0.5)  çıkış=(x+2,y)
   T x,y "metin" [a=start|end] [s=13]
 """
 import html
@@ -255,6 +256,14 @@ def render_sch(src):
             sc.parts.append(f'{g0}<circle cx="{x}" cy="{y}" r="12" fill="white"/>' + ln(x - 8.5, y - 8.5, x + 8.5, y + 8.5)
                             + ln(x - 8.5, y + 8.5, x + 8.5, y - 8.5) + "</g>")
             sc.box(x, y, 12, 12)
+        elif kind == "OP":
+            x, y = pts[0]
+            a = [f'<polygon points="{x},{y-U} {x},{y+U} {x+2*U},{y}" fill="white"/>',
+                 ln(x + 6, y - U / 2, x + 14, y - U / 2), plus(x + 10, y + U / 2, 4)]
+            sc.parts.append(g0 + "".join(a) + "</g>")
+            sc.box(x, y - U); sc.box(x, y + U); sc.box(x + 2 * U, y)
+            if label:
+                sc.text(x + 0.75 * U, y + U * 1.05, label, "start", 12, color)
         elif kind == "T":
             x, y = pts[0]
             sc.text(x, y, label, opts.get("a", "middle"), int(opts.get("s", 13)), color, italic=opts.get("i") == "1")

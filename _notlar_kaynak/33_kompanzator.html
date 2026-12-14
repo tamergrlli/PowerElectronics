@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/03_Kontrol_Teorisi/03_Kompanzatör_Tasarımı/Kompanzatör_Tasarımı.pdf">
+<meta name="footer" content="Aşama 4 — Kontrol Teorisi">
+<title>Kompanzatör Tasarımı</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 4 · Kontrol Teorisi · Not 3</div>
+  <h1>Kompanzatör Tasarımı</h1>
+  <p class="ozet">Kontrol edilen sistemin Bode diyagramı elimizde; şimdi döngüyü kapatacak devreyi tasarlıyoruz. Kesim frekansı ve faz payı seçimi, Type II ve Type III kompanzatörler ve K-faktörü yöntemi, P4 boost'u için baştan sona bir tasarım, optokuplör + TL431 geri beslemesi ve motor akım döngüsünde PI ayarı.</p>
+  <div class="bilgi">Ön koşul: Not 1–2, Aşama 0 Bode notu (faz payı) · Kullanıldığı projeler: P4, P6, P9, P11</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Hedefler: kesim frekansı ve faz payı</li>
+  <li>Kompanzatör tipleri</li>
+  <li>K-faktörü yöntemi</li>
+  <li>Tasarım örneği: P4 boost, Type II</li>
+  <li>Type III ve gerilim modlu buck</li>
+  <li>Optokuplör ve TL431 döngüsü</li>
+  <li>PI ayarı ve kutup-sıfır sadeleştirme</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Hedefler: kesim frekansı ve faz payı</h2>
+<p>Döngü kazancı <span class="m">T(s) = G<sub>c</sub>(s) · G<sub>p</sub>(s) · H</span> (G<sub>p</sub>: modülatör dahil kontrol edilen sistem, H: geri besleme bölücüsü). Tasarımın üç hedefi vardır:</p>
+<table>
+<tr><th>Hedef</th><th>Neden</th><th>Tipik değer</th></tr>
+<tr><td><b>Kesim frekansı f<sub>c</sub></b> (|T| = 1)</td><td>Döngünün hızı: yük basamağında sapma ve toparlanma süresi</td><td>Olabildiğince yüksek, ama aşağıdaki sınırların altında</td></tr>
+<tr><td><b>Faz payı PM</b> = 180° + ∠T(f<sub>c</sub>)</td><td>Kararlılık ve aşım (Not 4)</td><td>45–60° (en kötü çalışma noktasında ≥ 45°)</td></tr>
+<tr><td><b>Kazanç payı GM</b> (∠T = −180°'de)</td><td>Parametre değişimlerine karşı tolerans</td><td>≥ 10 dB</td></tr>
+<tr><td><b>Düşük frekans kazancı</b></td><td>DC hatası, giriş dalgalanmasının bastırılması</td><td>Entegratör (sonsuz DC kazancı)</td></tr>
+</table>
+<p>f<sub>c</sub>'nin üst sınırları:</p>
+<ul>
+<li><b>Anahtarlama frekansı:</b> analog kontrolde f<sub>c</sub> ≲ f<sub>sw</sub>/10 (ortalama modelin geçerliliği, f<sub>sw</sub>/2'deki örnekleme etkileri ve çıkış ripple'ının döngüye girmemesi); dijitalde gecikme yüzünden daha düşük (Not 5).</li>
+<li><b>RHPZ:</b> f<sub>c</sub> ≲ f<sub>RHPZ</sub>/5, en kötü çalışma noktasında (Not 1).</li>
+<li><b>Optokuplör kutbu</b> ve diğer “bedava” kutuplar: faz kaybettirir.</li>
+</ul>
+
+<h2>2. Kompanzatör tipleri</h2>
+<p>Hepsi bir entegratörle başlar (DC hatası sıfır). Farkları, kesim frekansı civarında ne kadar <b>faz kazandırabildikleridir</b> (phase boost).</p>
+<table>
+<tr><th>Tip</th><th>Yapı</th><th>En fazla faz kazancı</th><th>Ne zaman?</th></tr>
+<tr><td>Type I</td><td>Entegratör (1 kutup, orijinde)</td><td>0° (her yerde −90°)</td><td>Sistem fazı f<sub>c</sub>'de zaten yüksekse; ör. çok düşük f<sub>c</sub>'li PFC gerilim döngüsü</td></tr>
+<tr><td>Type II</td><td>Entegratör + 1 sıfır + 1 kutup</td><td>&lt; 90°</td><td>Tek kutuplu sistemler: <b>akım modu</b> (Not 2), ESR sıfırı baskın gerilim modu</td></tr>
+<tr><td>Type III</td><td>Entegratör + 2 sıfır + 2 kutup</td><td>&lt; 180°</td><td><b>Gerilim modu</b>, LC çift kutbunun üstünde f<sub>c</sub></td></tr>
+</table>
+<figure>
+<pre class="sch">
+PORT 0,0 "v_{out}"
+R 0,0 2,0 "R_{1}" alt
+W 2,0 3,0
+DOT 2.5,0
+W 2.5,0 2.5,-1.1
+DOT 2.5,-1.1
+R 2.5,-1.1 3.9,-1.1 "R_{2}"
+C 3.9,-1.1 5.3,-1.1 "C_{1}"
+W 5.3,-1.1 5.6,-1.1
+W 2.5,-1.1 2.5,-2.3
+C 2.5,-2.3 5.6,-2.3 "C_{2}"
+W 5.6,-2.3 5.6,0.5
+OP 3,0.5
+W 3,1 2.2,1
+T 2.05,1 "V_{ref}" a=end s=12
+W 5,0.5 6.6,0.5
+DOT 5.6,0.5
+PORT 6.6,0.5 "v_{c}"
+</pre>
+<figcaption><b>Şekil 1.</b> Op-amp'lı Type II kompanzatör. Bölücünün alt direnci (v<sub>out</sub> ayarı) sanal toprağa bağlıdır ve AC transfer fonksiyonuna girmez.</figcaption>
+</figure>
+<div class="eq">G<sub>c</sub>(s) ≈ \frac{1 + s R<sub>2</sub>C<sub>1</sub>}{s R<sub>1</sub>C<sub>1</sub> (1 + s R<sub>2</sub>C<sub>2</sub>)}, &nbsp;&nbsp; f<sub>z</sub> = \frac{1}{2π R<sub>2</sub>C<sub>1</sub>}, &nbsp;&nbsp; f<sub>p</sub> = \frac{1}{2π R<sub>2</sub>C<sub>2</sub>} &nbsp;&nbsp; (C<sub>2</sub> ≪ C<sub>1</sub>)</div>
+<p>f<sub>z</sub> ile f<sub>p</sub> arasında kazanç yaklaşık <span class="m">R<sub>2</sub>/R<sub>1</sub></span>'dir ve faz, entegratörün −90°'sinden yukarı kalkar. Op-amp yerine geçiş iletkenliği (g<sub>m</sub>) yükselteci kullanan kontrolcülerde (çoğu akım modlu entegre) aynı ağ COMP pininden toprağa bağlanır ve kazanç <span class="m">g<sub>m</sub> · R<sub>2</sub> · H</span> olur; datasheet'teki formülü kullanın.</p>
+
+<h2>3. K-faktörü yöntemi</h2>
+<p>Venable'ın K-faktörü yöntemi, sıfırı ve kutbu f<sub>c</sub>'nin etrafına <b>geometrik olarak simetrik</b> yerleştirir; böylece en büyük faz kazancı tam f<sub>c</sub>'de olur:</p>
+<table>
+<tr><th>Tip</th><th>Yerleşim</th><th>f<sub>c</sub>'deki faz kazancı</th></tr>
+<tr><td>Type II</td><td>f<sub>z</sub> = f<sub>c</sub>/K, f<sub>p</sub> = K·f<sub>c</sub></td><td>2·arctan(K) − 90°</td></tr>
+<tr><td>Type III</td><td>çift sıfır f<sub>c</sub>/\sqrt{K}, çift kutup \sqrt{K}·f<sub>c</sub></td><td>4·arctan(\sqrt{K}) − 180°</td></tr>
+</table>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[1,100],"y":[0,180],"logx":true,"xlabel":"K","ylabel":"faz kazancı (°)","h":180,"w":540,"ystep":30,
+ "curves":[
+  {"expr":"2*degrees(atan(x))-90","label":"Type II"},
+  {"expr":"4*degrees(atan(sqrt(x)))-180","label":"Type III"}
+ ],"legend":"tl"}
+</pre>
+<figcaption><b>Şekil 2.</b> K-faktörüne göre faz kazancı. Type II 90°'ye, Type III 180°'ye ancak asimptotik olarak yaklaşır; K büyüdükçe yüksek frekans gürültüsü de daha az bastırılır.</figcaption>
+</figure>
+<p>Tasarım adımları:</p>
+<ol>
+<li>f<sub>c</sub>'yi seçin. Sistemin (G<sub>p</sub>·H) f<sub>c</sub>'deki genliğini ve fazını Bode'dan (veya hesapla) okuyun.</li>
+<li>Gereken faz kazancı: <span class="m">boost = PM − 90° − ∠(G<sub>p</sub>H)(f<sub>c</sub>)</span>. (Entegratörün −90°'si buraya katılmıştır.)</li>
+<li>Bu kazancı veren K'yı bulun; sıfır ve kutupları yerleştirin.</li>
+<li>Kompanzatörün f<sub>c</sub>'deki kazancını <span class="m">1 / |G<sub>p</sub>H(f<sub>c</sub>)|</span> yapın.</li>
+<li>Bileşen değerlerini hesaplayın, standart değerlere yuvarlayın ve en kötü çalışma noktalarında (V<sub>in</sub>, yük, sıcaklık, kapasite toleransı) yeniden kontrol edin.</li>
+</ol>
+
+<h2>4. Tasarım örneği: P4 boost, Type II</h2>
+<div class="kutu ornek"><b>Örnek: 12 V → 24 V, 2 A tepe akım modlu boost (Not 1–2'deki değerler, temsili)</b>
+<ul>
+<li><b>Sistem:</b> <span class="m">G<sub>vc</sub> ≈ \frac{R D'}{2R<sub>i</sub>} · \frac{1 − s/ω<sub>z</sub>}{1 + s RC/2}</span>; R = 12 Ω, D' = 0,5, R<sub>i</sub> = 0,1 V/A → DC kazancı 30; kutup <span class="m">f<sub>p</sub> = 1/(π RC) ≈ 265 Hz</span>; f<sub>RHPZ</sub> ≈ 21,7 kHz. Bölücü: V<sub>ref</sub> = 2,5 V → H = 2,5/24 ≈ 0,104.</li>
+<li><b>f<sub>c</sub> seçimi:</b> f<sub>RHPZ</sub>/5 ≈ 4,3 kHz'in altında: <b>f<sub>c</sub> = 3 kHz</b>.</li>
+<li><b>Sistemin f<sub>c</sub>'deki değeri:</b> <span class="m">|G<sub>vc</sub>H| = 30 · 0,104 / \sqrt{1 + (3000/265)<sup>2</sup>} ≈ 0,28</span> (−11 dB); faz: <span class="m">−arctan(11,3) − arctan(3/21,7) ≈ −85° − 8° = −93°</span>.</li>
+<li><b>Gereken faz kazancı</b> (PM = 60°): <span class="m">60 − 90 + 93 = 63°</span> → <span class="m">2·arctan(K) − 90 = 63</span> → <b>K ≈ 4,1</b>: f<sub>z</sub> ≈ 730 Hz, f<sub>p</sub> ≈ 12,4 kHz.</li>
+<li><b>Kazanç:</b> K-yerleşiminde |G<sub>c</sub>(f<sub>c</sub>)| = R<sub>2</sub>/R<sub>1</sub> olur → <span class="m">R<sub>2</sub>/R<sub>1</sub> = 1/0,28 ≈ 3,6</span>.</li>
+<li><b>Bileşenler:</b> R<sub>1</sub> = 100 kΩ → R<sub>2</sub> = 360 kΩ; <span class="m">C<sub>1</sub> = 1/(2π · 360 kΩ · 730 Hz) ≈ 610 pF</span> (620 pF); <span class="m">C<sub>2</sub> = 1/(2π · 360 kΩ · 12,4 kHz) ≈ 36 pF</span>.</li>
+</ul></div>
+<figure>
+<pre class="plot">
+{"type":"bode","f":[10,1000000],"mag":[-60,80],"ph":[-280,-60],"phstep":45,"magstep":20,
+ "curves":[
+  {"tf":{"num":[[-7.333e-6,1],[2.192e-4,1]],"den":[[6e-4,1],[1,0],[1.285e-5,1]],"k":51232,"phase0":-90},"label":"T(s) = G_{c} · G_{vc} · H"}
+ ],
+ "marks":[{"hline":0,"color":"#999"},{"vline":3000,"color":"#c0392b"},{"dot":[3000,0],"color":"#c0392b"},
+          {"text":"f_{c} = 3 kHz","x":3600,"y":10,"a":"start","color":"#c0392b"},
+          {"vline":16000,"color":"#2e8b57"},{"text":"GM ≈ 17 dB","x":20000,"y":-6,"a":"start","color":"#2e8b57"},
+          {"panel":"ph","vline":3000,"color":"#c0392b"},{"panel":"ph","hline":-180,"color":"#999"},
+          {"panel":"ph","dot":[3000,-120],"color":"#c0392b"},{"panel":"ph","text":"PM = 60°","x":2500,"y":-150,"a":"end","color":"#c0392b"},
+          {"panel":"ph","vline":16000,"color":"#2e8b57"}],"legend":"tr"}
+</pre>
+<figcaption><b>Şekil 3.</b> Tasarlanan döngünün kazancı. f<sub>c</sub> = 3 kHz'de faz payı 60°; faz yaklaşık 16 kHz'de −180°'yi geçer ve orada kazanç −17 dB'dir (kazanç payı). Düşük frekansta entegratör kazancı sınırsız artırır.</figcaption>
+</figure>
+<div class="kutu uyari"><b>Hesap tek bir çalışma noktası içindir</b>
+V<sub>in</sub> = 9 V'ta f<sub>RHPZ</sub> düşer ve sistemin kazancı değişir; yükün yarıya inmesi de kutbu ve kazancı kaydırır. Tasarımı V<sub>in</sub>'in ve yükün uç değerlerinde tekrar kontrol edin; faz payının <b>en kötü durumda</b> 45°'nin üzerinde kalması gerekir. Bunu en hızlı yapmanın yolu, T(s)'yi bir hesap tablosuna veya Python betiğine koyup parametreleri taramaktır.</div>
+
+<h2>5. Type III ve gerilim modlu buck</h2>
+<figure>
+<pre class="sch">
+PORT -1.2,0 "v_{out}"
+W -1.2,0 0,0
+DOT -0.6,0
+R 0,0 2,0 "R_{1}"
+W -0.6,0 -0.6,1.2
+R -0.6,1.2 0.8,1.2 "R_{3}" alt
+C 0.8,1.2 2.2,1.2 "C_{3}" alt
+W 2.2,1.2 2.4,1.2 2.4,0
+W 2,0 3,0
+DOT 2.4,0
+W 2.6,0 2.6,-1.1
+DOT 2.6,-1.1
+R 2.6,-1.1 4,-1.1 "R_{2}"
+C 4,-1.1 5.4,-1.1 "C_{1}"
+W 5.4,-1.1 5.7,-1.1
+W 2.6,-1.1 2.6,-2.3
+C 2.6,-2.3 5.7,-2.3 "C_{2}"
+W 5.7,-2.3 5.7,0.5
+OP 3,0.5
+W 3,1 3,1.9 3.6,1.9
+T 3.75,1.9 "V_{ref}" a=start s=12
+W 5,0.5 6.6,0.5
+DOT 5.7,0.5
+PORT 6.6,0.5 "v_{c}"
+</pre>
+<figcaption><b>Şekil 4.</b> Type III kompanzatör: Type II'ye R<sub>1</sub>'e paralel R<sub>3</sub>–C<sub>3</sub> kolu eklenir. Bu kol ikinci sıfırı (≈ 1/(2πR<sub>1</sub>C<sub>3</sub>)) ve ikinci kutbu (1/(2πR<sub>3</sub>C<sub>3</sub>)) getirir.</figcaption>
+</figure>
+<p>Gerilim modlu buck'ta (Not 2) sistemin fazı LC çift kutbunun üstünde −180°'ye iner. f<sub>c</sub>'yi f<sub>0</sub>'ın üstüne koymak için iki sıfırla bu fazı geri kazanmak gerekir. Yerleşim kuralları:</p>
+<ul>
+<li>İki sıfır f<sub>0</sub> civarında (biri f<sub>0</sub>'ın biraz altında, ör. 0,5–1·f<sub>0</sub>): çift kutbun faz düşüşünü karşılar.</li>
+<li>Bir kutup ESR sıfırının üzerinde (onu sadeleştirmek için), diğeri f<sub>sw</sub>/2 civarında (ripple'ı ve gürültüyü bastırmak için).</li>
+<li>f<sub>c</sub> genellikle f<sub>0</sub>'ın 3–10 katı ve f<sub>sw</sub>/10'un altında.</li>
+</ul>
+<div class="kutu ornek"><b>Örnek: P5 buck'ı gerilim modunda (Not 1)</b>
+f<sub>0</sub> ≈ 3,4 kHz, f<sub>sw</sub> = 200 kHz → f<sub>c</sub> = 20 kHz. Sistemin fazı 20 kHz'de ≈ −178°. PM = 55° için gereken faz kazancı: <span class="m">55 − 90 + 178 = 143°</span> → <span class="m">4·arctan(\sqrt{K}) − 180 = 143</span> → <span class="m">\sqrt{K} ≈ 6,1</span>, <b>K ≈ 38</b>. Çift sıfır ≈ 3,3 kHz (f<sub>0</sub>'a denk), çift kutup ≈ 123 kHz. Q ≈ 5'lik tepe, f<sub>0</sub>'da kazanç payını zorlar; kayıplar Q'yu düşürmezse f<sub>0</sub>'daki tepe döngüyü 0 dB'ye yaklaştırabilir. Bu yüzden gerilim modunda Q'nun gerçek değeri ölçülerek (Not 4) kontrol edilmelidir.</div>
+
+<h2>6. Optokuplör ve TL431 döngüsü</h2>
+<p>İzole dönüştürücülerde (flyback, P6) hata yükselteci sekonderdeki <b>TL431</b>'dir; bilgi primere <b>optokuplör</b> ile geçer. Döngünün kazancı, optokuplörün akım aktarım oranına (CTR) bağlıdır.</p>
+<figure>
+<pre class="sch">
+PORT 0.6,0 "V_{out}"
+W 0.6,0 8,0
+DOT 2,0
+R 2,0 2,1.8 "R_{LED}"
+D 2,1.8 2,3.2 "opto LED"
+DOT 2,3.2
+DZ 2,5.6 2,3.2 "TL431" alt
+G 2,5.6
+W 2,3.2 3,3.2
+R 3,3.2 4.6,3.2 "R_{2}" alt
+C 4.6,3.2 6.2,3.2 "C_{1}" alt
+W 6.2,3.2 7,3.2 7,4.4
+W 2.3,4.4 8,4.4
+T 2.55,4.7 "ref" s=11 a=start
+DOT 7,4.4
+R 8,0 8,4.4 "R_{1}"
+DOT 8,4.4
+R 8,4.4 8,6.2 "R_{alt}"
+G 8,6.2
+W -0.2,-0.6 -0.2,6.4 c=gray d
+T -0.2,-0.95 "yalıtım" s=11 c=gray
+A 1.6,2.5 -0.6,2.5 c=gray d
+B -4,1.6 -0.6,3.4 "Opto transistör|R_{pu} ∥ C_{pole}|→ FB (primer)"
+</pre>
+<figcaption><b>Şekil 5.</b> TL431 ve optokuplörlü geri besleme. TL431, R<sub>2</sub>–C<sub>1</sub> ile bir entegratör + sıfır olarak çalışır; LED akımı primer taraftaki opto transistörün kollektör akımını belirler.</figcaption>
+</figure>
+<div class="eq">G<sub>c</sub>(s) ≈ \frac{CTR · R<sub>pu</sub>}{R<sub>LED</sub>} · \frac{1 + s (R<sub>1</sub> + R<sub>2</sub>) C<sub>1</sub>}{s R<sub>1</sub> C<sub>1</sub>} · \frac{1}{1 + s R<sub>pu</sub> C<sub>pole</sub>}</div>
+<ul>
+<li><b>“Hızlı yol” (fast lane):</b> LED, R<sub>LED</sub> üzerinden doğrudan V<sub>out</sub>'tan beslendiği için çıkıştaki değişim LED akımına TL431'den bağımsız da ulaşır. Bu yüzden sıfır <span class="m">(R<sub>1</sub> + R<sub>2</sub>)C<sub>1</sub></span> ile belirlenir ve orta frekans kazancı R<sub>LED</sub> ile sabitlenir. Hızlı yolu kapatmak isterseniz LED'i ayrı, zener ile sabitlenmiş bir besleme üzerinden sürün.</li>
+<li><b>CTR belirsizliği:</b> CTR üniteden üniteye, sıcaklıkla ve yaşlanmayla 2–3 kat değişebilir (ör. %50–150). Kazanç ve f<sub>c</sub> aynı oranda değişir; tasarımı CTR aralığının iki ucunda kontrol edin.</li>
+<li><b>Optokuplör kutbu:</b> Opto transistörün kapasitesi ve R<sub>pu</sub>, birkaç kHz ile birkaç on kHz arasında bir kutup oluşturur. Datasheet'ten değil, kartta ölçerek bulun; C<sub>pole</sub> bunun üzerine eklenir. f<sub>c</sub> genellikle bu kutbun altında kalır.</li>
+<li><b>TL431 bias akımı:</b> TL431 kararlı çalışmak için ≥ 1 mA katot akımı ister; LED'e paralel bir direnç bu akımı LED akımından bağımsız sağlar. R<sub>LED</sub>'in üst sınırı, TL431'in en düşük katot gerilimi (≈ 2,5 V) ve LED'in ileri gerilimiyle belirlenir.</li>
+</ul>
+
+<h2>7. PI ayarı ve kutup-sıfır sadeleştirme</h2>
+<p>Motor sürücülerde (P9, P11) akım döngüsünün kontrol ettiği sistem, sargının direnci ve endüktansıdır: <span class="m">G<sub>p</sub>(s) = 1/(R + sL)</span>, kutbu <span class="m">ω<sub>e</sub> = R/L</span>'de. PI kontrolcü:</p>
+<div class="eq">G<sub>c</sub>(s) = K<sub>p</sub> + \frac{K<sub>i</sub>}{s} = K<sub>p</sub> · \frac{1 + s K<sub>p</sub>/K<sub>i</sub>}{s K<sub>p</sub>/K<sub>i</sub>}</div>
+<p>PI'nın sıfırını sistemin kutbuna koyarsak (<span class="m">K<sub>i</sub>/K<sub>p</sub> = R/L</span>), ikisi sadeleşir ve döngü kazancı saf bir entegratör olur: <span class="m">T(s) = K<sub>p</sub>/(sL)</span>. Kapalı döngü, bant genişliği <span class="m">ω<sub>c</sub> = K<sub>p</sub>/L</span> olan birinci derece bir sistemdir, aşım yoktur ve faz payı 90°'dir (gecikme ihmal edilirse).</p>
+<div class="eq">K<sub>p</sub> = ω<sub>c</sub> · L, &nbsp;&nbsp;&nbsp; K<sub>i</sub> = ω<sub>c</sub> · R</div>
+<div class="kutu ornek"><b>Örnek: P9 fırçalı DC motor akım döngüsü (temsili)</b>
+R = 1 Ω, L = 1 mH (elektriksel kutup ≈ 160 Hz), f<sub>sw</sub> = 20 kHz. f<sub>c</sub> = 1 kHz seçilirse: <span class="m">K<sub>p</sub> = 2π · 1000 · 1 mH ≈ 6,3 V/A</span>, <span class="m">K<sub>i</sub> = 2π · 1000 · 1 Ω ≈ 6300 V/(A·s)</span>. Bu değerler volt (köprü çıkışı) ve amper cinsindendir; yazılımda PWM kazancı (V<sub>dc</sub>/PWM sayacı) ve akım ölçüm kazancı (A/ADC sayımı) ile normalize edilir.</div>
+<ul>
+<li>R ve L'yi ölçerek bulun (P9: kilitli rotorda gerilim basamağı ile). R sıcaklıkla %30–40 artar; sadeleştirme tam olmasa da döngü kararlı kalır, yalnızca yavaş bir “kuyruk” görülür.</li>
+<li>Hız döngüsü, akım döngüsünden en az 5–10 kat yavaş tasarlanır (kaskad kontrol); böylece akım döngüsü hız döngüsünün gözünde ideal bir akım kaynağıdır.</li>
+<li>Entegratörün doyması (windup): çıkış sınırlandığında entegratör büyümeye devam eder ve sınırdan çıkışta büyük aşım yaratır. Sınırda entegrasyonu durdurun (anti-windup, Not 5).</li>
+</ul>
+
+<div class="alistirma">
+<h2>8. Alıştırmalar</h2>
+<ol>
+<li>P4 örneğini PM = 50° için yeniden yapın. K, f<sub>z</sub>, f<sub>p</sub> ve bileşenler nasıl değişir?</li>
+<li>Aynı kompanzatörle V<sub>in</sub> = 9 V ve tam yükte T(s)'yi çizin (Python veya hesap tablosu). Faz payı ne olur?</li>
+<li>P5 Type III örneği için R<sub>1</sub> = 10 kΩ alarak bileşen değerlerini hesaplayın.</li>
+<li>Bir flyback'te CTR %50 ile %150 arasında değişiyor. f<sub>c</sub> = 2 kHz CTR = %100 için tasarlandıysa, uç değerlerde f<sub>c</sub> ve faz payı ne olur?</li>
+<li>P9 motorunun R ve L değerlerini ölçün ve PI kazançlarını f<sub>c</sub> = 1 kHz için hesaplayın; adım yanıtında aşım olmadığını doğrulayın.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">KİTAP</span> <b>Erickson &amp; Maksimović — <i>Fundamentals of Power Electronics</i></b>: kontrol sistemi tasarımı bölümü (Bölüm 9).</li>
+<li><span class="tur k">KİTAP</span> <b>Christophe Basso — <i>Designing Control Loops for Linear and Switching Power Supplies</i></b>: Type II/III, TL431–opto döngüsü (hızlı yol dahil) için en ayrıntılı kaynak.</li>
+<li><span class="tur a">BELGE</span> <b>H. Dean Venable — “The K Factor: A New Mathematical Tool for Stability Analysis and Synthesis”</b> (Powercon 10, 1983).</li>
+<li><span class="tur a">UYG. NOTU</span> <b>TI — <i>Designing Type III Compensation</i> (SLVA662) ve <i>Compensation Design with TL431 for UCC28600</i></b>.</li>
+<li><span class="tur a">BELGE</span> <b>Ridley Engineering — <i>Designing with the TL431</i></b> ve kompanzasyon makaleleri.</li>
+<li><span class="tur k">KİTAP</span> <b>R. Krishnan — <i>Electric Motor Drives</i></b>: akım ve hız döngüsü PI ayarı (P9–P11).</li>
+</ul>
+</div>
+
+</body></html>

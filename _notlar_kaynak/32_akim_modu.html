@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="out" content="Konular/03_Kontrol_Teorisi/02_Gerilim_ve_Akım_Modu_Kontrol/Gerilim_ve_Akım_Modu_Kontrol.pdf">
+<meta name="footer" content="Aşama 4 — Kontrol Teorisi">
+<title>Gerilim Modu ve Akım Modu Kontrol</title>
+<link rel="stylesheet" href="notlar.css">
+</head><body>
+
+<div class="kapak">
+  <div class="ust">Aşama 4 · Kontrol Teorisi · Not 2</div>
+  <h1>Gerilim Modu ve Akım Modu Kontrol</h1>
+  <p class="ozet">Doluluk oranını neye göre belirlediğimiz, kontrol edilen sistemin kendisini değiştirir. Gerilim modlu kontrolde modülatör ve LC çift kutbu, tepe akım modunda iç akım döngüsünün getirdiği sadeleşme, alt harmonik salınım ve eğim kompanzasyonu, ortalama akım modu ve üçünün karşılaştırması.</p>
+  <div class="bilgi">Ön koşul: Not 1, PCB Not 7 (akım ölçümü) · Kullanıldığı projeler: P4, P14</div>
+</div>
+
+<div class="icerik"><b>İçerik</b>
+<ol>
+  <li>Gerilim modu</li>
+  <li>Tepe akım modu</li>
+  <li>Alt harmonik salınım</li>
+  <li>Eğim kompanzasyonu</li>
+  <li>Ortalama akım modu</li>
+  <li>Karşılaştırma ve pratik notlar</li>
+  <li>Alıştırmalar ve kaynaklar</li>
+</ol></div>
+
+<h2>1. Gerilim modu</h2>
+<p>En basit yapıda hata yükseltecinin çıkışı v<sub>c</sub>, sabit genlikli bir testere dişi (rampa) ile karşılaştırılır; v<sub>c</sub> rampayı ne kadar uzun süre aşarsa doluluk oranı o kadar büyüktür. Rampanın tepe-tepe değeri V<sub>M</sub> ise modülatörün kazancı <span class="m">d̂ / v̂<sub>c</sub> = 1/V<sub>M</sub></span>'dir.</p>
+<figure>
+<pre class="sch">
+T -1.5,0 "v_{ref}" a=end
+A -1.2,0 -0.3,0
+SUM 0,0
+A 0.3,0 1.4,0
+B 1.4,-0.6 3.4,0.6 "G_{c}(s)"
+A 3.4,0 4.4,0 "v_{c}"
+B 4.4,-0.6 6.4,0.6 "1 / V_{M}"
+A 6.4,0 7.4,0 "d̂"
+B 7.4,-0.6 9.6,0.6 "G_{vd}(s)"
+W 9.6,0 11,0
+A 11,0 11.8,0 "v"
+DOT 10.5,0
+W 10.5,0 10.5,1.6 6.4,1.6
+B 4.4,1 6.4,2.2 "H"
+W 4.4,1.6 0,1.6
+A 0,1.6 0,0.3
+T 0.35,0.75 "−" s=14
+T -0.55,-0.4 "+" s=12
+T 5.4,2.55 "geri besleme bölücüsü" s=11 c=gray
+</pre>
+<figcaption><b>Şekil 1.</b> Gerilim modlu kontrolün blok diyagramı. Döngü kazancı <span class="m">T(s) = G<sub>c</sub>(s) · G<sub>vd</sub>(s) · H / V<sub>M</sub></span>.</figcaption>
+</figure>
+<ul>
+<li>Kontrol edilen sistem, Not 1'deki G<sub>vd</sub>'dir: <b>LC çift kutbu</b> ve onunla gelen 180° faz düşüşü. Kesim frekansını f<sub>0</sub>'ın üstüne koymak için faz kazandıran <b>Type III</b> kompanzatör gerekir (Not 3).</li>
+<li>G<sub>vd</sub>'nin DC kazancı V<sub>in</sub> ile orantılıdır: giriş gerilimi değişince döngü kazancı da değişir. <b>Giriş ileri beslemesi</b> (V<sub>M</sub> ∝ V<sub>in</sub> olan rampa) bunu sadeleştirir ve giriş değişimlerine anında tepki verir.</li>
+<li>Akım ölçülmediği için aşırı akım koruması ayrı bir devre ister.</li>
+<li>Artısı: gürültüye dayanıklıdır (büyük rampa) ve çok küçük doluluk oranlarında (yüksek dönüşüm oranı) iyi çalışır.</li>
+</ul>
+
+<h2>2. Tepe akım modu</h2>
+<p>Tepe akım modunda (peak current mode, PCM) rampa yerine <b>endüktör akımının kendisi</b> kullanılır. Saat her periyodun başında anahtarı açar; ölçülen akım <span class="m">R<sub>i</sub> · i<sub>L</sub></span>, hata yükseltecinin çıkışı v<sub>c</sub>'ye ulaşınca anahtar kapanır. Böylece v<sub>c</sub> doğrudan endüktör akımının tepe değerini belirler.</p>
+<figure>
+<pre class="sch">
+T -1.2,0.7 "V_{ref}" a=end
+A -1,0.7 0,0.7
+B 0,0 2.4,1.4 "Hata|yükselteci"
+W 2.4,0.7 3.3,0.7 3.3,0.2 4,0.2
+T 2.95,0.35 "v_{c}" s=12
+OP 4,0.7
+T 5,-0.55 "karşılaştırıcı" s=11 c=gray
+A 6,0.7 7.2,0.7 "R"
+B 7.2,0 9,2 "SR|kilit"
+B 7.2,3 9,4 "Saat|f_{sw}"
+A 8.1,3 8.1,2 "S"
+A 9,1 10.2,1
+B 10.2,0.3 12.2,1.7 "Sürücü|+ FET"
+A 12.2,1 13.2,1
+B 13.2,0.2 15.8,1.8 "Güç katı|L, C, yük"
+W 15.8,1 16.4,1 16.4,-0.9 1.2,-0.9
+A 1.2,-0.9 1.2,0
+T 8.8,-1.25 "çıkış gerilimi geri beslemesi" s=11 c=blue
+W 14.5,1.8 14.5,4.8 3,4.8 c=acc
+A 3,4.8 3,3.9 c=acc
+T 9,5.15 "akım algılama R_{i} · i_{L}" s=11 c=acc
+B -0.4,3.1 1.8,4.1 "Rampa"
+A 1.8,3.6 2.7,3.6
+SUM 3,3.6
+W 3,3.3 3,1.2
+A 3,1.2 4,1.2
+</pre>
+<figcaption><b>Şekil 2.</b> Tepe akım modlu kontrolün yapısı. İç döngü (kırmızı) her periyotta akımı keser; dış döngü (mavi) v<sub>c</sub>'yi, yani akım referansını ayarlar. Rampa, eğim kompanzasyonu içindir (Bölüm 4).</figcaption>
+</figure>
+<p>İç döngü, endüktörü dış döngü açısından bir <b>kontrollü akım kaynağına</b> dönüştürür. Endüktör “yok olunca” LC çift kutbu da kaybolur ve geriye çıkış kondansatörü ile yükün oluşturduğu <b>tek bir kutup</b> kalır. Buck için basitleştirilmiş model (Ridley):</p>
+<div class="eq">G<sub>vc</sub>(s) = \frac{v̂}{v̂<sub>c</sub>} ≈ \frac{R}{R<sub>i</sub>} · \frac{1 + s R<sub>ESR</sub> C}{1 + s R C} · F<sub>h</sub>(s)</div>
+<p><span class="m">F<sub>h</sub>(s)</span>, örneklemeden gelen ve <b>f<sub>sw</sub>/2</b>'de bulunan bir çift kutuptur. Kalite faktörü eğim kompanzasyonuna bağlıdır: <span class="m">Q<sub>p</sub> = 1 / (π (m<sub>c</sub>D' − 0,5))</span>, burada <span class="m">m<sub>c</sub> = 1 + S<sub>e</sub>/S<sub>n</sub></span> (S<sub>e</sub>: dış rampa eğimi, S<sub>n</sub>: algılanan akımın yükselme eğimi).</p>
+<figure>
+<pre class="plot">
+{"type":"bode","f":[100,300000],"mag":[-40,50],"ph":[-270,0],"phstep":45,"magstep":10,
+ "curves":[
+  {"tf":{"num":[24],"den":[2.2e-9,9.167e-6,1]},"label":"gerilim modu: G_{vd} / V_{M} (V_{M} = 1 V)"},
+  {"tf":{"num":[24],"den":[[2.4e-4,1],[2.533e-12,1.253e-6,1]]},"label":"tepe akım modu: G_{vc} (R_{i} = 0,1 Ω)"}
+ ],
+ "marks":[{"panel":"ph","hline":-180,"color":"#999"},{"vline":100000,"color":"#999"},
+          {"text":"f_{sw}/2","x":85000,"y":45,"a":"end","color":"#555"}],"legend":"bl"}
+</pre>
+<figcaption><b>Şekil 3.</b> P5 buck'ı (Not 1) için iki kontrol yönteminde kontrol edilen sistem. Akım modunda f<sub>p</sub> = 1/(2πRC) ≈ 660 Hz'de tek kutup ve faz yalnızca −90°'ye iner; f<sub>sw</sub> = 200 kHz için f<sub>sw</sub>/2'deki örnekleme çift kutbu (Q<sub>p</sub> ≈ 1,3) fazı yüksek frekansta yeniden düşürür (temsili değerler).</figcaption>
+</figure>
+<ul>
+<li><b>Sonuç:</b> Tek kutuplu bir sistem, basit bir <b>Type II</b> kompanzatörle (Not 3) yüksek faz payıyla kapatılabilir.</li>
+<li><b>Doğal akım sınırlama:</b> v<sub>c</sub>'yi sınırlamak tepe akımı sınırlar; her periyotta koruma.</li>
+<li><b>Paralel çalışma</b> ve çok fazlı dönüştürücülerde fazlar arası akım paylaşımı kendiliğinden olur.</li>
+<li><b>Giriş değişimleri</b> akım eğimini değiştirdiği için iç döngü bunları kendiliğinden düzeltir.</li>
+<li><b>Boost'ta RHPZ kalır:</b> <span class="m">G<sub>vc</sub> ≈ \frac{R D'}{2 R<sub>i</sub>} · \frac{1 − s L/(D'<sup>2</sup>R)}{1 + s RC/2}</span>. Akım modu çift kutbu kaldırır, RHPZ'yi kaldırmaz (Not 1).</li>
+</ul>
+
+<h2>3. Alt harmonik salınım</h2>
+<p>Tepe akım modunun bir zayıflığı vardır: <b>D &gt; 0,5</b> iken, akımdaki küçük bir bozulma periyottan periyoda büyür. Endüktör akımının yükselme eğimi m<sub>1</sub>, düşme eğimi m<sub>2</sub> olsun. Başlangıçta Δi<sub>0</sub> kadar bir bozulma, bir periyot sonra</p>
+<div class="eq">Δi<sub>1</sub> = −\frac{m<sub>2</sub>}{m<sub>1</sub>} Δi<sub>0</sub>, &nbsp;&nbsp;&nbsp; Δi<sub>n</sub> = \left(−\frac{m<sub>2</sub>}{m<sub>1</sub>}\right)<sup>n</sup> Δi<sub>0</sub></div>
+<p>olur. CCM'de <span class="m">m<sub>2</sub>/m<sub>1</sub> = D/D'</span>'dür: D &lt; 0,5 için bozulma söner, D &gt; 0,5 için büyür. Bozulmanın işareti her periyotta değiştiği için akım <b>f<sub>sw</sub>/2</b>'de salınır: bir periyot geniş, bir periyot dar darbe. Osiloskopta tipik görüntüsü budur ve sesli bir ötme veya artan ripple olarak fark edilir.</p>
+<figure>
+<pre class="plot">
+{"type":"xy","x":[0,6],"y":[-12,12],"xlabel":"periyot sayısı n","ylabel":"Δi_{n} / Δi_{0}","h":190,"w":560,"ystep":4,
+ "curves":[
+  {"expr":"(-1.5)**min(floor(x),5)","label":"eğim kompanzasyonu yok (m_{2}/m_{1} = 1,5)"},
+  {"expr":"(-0.4286)**min(floor(x),5)","label":"m_{a} = m_{2}/2 (α ≈ −0,43)"}
+ ],"legend":"bl"}
+</pre>
+<figcaption><b>Şekil 4.</b> D = 0,6'daki bir buck'ta akım bozulmasının periyottan periyoda değişimi. Kompanzasyonsuz durumda bozulma her periyotta 1,5 kat büyüyüp işaret değiştirir; m<sub>a</sub> = m<sub>2</sub>/2 ile birkaç periyotta söner.</figcaption>
+</figure>
+
+<h2>4. Eğim kompanzasyonu</h2>
+<p>Çözüm, algılanan akıma (veya v<sub>c</sub>'den çıkararak) m<sub>a</sub> eğimli bir rampa eklemektir. Bozulmanın büyüme oranı</p>
+<div class="eq">α = −\frac{m<sub>2</sub> − m<sub>a</sub>}{m<sub>1</sub> + m<sub>a</sub>}</div>
+<p>olur. <span class="m">|α| &lt; 1</span> koşulu, <span class="m">m<sub>a</sub> &gt; (m<sub>2</sub> − m<sub>1</sub>)/2</span> demektir. Her doluluk oranında kararlılık için yaygın seçim <b>m<sub>a</sub> = m<sub>2</sub>/2</b>'dir (buck'ta Q<sub>p</sub>, D = 0'da ≈ 0,64'ten D = 0,5'te ≈ 1,3'e çıkar); <b>m<sub>a</sub> = m<sub>2</sub></b> bozulmayı tek periyotta sıfırlar (deadbeat) ama döngüyü gerilim moduna yaklaştırır.</p>
+<div class="kutu ornek"><b>Örnek: P4 boost'unda eğim kompanzasyonu</b>
+V<sub>in</sub> = 9–12 V, V = 24 V, L = 22 µH, R<sub>i</sub> = 0,1 V/A, f<sub>sw</sub> = 200 kHz (T<sub>s</sub> = 5 µs).
+<ul>
+<li>Düşme eğimi (en kötü durum, V<sub>in</sub> = 9 V, D = 0,625): <span class="m">m<sub>2</sub> = (V − V<sub>in</sub>)/L = 15 V / 22 µH ≈ 0,68 A/µs</span>; algılanan: <span class="m">0,68 · 0,1 = 68 mV/µs</span>.</li>
+<li><span class="m">m<sub>a</sub> = m<sub>2</sub>/2 ≈ 34 mV/µs</span> → bir periyotta rampa genliği ≈ <span class="m">34 mV/µs · 5 µs ≈ 170 mV</span>.</li>
+<li>Kontrolcünün datasheet'i dahili eğim kompanzasyonunu ve dışarıdan nasıl artırılacağını verir (genellikle CS pinine RC ile osilatör rampasından enjeksiyon).</li>
+</ul></div>
+<ul>
+<li><b>Fazla kompanzasyon:</b> Rampa algılanan akıma göre çok büyükse kontrol fiilen gerilim moduna döner; LC çift kutbu geri gelir, akım sınırlama hassasiyeti azalır.</li>
+<li><b>Tepe ile ortalama arasındaki fark:</b> Kontrol edilen tepe akımdır; ortalama akım ripple'ın yarısı ve rampa kadar daha düşüktür. Akım sınırı ayarında bunu hesaba katın.</li>
+<li><b>Öncü kenar söndürme (leading-edge blanking):</b> Anahtar açılırken diyot ters toparlanma akımı ve C<sub>oss</sub> deşarjı akım algılamada bir sivri uç üretir. Bu, karşılaştırıcıyı erken tetikler. Çözüm: ilk 100–300 ns'yi yok sayan blanking süresi ve küçük bir RC filtre (PCB Not 7).</li>
+<li><b>En küçük açık kalma süresi:</b> Blanking ve karşılaştırıcı gecikmesi, en küçük doluluk oranını sınırlar; yüksek dönüşüm oranlı (ör. 48 V → 1 V) buck'larda tepe akım modu bu yüzden zorlanır, vadi (valley) akım modu kullanılır.</li>
+</ul>
+
+<h2>5. Ortalama akım modu</h2>
+<p>Ortalama akım modunda (average current mode, ACM) ölçülen akım doğrudan karşılaştırıcıya gitmez; bir <b>akım hata yükseltecinden</b> geçer. Bu yükseltecin kompanzasyonu (genellikle Type II), akımın ortalamasını referansa eşitler.</p>
+<ul>
+<li><b>Gürültüye dayanıklı</b>: akım sinyali filtrelenir, blanking gerekmez.</li>
+<li>Ortalama akımı hassas biçimde izler: <b>PFC</b> (P14), batarya şarjı, LED sürücüleri ve motor akım döngüleri (Aşama 5, FOC) bu yüzden ortalama akım kontrollüdür.</li>
+<li>İki döngü vardır ve ikisi de tasarlanmalıdır: iç akım döngüsü tipik olarak <span class="m">f<sub>sw</sub>/10 – f<sub>sw</sub>/6</span> bant genişliğinde; dış gerilim döngüsü bundan en az 5–10 kat yavaş.</li>
+<li>Akım hata yükseltecinin çıkış eğimi, PWM rampasının eğimini aşmamalıdır (yoksa ACM'de de alt harmonik salınım görülür).</li>
+</ul>
+<div class="kutu ge"><b>Güç elektroniği bağlantısı — PFC'de iki döngü (P14)</b>
+Boost PFC'de iç akım döngüsü, endüktör akımını şebeke gerilimiyle aynı biçimde (sinüs) tutar: bant genişliği şebeke frekansının harmoniklerini izleyecek kadar yüksek (birkaç kHz) olmalıdır. Dış gerilim döngüsü ise çıkıştaki 2·f<sub>şebeke</sub> (100 Hz) dalgalanmasını görmezden gelmelidir; aksi halde akım referansını bozar ve harmonik üretir. Bu yüzden gerilim döngüsü <b>10–20 Hz</b> civarında kapatılır.</div>
+
+<h2>6. Karşılaştırma ve pratik notlar</h2>
+<table>
+<tr><th></th><th>Gerilim modu</th><th>Tepe akım modu</th><th>Ortalama akım modu</th></tr>
+<tr><td>Kontrol edilen sistem</td><td>LC çift kutbu (2. derece)</td><td>Tek kutup + f<sub>sw</sub>/2 çift kutbu</td><td>Akım döngüsü + tek kutup</td></tr>
+<tr><td>Tipik kompanzatör</td><td>Type III</td><td>Type II</td><td>Type II (iki döngü)</td></tr>
+<tr><td>Akım sınırlama</td><td>Ayrı devre</td><td>Her periyotta, doğal</td><td>Ortalama akım üzerinden</td></tr>
+<tr><td>Gürültü duyarlılığı</td><td>Düşük</td><td>Yüksek (blanking gerekir)</td><td>Düşük</td></tr>
+<tr><td>D &gt; 0,5</td><td>Sorun yok</td><td>Eğim kompanzasyonu şart</td><td>Rampa eğimi koşulu</td></tr>
+<tr><td>Tipik kullanım</td><td>Düşük gerilimli POL, çok küçük D</td><td>Genel amaçlı DC-DC, flyback (P4, P6)</td><td>PFC, şarj, motor akım döngüsü (P14, P9–P11)</td></tr>
+</table>
+<p>Dijital kontrolde (Not 5) bu yapıların hepsi yazılımda kurulabilir; tepe akım modu için MCU'nun analog karşılaştırıcısı ve DAC'ı, eğim kompanzasyonu için DAC'ın donanım rampa birimi (STM32G4, C2000) kullanılır.</p>
+
+<div class="alistirma">
+<h2>7. Alıştırmalar</h2>
+<ol>
+<li>P5 buck'ında R<sub>i</sub> = 0,1 V/A ve f<sub>sw</sub> = 200 kHz iken, D = 0,5 için Q<sub>p</sub> ≈ 1 yapan eğim kompanzasyonunu (m<sub>c</sub> ve S<sub>e</sub>) hesaplayın.</li>
+<li>Şekil 4'teki diziyi m<sub>a</sub> = m<sub>2</sub> için çizin. Kaç periyotta söner?</li>
+<li>P4'ün kontrolcüsünün datasheet'inden dahili eğim kompanzasyonu değerini bulun; Bölüm 4'teki örnekle karşılaştırıp ek rampa gerekip gerekmediğine karar verin.</li>
+<li>LTspice'ta bir tepe akım modlu boost'u D = 0,65'te eğim kompanzasyonsuz simüle edin ve f<sub>sw</sub>/2 salınımını gözleyin. Sonra rampa ekleyin.</li>
+<li>Bir PFC'de gerilim döngüsünü 100 Hz'de kapatırsanız giriş akımının biçimi nasıl bozulur? Nitel olarak açıklayın.</li>
+</ol>
+</div>
+
+<div class="kaynak">
+<h2>Önerilen kaynaklar</h2>
+<ul>
+<li><span class="tur k">KİTAP</span> <b>Erickson &amp; Maksimović — <i>Fundamentals of Power Electronics</i></b>: akım programlı kontrol (current-programmed control) bölümü.</li>
+<li><span class="tur a">BELGE</span> <b>R. Ridley — “A New, Continuous-Time Model for Current-Mode Control”</b> (IEEE Trans. Power Electronics, 1991): f<sub>sw</sub>/2 çift kutbu ve Q<sub>p</sub>.</li>
+<li><span class="tur a">UYG. NOTU</span> <b>Unitrode/TI — <i>Modelling, Analysis and Compensation of the Current-Mode Converter</i> (U-97)</b> ve <b><i>Average Current Mode Control of Switching Power Supplies</i> (U-140, L. Dixon)</b>.</li>
+<li><span class="tur k">KİTAP</span> <b>Christophe Basso — <i>Designing Control Loops for Linear and Switching Power Supplies</i></b>.</li>
+<li><span class="tur v">VİDEO</span> <b>Sam Ben-Yaakov</b>: tepe akım modu, alt harmonik salınım ve eğim kompanzasyonu dersleri.</li>
+</ul>
+</div>
+
+</body></html>
